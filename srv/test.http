@@ -1,0 +1,316 @@
+### Base URL for Local Testing
+@baseUrl = http://localhost:4004/odata/v4/contract
+
+### 1. Register a new Consultant (Onboarding)
+# Expected result: 201 Created. Inserts a User and automatically creates a matching Consultant record
+# {"username":"bob_consultant","email":"bob@example.com","userType_code":"CONSULTANT","consultant_ID":"<generated-uuid>"}
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+  "username": "bob_consultant",
+  "password": "securepassword123",
+  "email": "bob@example.com",
+  "userType": "CONSULTANT",
+  "firstName": "Bob",
+  "lastName": "Jones"
+}
+
+### 2. Login with registered user (Authentication)
+# Expected result: 200 OK. Returns session token, user role, username, and the linked consultantId UUID
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "username": "bob_consultant",
+  "password": "securepassword123"
+}
+
+### 3. Read Users list
+GET {{baseUrl}}/Users
+
+### 4. Create an Admin user (For testing bank info redaction)
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+  "username": "admin_user",
+  "password": "adminpassword",
+  "email": "admin@example.com",
+  "userType": "ADMIN",
+  "firstName": "System",
+  "lastName": "Admin"
+}
+
+### 5. Create a standard Project
+POST {{baseUrl}}/Projects
+Content-Type: application/json
+
+{
+  "ID": "22222222-2222-2222-2222-222222222222",
+  "name": "Project Alpha",
+  "description": "ERP rollout",
+  "startDate": "2026-06-01",
+  "endDate": "2026-12-31",
+  "status_code": "ACTIVE"
+}
+
+### 6. Map Consultant to Project
+# Note: Use the Consultant ID returned during Bob's registration/login (e.g. paste it below if testing manually,
+# or we use our hardcoded Alice uuid for standard testing)
+POST {{baseUrl}}/ProjectAssignments
+Content-Type: application/json
+
+{
+  "ID": "33333333-3333-3333-3333-333333333333",
+  "consultant_ID": "11111111-1111-1111-1111-111111111111",
+  "project_ID": "22222222-2222-2222-2222-222222222222",
+  "startDate": "2026-06-01",
+  "endDate": "2026-08-31",
+  "projectRate": 150.00,
+  "currency_code": "USD"
+}
+
+### 7. Create Alice Consultant (With Bank Payment Details)
+POST {{baseUrl}}/Consultants
+Content-Type: application/json
+
+{
+  "ID": "11111111-1111-1111-1111-111111111111",
+  "firstName": "Alice",
+  "lastName": "Smith",
+  "email": "alice.smith@example.com",
+  "phone": "+1-555-0199",
+  "dateOfBirth": "1990-05-15",
+  "employeeId": "EMP001",
+  "designation": "Senior Consultant",
+  "dateOfJoining": "2026-06-01",
+  "status_code": "ACTIVE",
+  "buyRate": 100.00,
+  "sellRate": 180.00,
+  "currency_code": "USD",
+  "country_code": "US",
+  "bankName": "First National Bank",
+  "bankAccountNumber": "1234-5678-9012",
+  "bankRoutingNumber": "987654321",
+  "swiftCode": "FNBBUS33"
+}
+
+### 8. Create Timesheet - HOURLY type with Task Details
+# Note: we pass type_code = 'HOURLY' and taskDetails
+POST {{baseUrl}}/Timesheets
+Content-Type: application/json
+
+{
+  "ID": "44444444-4444-4444-4444-444444444444",
+  "consultant_ID": "11111111-1111-1111-1111-111111111111",
+  "project_ID": "22222222-2222-2222-2222-222222222222",
+  "date": "2026-06-05",
+  "hoursWorked": 8.00,
+  "description": "Scaffolding backend service",
+  "taskDetails": "1. Created status models.\n2. Configured CSV files.\n3. Verified draft actions on localhost.",
+  "type_code": "HOURLY",
+  "status_code": "APPROVED"
+}
+
+### 9. Read Timesheets List (Verify type & taskDetails)
+GET {{baseUrl}}/Timesheets
+
+### 10. Read Consultant (Alice) - Anonymous/Unauthorized request
+# Expected result: bankName, bankAccountNumber, bankRoutingNumber, and swiftCode should be null (redacted)
+GET {{baseUrl}}/Consultants(11111111-1111-1111-1111-111111111111)
+
+### 11. Read Consultant (Alice) - Simulating Authorized Admin Login
+# Expected result: payment details are visible because logged-in user is "admin_user"
+GET {{baseUrl}}/Consultants(11111111-1111-1111-1111-111111111111)
+Authorization: Basic admin_user:adminpassword
+
+### 12. Create a Note on Alice (Consultant)
+POST {{baseUrl}}/Notes
+Content-Type: application/json
+Authorization: Basic bob_consultant:securepassword123
+
+{
+  "refId": "11111111-1111-1111-1111-111111111111",
+  "refType": "Consultants",
+  "title": "Onboarding Review",
+  "content": "Consultant has completed the initial training and database setup."
+}
+
+### 13. Read Consultant Notes via Association
+GET {{baseUrl}}/Consultants(11111111-1111-1111-1111-111111111111)/notes
+Authorization: Basic bob_consultant:securepassword123
+
+### 14. Create a Note on a Contract
+POST {{baseUrl}}/Notes
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "refId": "c0000000-0000-0000-0000-000000000001",
+  "refType": "Contracts",
+  "title": "Rate Agreement Note",
+  "content": "Special volume discount of 10% applied."
+}
+
+### 15. Create Attachment Metadata on Alice (Consultant)
+POST {{baseUrl}}/Attachments
+Content-Type: application/json
+Authorization: Basic bob_consultant:securepassword123
+
+{
+  "ID": "f0000000-0000-0000-0000-000000000001",
+  "refId": "11111111-1111-1111-1111-111111111111",
+  "refType": "Consultants",
+  "fileName": "resume.pdf",
+  "mimeType": "application/pdf",
+  "size": 1024
+}
+
+### 16. Upload Attachment Binary Content
+PUT {{baseUrl}}/Attachments(f0000000-0000-0000-0000-000000000001)/content
+Content-Type: application/pdf
+Authorization: Basic bob_consultant:securepassword123
+
+%PDF-1.4 ... Raw Binary Content Mock ...
+
+### 17. Download Attachment Binary Content
+GET {{baseUrl}}/Attachments(f0000000-0000-0000-0000-000000000001)/content
+Authorization: Basic bob_consultant:securepassword123
+
+### 18. Non-Admin (Bob) Reads Users list (Expected: returns only Bob's own record)
+GET {{baseUrl}}/Users
+Authorization: Basic bob_consultant:securepassword123
+
+### 19. Admin Reads Users list (Expected: returns all user records)
+GET {{baseUrl}}/Users
+Authorization: Basic admin_user:adminpassword
+
+### 20. Admin Creates a User directly
+POST {{baseUrl}}/Users
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "ID": "99999999-9999-9999-9999-999999999999",
+  "username": "charlie_vendor",
+  "password": "charliepass123",
+  "email": "charlie@example.com",
+  "userType_code": "VENDOR"
+}
+
+### 21. Non-Admin (Bob) attempts to delete Charlie (Expected: 403 Forbidden)
+DELETE {{baseUrl}}/Users(99999999-9999-9999-9999-999999999999)
+Authorization: Basic bob_consultant:securepassword123
+
+### 22. Admin Resets Charlie's Password via Custom Action
+POST {{baseUrl}}/resetPassword
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "userId": "99999999-9999-9999-9999-999999999999",
+  "newPassword": "charlieResetNewPass!"
+}
+
+### 23. Upload User Profile Picture
+PUT {{baseUrl}}/Users(99999999-9999-9999-9999-999999999999)/profilePic
+Content-Type: image/png
+Authorization: Basic admin_user:adminpassword
+
+PNG ... raw picture data stream ...
+
+### 24. Read User Profile Picture
+GET {{baseUrl}}/Users(99999999-9999-9999-9999-999999999999)/profilePic
+Authorization: Basic admin_user:adminpassword
+
+### 25. Create Active Contract for Project Alpha (Budget: 10,000)
+POST {{baseUrl}}/Contracts
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "ID": "c0000000-0000-0000-0000-000000000001",
+  "contractNumber": "CON-2026-001",
+  "description": "Standard service agreement for Project Alpha",
+  "startDate": "2026-06-01",
+  "endDate": "2026-12-31",
+  "value": 10000.00,
+  "currency_code": "USD",
+  "project_ID": "22222222-2222-2222-2222-222222222222",
+  "status_code": "ACTIVE"
+}
+
+### 26. Create timesheet out of validity window (Expected: 400 Bad Request)
+# Date 2026-05-15 is before contract start date 2026-06-01
+POST {{baseUrl}}/Timesheets
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "ID": "55555555-5555-5555-5555-555555555555",
+  "consultant_ID": "11111111-1111-1111-1111-111111111111",
+  "project_ID": "22222222-2222-2222-2222-222222222222",
+  "date": "2026-05-15",
+  "hoursWorked": 8.00,
+  "description": "Invalid work day",
+  "type_code": "HOURLY"
+}
+
+### 27. Create timesheet inside validity window (Expected: 201 Created)
+POST {{baseUrl}}/Timesheets
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "ID": "55555555-5555-5555-5555-555555555555",
+  "consultant_ID": "11111111-1111-1111-1111-111111111111",
+  "project_ID": "22222222-2222-2222-2222-222222222222",
+  "date": "2026-06-15",
+  "hoursWorked": 8.00,
+  "description": "Valid work day",
+  "type_code": "HOURLY",
+  "status_code": "APPROVED"
+}
+
+### 28. Associate PO with Contract
+POST {{baseUrl}}/PurchaseOrders
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "ID": "p0000000-0000-0000-0000-000000000001",
+  "poNumber": "PO-9999",
+  "amount": 5000.00,
+  "currency_code": "USD",
+  "date": "2026-06-01",
+  "poType_code": "RECEIVABLE",
+  "contract_ID": "c0000000-0000-0000-0000-000000000001",
+  "status_code": "APPROVED"
+}
+
+### 29. Create Invoice draft for active contract
+POST {{baseUrl}}/Invoices
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "ID": "e0000000-0000-0000-0000-000000000001",
+  "invoiceNumber": "INV-001",
+  "invoiceDate": "2026-06-30",
+  "contract_ID": "c0000000-0000-0000-0000-000000000001",
+  "status_code": "DRAFT"
+}
+
+### 30. Save Invoice with budget exceeding PO Limit (Expected: 400 Bad Request)
+# The contract value is 10,000 but the RECEIVABLE PO is only 5,000.
+# We patch the draft amount to 6000 and try to activate it (change status to APPROVED).
+PATCH {{baseUrl}}/Invoices(e0000000-0000-0000-0000-000000000001)
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "amount": 6000.00,
+  "status_code": "APPROVED"
+}
+

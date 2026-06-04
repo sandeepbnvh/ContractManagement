@@ -1,0 +1,4 @@
+code,name,descr
+DRAFT,Draft,PO is draft
+APPROVED,Approved,PO is approved and active
+CLOSED,Closed,PO is closed/spent
