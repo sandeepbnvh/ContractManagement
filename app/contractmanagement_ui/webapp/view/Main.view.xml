@@ -1,0 +1,679 @@
+<mvc:View controllerName="com.contractmanagementui.controller.Main"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.ui.layout.form"
+    xmlns:l="sap.ui.layout"
+    xmlns:u="sap.ui.unified"
+    xmlns:core="sap.ui.core">
+    
+    <Page id="page" title="Contract Management Portal">
+        <headerContent>
+            <OverflowToolbar>
+                <ToolbarSpacer />
+                <Label text="Simulate Active Session:" design="Bold" />
+                <Select id="loginSimulator" change="onUserSimulatedChange" selectedKey="anonymous">
+                    <items>
+                        <core:Item key="anonymous" text="Anonymous / Public" />
+                        <core:Item key="bob_consultant" text="Bob (Consultant)" />
+                        <core:Item key="admin_user" text="System Administrator" />
+                    </items>
+                </Select>
+            </OverflowToolbar>
+        </headerContent>
+        
+        <content>
+            <IconTabBar id="mainTabBar" expandable="false" applyContentPadding="false">
+                <items>
+                    <!-- TABS DEFINITION -->
+                    
+                    <!-- 1. DASHBOARD -->
+                    <IconTabFilter icon="sap-icon://area-chart" text="Dashboard" key="dashboard">
+                        <l:Grid defaultSpan="XL3 L3 M6 S12" class="sapUiSmallMargin">
+                            <GenericTile header="Consultants" press="onDashboardTilePress" subheader="Active workforce">
+                                <TileContent>
+                                    <NumericContent value="{stats>/consultants}" icon="sap-icon://group" valueColor="Neutral" />
+                                </TileContent>
+                            </GenericTile>
+                            <GenericTile header="Active Projects" press="onDashboardTilePress" subheader="Running projects">
+                                <TileContent>
+                                    <NumericContent value="{stats>/projects}" icon="sap-icon://project" valueColor="Good" />
+                                </TileContent>
+                            </GenericTile>
+                            <GenericTile header="Active Contracts" press="onDashboardTilePress" subheader="Client agreements">
+                                <TileContent>
+                                    <NumericContent value="{stats>/contracts}" icon="sap-icon://document" valueColor="Critical" />
+                                </TileContent>
+                            </GenericTile>
+                            <GenericTile header="Pending Invoices" press="onDashboardTilePress" subheader="Billing pipeline">
+                                <TileContent>
+                                    <NumericContent value="{stats>/invoices}" icon="sap-icon://money-bills" valueColor="Error" />
+                                </TileContent>
+                            </GenericTile>
+                        </l:Grid>
+                    </IconTabFilter>
+                    
+                    <!-- 2. CONSULTANTS -->
+                    <IconTabFilter icon="sap-icon://group" text="Consultants" key="consultants">
+                        <Table id="consultantsTable" items="{path: '/Consultants', parameters: {$expand: 'status'}}" mode="SingleSelectMaster" selectionChange="onConsultantSelect">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="Consultants Registry" level="H2" />
+                                    <ToolbarSpacer />
+                                    <SearchField id="searchConsultants" placeholder="Search consultants..." search="onSearchConsultants" width="250px" />
+                                    <Button icon="sap-icon://add" text="Add Consultant" press="onAddConsultantPress" type="Emphasized" />
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column><Text text="Employee ID" /></Column>
+                                <Column><Text text="Name" /></Column>
+                                <Column><Text text="Designation" /></Column>
+                                <Column><Text text="Email" /></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="Status" /></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true" hAlign="End"><Text text="Sell Rate" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem type="Navigation">
+                                    <cells>
+                                        <Text text="{employeeId}" />
+                                        <Text text="{fullName}" />
+                                        <Text text="{designation}" />
+                                        <Text text="{email}" />
+                                        <ObjectStatus text="{status/name}" state="{= ${status_code} === 'ACTIVE' ? 'Success' : 'Warning' }" />
+                                        <ObjectNumber number="{sellRate}" unit="{currency_code}" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                    
+                    <!-- 3. PROJECTS -->
+                    <IconTabFilter icon="sap-icon://project" text="Projects" key="projects">
+                        <Table id="projectsTable" items="{path: '/Projects', parameters: {$expand: 'status'}}" mode="SingleSelectMaster" selectionChange="onProjectSelect">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="Projects" level="H2" />
+                                    <ToolbarSpacer />
+                                    <Button icon="sap-icon://add" text="Create Project" press="onAddProjectPress" type="Emphasized" />
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column><Text text="Project Name" /></Column>
+                                <Column><Text text="Start Date" /></Column>
+                                <Column><Text text="End Date" /></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="Status" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem type="Navigation">
+                                    <cells>
+                                        <Text text="{name}" />
+                                        <Text text="{startDate}" />
+                                        <Text text="{endDate}" />
+                                        <ObjectStatus text="{status/name}" state="{= ${status_code} === 'ACTIVE' ? 'Success' : ${status_code} === 'PLANNED' ? 'None' : 'Error' }" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                    
+                    <!-- 4. CONTRACTS -->
+                    <IconTabFilter icon="sap-icon://document" text="Contracts" key="contracts">
+                        <Table id="contractsTable" items="{path: '/Contracts', parameters: {$expand: 'status,project'}}" mode="SingleSelectMaster" selectionChange="onContractSelect">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="Contracts" level="H2" />
+                                    <ToolbarSpacer />
+                                    <Button icon="sap-icon://add" text="Create Contract" press="onAddContractPress" type="Emphasized" />
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column><Text text="Contract Number" /></Column>
+                                <Column><Text text="Project" /></Column>
+                                <Column><Text text="Value" /></Column>
+                                <Column><Text text="Valid From" /></Column>
+                                <Column><Text text="Valid To" /></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="Status" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem type="Navigation">
+                                    <cells>
+                                        <Text text="{contractNumber}" />
+                                        <Text text="{project/name}" />
+                                        <ObjectNumber number="{value}" unit="{currency_code}" />
+                                        <Text text="{startDate}" />
+                                        <Text text="{endDate}" />
+                                        <ObjectStatus text="{status/name}" state="{= ${status_code} === 'ACTIVE' ? 'Success' : ${status_code} === 'EXPIRED' ? 'Error' : 'Warning' }" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                    
+                    <!-- 5. TIMESHEETS -->
+                    <IconTabFilter icon="sap-icon://appointment-2" text="Timesheets" key="timesheets">
+                        <Table id="timesheetsTable" items="{path: '/Timesheets', parameters: {$expand: 'consultant,project,status,type'}}">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="Consultant Timesheets" level="H2" />
+                                    <ToolbarSpacer />
+                                    <Button icon="sap-icon://add" text="Log Time" press="onLogTimePress" type="Emphasized" />
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column><Text text="Consultant" /></Column>
+                                <Column><Text text="Project" /></Column>
+                                <Column><Text text="Date" /></Column>
+                                <Column><Text text="Hours Worked" /></Column>
+                                <Column><Text text="Type" /></Column>
+                                <Column><Text text="Status" /></Column>
+                                <Column hAlign="End"><Text text="Actions" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{consultant/fullName}" />
+                                        <Text text="{project/name}" />
+                                        <Text text="{date}" />
+                                        <Text text="{hoursWorked}" />
+                                        <Text text="{type/name}" />
+                                        <ObjectStatus text="{status/name}" state="{= ${status_code} === 'APPROVED' ? 'Success' : ${status_code} === 'REJECTED' ? 'Error' : 'Warning' }" />
+                                        <HBox justifyFocus="false" hAlign="Right">
+                                            <Button text="Approve" type="Accept" press="onApproveTimesheet" enabled="{= ${status_code} === 'SUBMITTED' || ${status_code} === 'DRAFT' }" class="sapUiTinyMarginEnd" />
+                                            <Button icon="sap-icon://notes" press="onNotesPress" />
+                                        </HBox>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                    
+                    <!-- 6. INVOICES -->
+                    <IconTabFilter icon="sap-icon://money-bills" text="Invoices" key="invoices">
+                        <Table id="invoicesTable" items="{path: '/Invoices', parameters: {$expand: 'contract,project,status'}}" mode="SingleSelectMaster" selectionChange="onInvoiceSelect">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="Billing Invoices" level="H2" />
+                                    <ToolbarSpacer />
+                                    <Button icon="sap-icon://add" text="Create Invoice Draft" press="onCreateInvoiceDraftPress" type="Emphasized" />
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column><Text text="Invoice Number" /></Column>
+                                <Column><Text text="Contract" /></Column>
+                                <Column><Text text="Project" /></Column>
+                                <Column><Text text="Amount" /></Column>
+                                <Column><Text text="Invoice Date" /></Column>
+                                <Column><Text text="Status" /></Column>
+                                <Column hAlign="End"><Text text="Actions" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem type="Navigation">
+                                    <cells>
+                                        <Text text="{invoiceNumber}" />
+                                        <Text text="{contract/contractNumber}" />
+                                        <Text text="{project/name}" />
+                                        <ObjectNumber number="{amount}" unit="{currency_code}" />
+                                        <Text text="{invoiceDate}" />
+                                        <ObjectStatus text="{status/name}" state="{= ${status_code} === 'APPROVED' || ${status_code} === 'PAID' ? 'Success' : 'Warning' }" />
+                                        <HBox justifyFocus="false" hAlign="Right">
+                                            <Button text="Activate" type="Emphasized" press="onActivateInvoice" enabled="{= ${status_code} === 'DRAFT' }" class="sapUiTinyMarginEnd" />
+                                            <Button icon="sap-icon://notes" press="onNotesPress" />
+                                        </HBox>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                    
+                    <!-- 7. PURCHASE ORDERS -->
+                    <IconTabFilter icon="sap-icon://leads" text="Purchase Orders" key="purchaseOrders">
+                        <Table id="poTable" items="{path: '/PurchaseOrders', parameters: {$expand: 'contract,poType,status'}}" mode="SingleSelectMaster" selectionChange="onPOSelect">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="Purchase Orders" level="H2" />
+                                    <ToolbarSpacer />
+                                    <Button icon="sap-icon://add" text="Create Purchase Order" press="onAddPOPress" type="Emphasized" />
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column><Text text="PO Number" /></Column>
+                                <Column><Text text="Contract" /></Column>
+                                <Column><Text text="Amount" /></Column>
+                                <Column><Text text="Type" /></Column>
+                                <Column><Text text="Date" /></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="Status" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem type="Navigation">
+                                    <cells>
+                                        <Text text="{poNumber}" />
+                                        <Text text="{contract/contractNumber}" />
+                                        <ObjectNumber number="{amount}" unit="{currency_code}" />
+                                        <Text text="{poType/name}" />
+                                        <Text text="{date}" />
+                                        <ObjectStatus text="{status/name}" state="{= ${status_code} === 'APPROVED' ? 'Success' : 'Warning' }" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                    
+                    <!-- 8. USER MANAGEMENT -->
+                    <IconTabFilter id="userManagementTab" icon="sap-icon://user-settings" text="Users" key="users" visible="false">
+                        <Table id="usersTable" items="{path: '/Users', parameters: {$expand: 'userType'}}">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="System Users" level="H2" />
+                                    <ToolbarSpacer />
+                                    <Button icon="sap-icon://add-employee" text="Create User Account" press="onAddUserPress" type="Emphasized" />
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column><Text text="Username" /></Column>
+                                <Column><Text text="Email" /></Column>
+                                <Column><Text text="User Role" /></Column>
+                                <Column hAlign="End"><Text text="Actions" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{username}" />
+                                        <Text text="{email}" />
+                                        <Text text="{userType/name}" />
+                                        <HBox justifyFocus="false" hAlign="Right">
+                                            <Button text="Reset Password" type="Emphasized" press="onResetPasswordPress" class="sapUiTinyMarginEnd" />
+                                            <Button icon="sap-icon://delete" type="Reject" press="onDeleteUserPress" />
+                                        </HBox>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                </items>
+            </IconTabBar>
+        </content>
+        
+        <dependents>
+            <!-- DIALOGS DEFINITIONS FOR CRUD, NOTES, ATTACHMENTS, ETC. -->
+            
+            <!-- CONSULTANT DIALOG -->
+            <Dialog id="consultantDialog" title="Consultant Profile Details" contentWidth="600px" stretch="{device>/system/phone}">
+                <content>
+                    <f:SimpleForm editable="true" layout="ResponsiveGridLayout">
+                        <f:toolbar>
+                            <Toolbar>
+                                <Title text="General Information" />
+                            </Toolbar>
+                        </f:toolbar>
+                        
+                        <Label text="First Name" required="true" />
+                        <Input id="c_firstName" value="{firstName}" />
+                        
+                        <Label text="Last Name" required="true" />
+                        <Input id="c_lastName" value="{lastName}" />
+                        
+                        <Label text="Email" />
+                        <Input id="c_email" value="{email}" type="Email" />
+                        
+                        <Label text="Phone" />
+                        <Input id="c_phone" value="{phone}" type="Tel" />
+                        
+                        <Label text="Designation" />
+                        <Input id="c_designation" value="{designation}" />
+                        
+                        <Label text="Employee ID" />
+                        <Input id="c_employeeId" value="{employeeId}" />
+                        
+                        <Label text="Status" />
+                        <Select id="c_status" selectedKey="{status_code}">
+                            <core:Item key="ACTIVE" text="Active" />
+                            <core:Item key="INACTIVE" text="Inactive" />
+                        </Select>
+
+                        <Label text="Rates" />
+                        <Input id="c_buyRate" value="{buyRate}" placeholder="Buy Rate" type="Number" description="Buy" />
+                        <Input id="c_sellRate" value="{sellRate}" placeholder="Sell Rate" type="Number" description="Sell" />
+                        <Input id="c_currency" value="{currency_code}" placeholder="Currency (e.g. USD)" />
+
+                        <f:toolbar>
+                            <Toolbar>
+                                <Title text="GDPR Sensitive Bank Information" />
+                            </Toolbar>
+                        </f:toolbar>
+
+                        <Label text="Bank Name" />
+                        <Input id="c_bankName" value="{bankName}" placeholder="{= ${bankName} === null ? '[Redacted - Unauthorized]' : 'Bank Name'}" />
+                        
+                        <Label text="Account Number" />
+                        <Input id="c_bankAccount" value="{bankAccountNumber}" placeholder="{= ${bankAccountNumber} === null ? '[Redacted - Unauthorized]' : 'Account Number'}" />
+                        
+                        <Label text="Routing Number" />
+                        <Input id="c_bankRouting" value="{bankRoutingNumber}" placeholder="{= ${bankRoutingNumber} === null ? '[Redacted - Unauthorized]' : 'Routing Number'}" />
+
+                        <Label text="SWIFT Code" />
+                        <Input id="c_swift" value="{swiftCode}" placeholder="{= ${swiftCode} === null ? '[Redacted - Unauthorized]' : 'SWIFT Code'}" />
+                    </f:SimpleForm>
+                    
+                    <Panel headerText="Profile Picture" expandable="true" expanded="false">
+                        <VBox alignmentItems="Center" class="sapUiSmallMargin">
+                            <Image id="c_profilePic" src="" width="128px" height="128px" class="sapUiSmallMarginBottom" densityAware="false" />
+                            <u:FileUploader id="profilePicUploader" name="profilePic" buttonOnly="true" iconOnly="false" buttonText="Upload Photo" change="onProfilePicUpload" mimeType="image/png,image/jpeg" />
+                        </VBox>
+                    </Panel>
+                    
+                    <!-- NOTES & ATTACHMENTS FOR SELECTED OBJECT IN THE DETAILED VIEW -->
+                    <Panel headerText="Notes &amp; Attachments" expandable="true" expanded="false">
+                        <VBox class="sapUiSmallMargin">
+                            <Button text="Manage Notes" icon="sap-icon://notes" press="onManageNotesForSelected" class="sapUiTinyMarginBottom" />
+                            <Button text="Manage Attachments" icon="sap-icon://attachment" press="onManageAttachmentsForSelected" />
+                        </VBox>
+                    </Panel>
+                </content>
+                <beginButton>
+                    <Button text="Save" type="Emphasized" press="onSaveConsultant" />
+                </beginButton>
+                <endButton>
+                    <Button text="Close" press="onCloseConsultantDialog" />
+                </endButton>
+            </Dialog>
+
+            <!-- GENERAL PROJECT DIALOG -->
+            <Dialog id="projectDialog" title="Project Details" contentWidth="500px">
+                <content>
+                    <f:SimpleForm editable="true" layout="ResponsiveGridLayout">
+                        <Label text="Project Name" required="true" />
+                        <Input id="p_name" value="{name}" />
+                        
+                        <Label text="Description" />
+                        <TextArea id="p_description" value="{description}" rows="4" />
+                        
+                        <Label text="Start Date" />
+                        <DatePicker id="p_startDate" value="{startDate}" valueFormat="yyyy-MM-dd" />
+                        
+                        <Label text="End Date" />
+                        <DatePicker id="p_endDate" value="{endDate}" valueFormat="yyyy-MM-dd" />
+
+                        <Label text="Status" />
+                        <Select id="p_status" selectedKey="{status_code}">
+                            <core:Item key="PLANNED" text="Planned" />
+                            <core:Item key="ACTIVE" text="Active" />
+                            <core:Item key="CLOSED" text="Closed" />
+                        </Select>
+                    </f:SimpleForm>
+                    <Panel headerText="Project Attachments &amp; Notes" expandable="true">
+                        <Button text="Manage Notes" icon="sap-icon://notes" press="onManageNotesForSelected" class="sapUiTinyMarginBottom" />
+                        <Button text="Manage Attachments" icon="sap-icon://attachment" press="onManageAttachmentsForSelected" />
+                    </Panel>
+                </content>
+                <beginButton>
+                    <Button text="Save" type="Emphasized" press="onSaveProject" />
+                </beginButton>
+                <endButton>
+                    <Button text="Close" press="onCloseProjectDialog" />
+                </endButton>
+            </Dialog>
+
+            <!-- GENERAL CONTRACT DIALOG -->
+            <Dialog id="contractDialog" title="Contract details" contentWidth="500px">
+                <content>
+                    <f:SimpleForm editable="true" layout="ResponsiveGridLayout">
+                        <Label text="Contract Number" required="true" />
+                        <Input id="con_number" value="{contractNumber}" />
+
+                        <Label text="Description" />
+                        <Input id="con_description" value="{description}" />
+
+                        <Label text="Project" required="true" />
+                        <Select id="con_project" items="{/Projects}" selectedKey="{project_ID}">
+                            <core:Item key="{ID}" text="{name}" />
+                        </Select>
+
+                        <Label text="Contract Value" />
+                        <Input id="con_value" value="{value}" type="Number" />
+                        <Input id="con_currency" value="{currency_code}" placeholder="USD" />
+
+                        <Label text="Start Date" />
+                        <DatePicker id="con_startDate" value="{startDate}" valueFormat="yyyy-MM-dd" />
+                        
+                        <Label text="End Date" />
+                        <DatePicker id="con_endDate" value="{endDate}" valueFormat="yyyy-MM-dd" />
+
+                        <Label text="Status" />
+                        <Select id="con_status" selectedKey="{status_code}">
+                            <core:Item key="DRAFT" text="Draft" />
+                            <core:Item key="ACTIVE" text="Active" />
+                            <core:Item key="EXPIRED" text="Expired" />
+                            <core:Item key="TERMINATED" text="Terminated" />
+                        </Select>
+                    </f:SimpleForm>
+                    <Panel headerText="Contract Attachments &amp; Notes" expandable="true">
+                        <Button text="Manage Notes" icon="sap-icon://notes" press="onManageNotesForSelected" class="sapUiTinyMarginBottom" />
+                        <Button text="Manage Attachments" icon="sap-icon://attachment" press="onManageAttachmentsForSelected" />
+                    </Panel>
+                </content>
+                <beginButton>
+                    <Button text="Save" type="Emphasized" press="onSaveContract" />
+                </beginButton>
+                <endButton>
+                    <Button text="Close" press="onCloseContractDialog" />
+                </endButton>
+            </Dialog>
+
+            <!-- LOG TIME DIALOG (TIMESHEET) -->
+            <Dialog id="timesheetDialog" title="Log Timesheet" contentWidth="450px">
+                <content>
+                    <f:SimpleForm editable="true" layout="ResponsiveGridLayout">
+                        <Label text="Consultant" required="true" />
+                        <Select id="ts_consultant" items="{/Consultants}">
+                            <core:Item key="{ID}" text="{fullName}" />
+                        </Select>
+
+                        <Label text="Project" required="true" />
+                        <Select id="ts_project" items="{/Projects}">
+                            <core:Item key="{ID}" text="{name}" />
+                        </Select>
+
+                        <Label text="Date" required="true" />
+                        <DatePicker id="ts_date" valueFormat="yyyy-MM-dd" />
+
+                        <Label text="Hours Worked" required="true" />
+                        <Input id="ts_hours" type="Number" placeholder="Hours (e.g. 8)" />
+
+                        <Label text="Billing Type" required="true" />
+                        <Select id="ts_type">
+                            <core:Item key="HOURLY" text="Hourly" />
+                            <core:Item key="DAILY" text="Daily" />
+                            <core:Item key="WEEKLY" text="Weekly" />
+                            <core:Item key="MONTHLY" text="Monthly" />
+                        </Select>
+
+                        <Label text="Summary Task Description" />
+                        <Input id="ts_description" />
+
+                        <Label text="Detailed Tasks" />
+                        <TextArea id="ts_taskDetails" rows="4" placeholder="Detailed bullet points..." />
+                    </f:SimpleForm>
+                </content>
+                <beginButton>
+                    <Button text="Log Time" type="Emphasized" press="onSaveTimesheet" />
+                </beginButton>
+                <endButton>
+                    <Button text="Cancel" press="onCloseTimesheetDialog" />
+                </endButton>
+            </Dialog>
+
+            <!-- CREATE INVOICE DRAFT DIALOG -->
+            <Dialog id="invoiceDialog" title="Create Invoice Draft" contentWidth="450px">
+                <content>
+                    <f:SimpleForm editable="true" layout="ResponsiveGridLayout">
+                        <Label text="Invoice Number" required="true" />
+                        <Input id="inv_number" placeholder="INV-2026-XXXX" />
+
+                        <Label text="Contract" required="true" />
+                        <Select id="inv_contract" items="{/Contracts}">
+                            <core:Item key="{ID}" text="{contractNumber}" />
+                        </Select>
+
+                        <Label text="Invoice Date" />
+                        <DatePicker id="inv_date" valueFormat="yyyy-MM-dd" />
+                    </f:SimpleForm>
+                </content>
+                <beginButton>
+                    <Button text="Create Draft" type="Emphasized" press="onSaveInvoiceDraft" />
+                </beginButton>
+                <endButton>
+                    <Button text="Cancel" press="onCloseInvoiceDialog" />
+                </endButton>
+            </Dialog>
+
+            <!-- CREATE PO DIALOG -->
+            <Dialog id="poDialog" title="Create Purchase Order" contentWidth="450px">
+                <content>
+                    <f:SimpleForm editable="true" layout="ResponsiveGridLayout">
+                        <Label text="PO Number" required="true" />
+                        <Input id="po_number" placeholder="PO-XXXX" />
+
+                        <Label text="Contract" required="true" />
+                        <Select id="po_contract" items="{/Contracts}">
+                            <core:Item key="{ID}" text="{contractNumber}" />
+                        </Select>
+
+                        <Label text="PO Amount" required="true" />
+                        <Input id="po_amount" type="Number" />
+                        <Input id="po_currency" placeholder="USD" />
+
+                        <Label text="PO Type" required="true" />
+                        <Select id="po_type">
+                            <core:Item key="RECEIVABLE" text="Receivable PO (A/R)" />
+                            <core:Item key="PAYABLE" text="Payable PO (A/P)" />
+                        </Select>
+
+                        <Label text="PO Date" />
+                        <DatePicker id="po_date" valueFormat="yyyy-MM-dd" />
+                    </f:SimpleForm>
+                </content>
+                <beginButton>
+                    <Button text="Create PO" type="Emphasized" press="onSavePO" />
+                </beginButton>
+                <endButton>
+                    <Button text="Cancel" press="onClosePODialog" />
+                </endButton>
+            </Dialog>
+
+            <!-- USER DETAILS & RESET PASSWORD DIALOGS -->
+            <Dialog id="userDialog" title="Create System User Account" contentWidth="450px">
+                <content>
+                    <f:SimpleForm editable="true" layout="ResponsiveGridLayout">
+                        <Label text="Username" required="true" />
+                        <Input id="u_username" />
+
+                        <Label text="Password" required="true" />
+                        <Input id="u_password" type="Password" />
+
+                        <Label text="Email" required="true" />
+                        <Input id="u_email" type="Email" />
+
+                        <Label text="User Role Type" required="true" />
+                        <Select id="u_role">
+                            <core:Item key="CONSULTANT" text="Consultant" />
+                            <core:Item key="VENDOR" text="Vendor" />
+                            <core:Item key="CUSTOMER" text="Customer" />
+                            <core:Item key="ADMIN" text="System Administrator" />
+                        </Select>
+                        
+                        <Label text="Consultant Entity Link" />
+                        <Select id="u_consultant" items="{/Consultants}" forceSelection="false">
+                            <core:Item key="{ID}" text="{fullName}" />
+                        </Select>
+                    </f:SimpleForm>
+                </content>
+                <beginButton>
+                    <Button text="Create User" type="Emphasized" press="onSaveUser" />
+                </beginButton>
+                <endButton>
+                    <Button text="Cancel" press="onCloseUserDialog" />
+                </endButton>
+            </Dialog>
+
+            <Dialog id="resetPasswordDialog" title="Reset Password" contentWidth="350px">
+                <content>
+                    <f:SimpleForm editable="true" layout="ResponsiveGridLayout">
+                        <Label text="New Password" required="true" />
+                        <Input id="u_resetNewPass" type="Password" />
+                    </f:SimpleForm>
+                </content>
+                <beginButton>
+                    <Button text="Reset Password" type="Emphasized" press="onSaveResetPassword" />
+                </beginButton>
+                <endButton>
+                    <Button text="Cancel" press="onCloseResetPasswordDialog" />
+                </endButton>
+            </Dialog>
+
+            <!-- GENERIC NOTES DIALOG -->
+            <Dialog id="notesDialog" title="Object Notes" contentWidth="500px">
+                <content>
+                    <VBox class="sapUiSmallMargin">
+                        <!-- List of current notes -->
+                        <List id="notesList" items="{notesModel>/notes}">
+                            <CustomListItem>
+                                <VBox class="sapUiSmallMargin">
+                                    <HBox justifyFocus="false">
+                                        <Label text="{notesModel>title}" design="Bold" class="sapUiTinyMarginEnd" />
+                                        <Text text="by {notesModel>author}" class="sapUiTextMuted" />
+                                    </HBox>
+                                    <Text text="{notesModel>content}" />
+                                </VBox>
+                            </CustomListItem>
+                        </List>
+                        
+                        <f:SimpleForm editable="true" layout="ResponsiveGridLayout" class="sapUiSmallMarginTop">
+                            <f:toolbar>
+                                <Toolbar>
+                                    <Title text="Add New Note" />
+                                </Toolbar>
+                            </f:toolbar>
+                            <Label text="Title" required="true" />
+                            <Input id="note_title" />
+                            <Label text="Content" required="true" />
+                            <TextArea id="note_content" rows="3" />
+                        </f:SimpleForm>
+                    </VBox>
+                </content>
+                <beginButton>
+                    <Button text="Post Note" type="Emphasized" press="onSaveNote" />
+                </beginButton>
+                <endButton>
+                    <Button text="Close" press="onCloseNotesDialog" />
+                </endButton>
+            </Dialog>
+
+            <!-- GENERIC ATTACHMENTS DIALOG -->
+            <Dialog id="attachmentsDialog" title="Object Attachments" contentWidth="500px">
+                <content>
+                    <VBox class="sapUiSmallMargin">
+                        <!-- List of current attachments -->
+                        <List id="attachmentsList" items="{attachmentsModel>/attachments}">
+                            <StandardListItem icon="sap-icon://attachment" title="{attachmentsModel>fileName}" description="Size: {attachmentsModel>size} bytes | Uploaded by: {attachmentsModel>uploadedBy}" type="Active" press="onDownloadAttachmentPress" />
+                        </List>
+                        
+                        <f:SimpleForm editable="true" layout="ResponsiveGridLayout" class="sapUiSmallMarginTop">
+                            <f:toolbar>
+                                <Toolbar>
+                                    <Title text="Upload New File" />
+                                </Toolbar>
+                            </f:toolbar>
+                            <Label text="File" required="true" />
+                            <u:FileUploader id="genericFileUploader" buttonText="Browse" change="onGenericFileSelected" />
+                        </f:SimpleForm>
+                    </VBox>
+                </content>
+                <beginButton>
+                    <Button text="Upload File" type="Emphasized" press="onUploadAttachment" />
+                </beginButton>
+                <endButton>
+                    <Button text="Close" press="onCloseAttachmentsDialog" />
+                </endButton>
+            </Dialog>
+        </dependents>
+    </Page>
+</mvc:View>

@@ -1,0 +1,5 @@
+code,name,descr
+DRAFT,Draft,Contract is in draft
+ACTIVE,Active,Contract is active and in effect
+EXPIRED,Expired,Contract validity has expired
+TERMINATED,Terminated,Contract has been terminated

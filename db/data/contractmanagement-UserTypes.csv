@@ -1,0 +1,5 @@
+code,name,descr
+CONSULTANT,Consultant,Consultant User Role
+VENDOR,Vendor,Vendor User Role
+CUSTOMER,Customer,Customer User Role
+ADMIN,Admin,System Administrator Role
