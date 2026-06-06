@@ -54,6 +54,23 @@ async function runTests() {
         console.log("Setup: Users might already exist, proceeding...");
     }
 
+    // Clean up any leftovers from prior aborted tests before Test 1
+    console.log("Setup: Cleaning up any stale test entities...");
+    try {
+        await fetch(`${baseUrl}/Consultants(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=false)`, { method: 'DELETE', headers: adminHeaders });
+        await fetch(`${baseUrl}/Consultants(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
+        await fetch(`${baseUrl}/Projects(ID=22222222-2222-2222-2222-222222222222,IsActiveEntity=false)`, { method: 'DELETE', headers: adminHeaders });
+        await fetch(`${baseUrl}/Projects(ID=22222222-2222-2222-2222-222222222222,IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
+        await fetch(`${baseUrl}/Contracts(ID=c0000000-0000-0000-0000-000000000001,IsActiveEntity=false)`, { method: 'DELETE', headers: adminHeaders });
+        await fetch(`${baseUrl}/Contracts(ID=c0000000-0000-0000-0000-000000000001,IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
+        await fetch(`${baseUrl}/TimesheetHeaders(ID=d0000000-0000-0000-0000-000000000001,IsActiveEntity=false)`, { method: 'DELETE', headers: adminHeaders });
+        await fetch(`${baseUrl}/TimesheetHeaders(ID=d0000000-0000-0000-0000-000000000001,IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
+        await fetch(`${baseUrl}/Attachments(f0000000-0000-0000-0000-000000000001)`, { method: 'DELETE', headers: bobHeaders });
+        await fetch(`${baseUrl}/Users(99999999-9999-9999-9999-999999999999)`, { method: 'DELETE', headers: adminHeaders });
+    } catch (err) {
+        // Safe to ignore if they don't exist
+    }
+
     // 1. Create Consultant Alice (if not exists)
     console.log("\nTest 1: Creating Consultant Alice...");
     const resAlice = await fetch(`${baseUrl}/Consultants`, {
@@ -67,6 +84,7 @@ async function runTests() {
             phone: "+1-555-0199",
             dateOfBirth: "1990-05-15",
             employeeId: "EMP001",
+            billingType: "HOURLY",
             designation: "Senior Consultant",
             dateOfJoining: "2026-06-01",
             status_code: "ACTIVE",
@@ -81,6 +99,15 @@ async function runTests() {
         })
     });
     console.log(`Status: ${resAlice.status}`);
+    assert.strictEqual(resAlice.status, 201);
+
+    // Activate Alice draft
+    const resActivateAliceDraft = await fetch(`${baseUrl}/Consultants(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=false)/ContractService.draftActivate`, {
+        method: 'POST',
+        headers: adminHeaders
+    });
+    console.log(`Activate Alice Draft status: ${resActivateAliceDraft.status}`);
+    assert.ok(resActivateAliceDraft.status === 200 || resActivateAliceDraft.status === 201);
 
     // 2. Create Note on Alice
     console.log("\nTest 2: Creating a Note on Consultant Alice...");
@@ -102,7 +129,7 @@ async function runTests() {
 
     // 3. Read Consultant Notes via Association
     console.log("\nTest 3: Reading Consultant Notes via Association...");
-    const resNotesGet = await fetch(`${baseUrl}/Consultants(11111111-1111-1111-1111-111111111111)/notes`, {
+    const resNotesGet = await fetch(`${baseUrl}/Consultants(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=true)/notes`, {
         headers: bobHeaders
     });
     console.log(`Status: ${resNotesGet.status}`);
@@ -136,7 +163,7 @@ async function runTests() {
     const resUpload = await fetch(`${baseUrl}/Attachments(f0000000-0000-0000-0000-000000000001)/content`, {
         method: 'PUT',
         headers: {
-            'Authorization': 'Basic bob_consultant:securepassword123',
+            'Authorization': 'Basic ' + Buffer.from('bob_consultant:securepassword123').toString('base64'),
             'Content-Type': 'application/pdf'
         },
         body: Buffer.from('%PDF-1.4 mock pdf data content')
@@ -148,7 +175,7 @@ async function runTests() {
     // 6. Download Attachment Content
     console.log("\nTest 6: Downloading Attachment Content...");
     const resDownload = await fetch(`${baseUrl}/Attachments(f0000000-0000-0000-0000-000000000001)/content`, {
-        headers: { 'Authorization': 'Basic bob_consultant:securepassword123' }
+        headers: { 'Authorization': 'Basic ' + Buffer.from('bob_consultant:securepassword123').toString('base64') }
     });
     console.log(`Status: ${resDownload.status}`);
     const downloadBody = await resDownload.text();
@@ -225,7 +252,7 @@ async function runTests() {
     const resProfilePic = await fetch(`${baseUrl}/Users(99999999-9999-9999-9999-999999999999)/profilePic`, {
         method: 'PUT',
         headers: {
-            'Authorization': 'Basic admin_user:adminpassword',
+            'Authorization': 'Basic ' + Buffer.from('admin_user:adminpassword').toString('base64'),
             'Content-Type': 'image/png'
         },
         body: Buffer.from('MOCK_IMAGE_BINARY_DATA')
@@ -257,43 +284,98 @@ async function runTests() {
         })
     });
     console.log(`Project status: ${resProj.status}`);
+    assert.strictEqual(resProj.status, 201);
+
+    // Activate Project Alpha Draft
+    const resActivateProj = await fetch(`${baseUrl}/Projects(ID=22222222-2222-2222-2222-222222222222,IsActiveEntity=false)/ContractService.draftActivate`, {
+        method: 'POST',
+        headers: adminHeaders
+    });
+    console.log(`Activate Project status: ${resActivateProj.status}`);
+    assert.ok(resActivateProj.status === 200 || resActivateProj.status === 201);
 
     // Map Bob to Project Alpha (needed for timesheet logging)
-    const resAssignBob = await fetch(`${baseUrl}/ProjectAssignments`, {
+    // Map Bob to Project Alpha (needed for timesheet logging)
+    console.log("\nTest 13: Starting draft edit on Alice to add Project Assignment...");
+    const resEditAlice = await fetch(`${baseUrl}/Consultants(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=true)/ContractService.draftEdit`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ PreserveChanges: true })
+    });
+    console.log(`Draft Edit status: ${resEditAlice.status}`);
+    assert.strictEqual(resEditAlice.status, 201);
+
+    const resAssignBob = await fetch(`${baseUrl}/Consultants(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=false)/assignments`, {
         method: 'POST',
         headers: adminHeaders,
         body: JSON.stringify({
             ID: "33333333-3333-3333-3333-333333333333",
-            consultant_ID: "11111111-1111-1111-1111-111111111111", // Alice ID is fine
             project_ID: "22222222-2222-2222-2222-222222222222",
-            startDate: "2026-06-01",
+            startDate: "2026-05-01",
             endDate: "2026-08-31",
             projectRate: 150.00,
             currency_code: "USD"
         })
     });
     console.log(`Assignment status: ${resAssignBob.status}`);
+    assert.strictEqual(resAssignBob.status, 201);
+
+    const resActivateAlice = await fetch(`${baseUrl}/Consultants(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=false)/ContractService.draftActivate`, {
+        method: 'POST',
+        headers: adminHeaders
+    });
+    console.log(`Activate Alice status: ${resActivateAlice.status}`);
+    assert.strictEqual(resActivateAlice.status, 200);
 
     // 14. Try logging timesheet when no active contract exists (expect block)
     console.log("\nTest 14: Creating timesheet when no active contract exists...");
-    const resTSNoContract = await fetch(`${baseUrl}/Timesheets`, {
+    const headerDraftId = "d0000000-0000-0000-0000-000000000001";
+    
+    // Create draft header
+    const resHeaderDraft14 = await fetch(`${baseUrl}/TimesheetHeaders`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+            ID: headerDraftId,
+            timesheetNumber: "TS-TEST-HEADER",
+            consultant_ID: "11111111-1111-1111-1111-111111111111",
+            billingType: "HOURLY"
+        })
+    });
+    assert.strictEqual(resHeaderDraft14.status, 201);
+
+    // Create draft item under header draft
+    const resTSNoContract = await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=false)/items`, {
         method: 'POST',
         headers: adminHeaders,
         body: JSON.stringify({
             ID: "55555555-5555-5555-5555-555555555555",
-            consultant_ID: "11111111-1111-1111-1111-111111111111",
             project_ID: "22222222-2222-2222-2222-222222222222",
             date: "2026-06-15",
             hoursWorked: 8.00,
             description: "Work on ERP",
+            taskDetails: "Initial ERP architecture drafting",
             type_code: "HOURLY"
         })
     });
-    console.log(`Status: ${resTSNoContract.status}`);
-    const tsNoContractData = await resTSNoContract.json();
-    assert.strictEqual(resTSNoContract.status, 400);
+    assert.strictEqual(resTSNoContract.status, 201);
+
+    // Try to activate - should fail since no active contract exists
+    const resActivate14 = await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=false)/ContractService.draftActivate`, {
+        method: 'POST',
+        headers: adminHeaders
+    });
+    console.log(`Status: ${resActivate14.status}`);
+    const tsNoContractData = await resActivate14.json();
+    assert.strictEqual(resActivate14.status, 400);
     assert.ok(tsNoContractData.error.message.includes('No active contracts found'));
     console.log(`Success: Blocked timesheet with message: "${tsNoContractData.error.message}"`);
+
+    // Clean up draft header
+    await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=false)`, {
+        method: 'DELETE',
+        headers: adminHeaders
+    });
 
     // 15. Create Active Contract (Budget: 10,000, Date: 2026-06-01 to 2026-12-31)
     console.log("\nTest 15: Creating Active Contract...");
@@ -315,45 +397,103 @@ async function runTests() {
     console.log(`Contract status: ${resContract.status}`);
     assert.strictEqual(resContract.status, 201);
 
+    // Activate Contract Draft
+    const resActivateContract = await fetch(`${baseUrl}/Contracts(ID=c0000000-0000-0000-0000-000000000001,IsActiveEntity=false)/ContractService.draftActivate`, {
+        method: 'POST',
+        headers: adminHeaders
+    });
+    console.log(`Activate Contract status: ${resActivateContract.status}`);
+    assert.ok(resActivateContract.status === 200 || resActivateContract.status === 201);
+
     // 16. Log timesheet outside contract dates (e.g. 2026-05-15) - expect block
     console.log("\nTest 16: Creating timesheet outside Contract validity period...");
-    const resTSOutsideRange = await fetch(`${baseUrl}/Timesheets`, {
+    
+    // Create draft header
+    const resHeaderDraft16 = await fetch(`${baseUrl}/TimesheetHeaders`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+            ID: headerDraftId,
+            timesheetNumber: "TS-TEST-HEADER",
+            consultant_ID: "11111111-1111-1111-1111-111111111111",
+            billingType: "HOURLY"
+        })
+    });
+    assert.strictEqual(resHeaderDraft16.status, 201);
+
+    // Create draft item under header draft
+    const resTSOutsideRange = await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=false)/items`, {
         method: 'POST',
         headers: adminHeaders,
         body: JSON.stringify({
             ID: "55555555-5555-5555-5555-555555555555",
-            consultant_ID: "11111111-1111-1111-1111-111111111111",
             project_ID: "22222222-2222-2222-2222-222222222222",
             date: "2026-05-15", // Before contract start
             hoursWorked: 8.00,
             description: "Pre-onboarding work",
+            taskDetails: "Setup and prerequisites check",
             type_code: "HOURLY"
         })
     });
-    console.log(`Status: ${resTSOutsideRange.status}`);
-    const tsOutsideData = await resTSOutsideRange.json();
-    assert.strictEqual(resTSOutsideRange.status, 400);
+    assert.strictEqual(resTSOutsideRange.status, 201);
+
+    // Try to activate - should fail
+    const resActivate16 = await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=false)/ContractService.draftActivate`, {
+        method: 'POST',
+        headers: adminHeaders
+    });
+    console.log(`Status: ${resActivate16.status}`);
+    const tsOutsideData = await resActivate16.json();
+    assert.strictEqual(resActivate16.status, 400);
     assert.ok(tsOutsideData.error.message.includes('falls outside the validity period'));
     console.log(`Success: Blocked timesheet outside range: "${tsOutsideData.error.message}"`);
 
+    // Clean up draft header
+    await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=false)`, {
+        method: 'DELETE',
+        headers: adminHeaders
+    });
+
     // 17. Create timesheet inside validity window (Expected: 201)
     console.log("\nTest 17: Creating timesheet inside Contract validity period...");
-    const resTSOk = await fetch(`${baseUrl}/Timesheets`, {
+    
+    // Create draft header
+    const resHeaderDraft17 = await fetch(`${baseUrl}/TimesheetHeaders`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+            ID: headerDraftId,
+            timesheetNumber: "TS-TEST-HEADER",
+            consultant_ID: "11111111-1111-1111-1111-111111111111",
+            billingType: "HOURLY"
+        })
+    });
+    assert.strictEqual(resHeaderDraft17.status, 201);
+
+    // Create draft item under header draft
+    const resTSOk = await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=false)/items`, {
         method: 'POST',
         headers: adminHeaders,
         body: JSON.stringify({
             ID: "55555555-5555-5555-5555-555555555555",
-            consultant_ID: "11111111-1111-1111-1111-111111111111",
             project_ID: "22222222-2222-2222-2222-222222222222",
             date: "2026-06-15",
             hoursWorked: 8.00,
             description: "Initial task work",
+            taskDetails: "Creating database structure modules and test validations",
             type_code: "HOURLY",
             status_code: "APPROVED" // Make sure it's approved for billing
         })
     });
-    console.log(`Status: ${resTSOk.status}`);
     assert.strictEqual(resTSOk.status, 201);
+
+    // Activate the header draft
+    const resActivate17 = await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=false)/ContractService.draftActivate`, {
+        method: 'POST',
+        headers: adminHeaders
+    });
+    console.log(`Status: ${resActivate17.status}`);
+    assert.ok(resActivate17.status === 200 || resActivate17.status === 201);
     console.log("Success: Timesheet logged and approved.");
 
     // 18. Create Receivable Purchase Order (Amount: 5,000)
@@ -393,7 +533,7 @@ async function runTests() {
 
     // 20. Try to save Invoice with budget exceeding PO Limit (amount = 6000, exceeds PO limit of 5000)
     console.log("\nTest 20: Activating Invoice with amount exceeding PO limit (Amount: 6,000)...");
-    const resInvExceed = await fetch(`${baseUrl}/Invoices(e0000000-0000-0000-0000-000000000001)`, {
+    const resInvExceed = await fetch(`${baseUrl}/Invoices(ID=e0000000-0000-0000-0000-000000000001,IsActiveEntity=true)`, {
         method: 'PATCH',
         headers: adminHeaders,
         body: JSON.stringify({
@@ -409,7 +549,7 @@ async function runTests() {
 
     // 21. Activate Invoice with valid amount (Amount: 4,000, fits within PO 5,000 limit)
     console.log("\nTest 21: Activating Invoice with valid amount (Amount: 4,000)...");
-    const resInvValid = await fetch(`${baseUrl}/Invoices(e0000000-0000-0000-0000-000000000001)`, {
+    const resInvValid = await fetch(`${baseUrl}/Invoices(ID=e0000000-0000-0000-0000-000000000001,IsActiveEntity=true)`, {
         method: 'PATCH',
         headers: adminHeaders,
         body: JSON.stringify({
@@ -423,14 +563,13 @@ async function runTests() {
 
     // Clean up
     console.log("\nCleanup: Deleting Charlie User and test Invoice...");
-    await fetch(`${baseUrl}/Invoices(e0000000-0000-0000-0000-000000000001)`, { method: 'DELETE', headers: adminHeaders });
+    await fetch(`${baseUrl}/Invoices(ID=e0000000-0000-0000-0000-000000000001,IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
     await fetch(`${baseUrl}/Users(99999999-9999-9999-9999-999999999999)`, { method: 'DELETE', headers: adminHeaders });
-    await fetch(`${baseUrl}/Timesheets(55555555-5555-5555-5555-555555555555)`, { method: 'DELETE', headers: adminHeaders });
+    await fetch(`${baseUrl}/TimesheetHeaders(ID=${headerDraftId},IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
     await fetch(`${baseUrl}/PurchaseOrders(p0000000-0000-0000-0000-000000000001)`, { method: 'DELETE', headers: adminHeaders });
-    await fetch(`${baseUrl}/Contracts(c0000000-0000-0000-0000-000000000001)`, { method: 'DELETE', headers: adminHeaders });
-    await fetch(`${baseUrl}/ProjectAssignments(33333333-3333-3333-3333-333333333333)`, { method: 'DELETE', headers: adminHeaders });
-    await fetch(`${baseUrl}/Projects(22222222-2222-2222-2222-222222222222)`, { method: 'DELETE', headers: adminHeaders });
-    await fetch(`${baseUrl}/Consultants(11111111-1111-1111-1111-111111111111)`, { method: 'DELETE', headers: adminHeaders });
+    await fetch(`${baseUrl}/Contracts(ID=c0000000-0000-0000-0000-000000000001,IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
+    await fetch(`${baseUrl}/Projects(ID=22222222-2222-2222-2222-222222222222,IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
+    await fetch(`${baseUrl}/Consultants(ID=11111111-1111-1111-1111-111111111111,IsActiveEntity=true)`, { method: 'DELETE', headers: adminHeaders });
     console.log("Cleanup done.");
 
     console.log("\nAll new feature validation, security, and lifecycle tests passed successfully!");

@@ -13,7 +13,7 @@ async function testSideEffects() {
 
     const adminHeaders = {
         'Content-Type': 'application/json',
-        'Authorization': 'Basic admin_user:adminpassword'
+        'Authorization': 'Basic ' + Buffer.from('admin_user:adminpassword').toString('base64')
     };
 
     // 1. Create a draft TimesheetHeader
