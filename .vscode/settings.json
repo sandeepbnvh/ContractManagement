@@ -1,9 +1,2 @@
 {
-    "actions": [
-        {
-            "id": "openReadmeFile",
-            "actionType": "FILE",
-            "uri": "file:///c:/Users/san053/CAP/ContractManagement/.gen/generation.log"
-        }
-    ]
 }

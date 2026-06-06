@@ -14,12 +14,12 @@ async function runTests() {
     // Helper for Basic Auth
     const adminHeaders = {
         'Content-Type': 'application/json',
-        'Authorization': 'Basic admin_user:adminpassword'
+        'Authorization': 'Basic ' + Buffer.from('admin_user:adminpassword').toString('base64')
     };
-    
+
     const bobHeaders = {
         'Content-Type': 'application/json',
-        'Authorization': 'Basic bob_consultant:securepassword123'
+        'Authorization': 'Basic ' + Buffer.from('bob_consultant:securepassword123').toString('base64')
     };
 
     // Pre-requisites: Register Bob (Consultant) and Admin User
@@ -232,7 +232,7 @@ async function runTests() {
     });
     console.log(`Status: ${resProfilePic.status}`);
     assert.ok(resProfilePic.status === 204 || resProfilePic.status === 200);
-    
+
     // Download and verify profile picture
     const resProfilePicGet = await fetch(`${baseUrl}/Users(99999999-9999-9999-9999-999999999999)/profilePic`, {
         headers: adminHeaders

@@ -5,6 +5,7 @@
     "@cap-js/hana": "^2",
     "@cap-js/postgres": "^2",
     "@sap/cds": "^9",
+    "@sap/cds-common-content": "^3.2.0",
     "@sap/xssec": "^4"
   },
   "devDependencies": {
@@ -14,10 +15,16 @@
   },
   "scripts": {
     "start": "cds-serve",
-    "watch-contractmanagement_ui": "cds watch --open com.contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false"
+    "watch-contractmanagement_ui": "cds watch --open com.contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false",
+    "watch-project_ui": "cds watch --open projectui/index.html?sap-ui-xx-viewCache=false --livereload false",
+    "watch-consultant_ui": "cds watch --open consultantui/index.html?sap-ui-xx-viewCache=false --livereload false",
+    "watch-timesheet_ui": "cds watch --open timesheetui/index.html?sap-ui-xx-viewCache=false --livereload false"
   },
   "private": true,
   "cds": {
+    "fiori": {
+      "bypass_draft": true
+    },
     "requires": {
       "@capire/common/data": {
         "model": "@capire/common"
@@ -27,18 +34,15 @@
         "credentials": {
           "url": "sqlite.db"
         }
-      },
-      "[production]": {
-        "auth": "xsuaa",
-        "messaging": {
-          "kind": "enterprise-messaging"
-        },
-        "connectivity": true,
-        "destinations": true
       }
     }
   },
   "workspaces": [
     "app/*"
+  ],
+  "sapux": [
+    "app/project_ui",
+    "app/consultant_ui",
+    "app/timesheet_ui"
   ]
 }

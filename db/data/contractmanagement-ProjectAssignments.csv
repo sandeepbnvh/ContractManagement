@@ -1,1 +1,2 @@
-ID,consultant_ID,project_ID,startDate,endDate,projectRate,currency_code,createdAt,createdBy,modifiedAt,modifiedBy
+ID,consultant_ID,project_ID,startDate,endDate,projectRate,currency_code
+33333333-3333-3333-3333-333333333333,11111111-1111-1111-1111-111111111111,22222222-2222-2222-2222-222222222222,2026-01-01,2026-12-31,100.00,USD

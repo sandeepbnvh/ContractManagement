@@ -314,3 +314,121 @@ Authorization: Basic admin_user:adminpassword
   "status_code": "APPROVED"
 }
 
+### 31. Create a new TimesheetHeader draft
+# Expected: 201 Created. Creates a draft header
+# Note: Fiori Elements creates an empty draft header first, then patches the values.
+POST {{baseUrl}}/TimesheetHeaders
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "ID": "daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  "timesheetNumber": "TS-TEMP"
+}
+
+### 32. Patch Consultant on Draft (Should auto-populate billingType = HOURLY)
+# Note: Fiori drafts are updated via PATCH
+PATCH {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "consultant_ID": "11111111-1111-1111-1111-111111111111"
+}
+
+### 33. Verify billingType was defaulted
+GET {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)
+Authorization: Basic admin_user:adminpassword
+
+### 34. Change billingType to WEEKLY and select week (Should prepopulate 7 days of items)
+PATCH {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "billingType": "WEEKLY",
+  "week": "2026-06-01"
+}
+
+### 35. Read draft items (Verify 7 days are prepopulated)
+GET {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)/items
+Authorization: Basic admin_user:adminpassword
+
+### 36. Change billingType to MONTHLY and select month (Should prepopulate weeks of month)
+PATCH {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "billingType": "MONTHLY",
+  "month": "2026-06-01"
+}
+
+### 37. Read draft items (Verify weeks of June 2026 are prepopulated)
+GET {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)/items
+Authorization: Basic admin_user:adminpassword
+
+### 38. Change billingType to HOURLY and select month (Should clear prepopulated items)
+PATCH {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "billingType": "HOURLY",
+  "month": "2026-06-01"
+}
+
+### 39. Read draft items (Verify table is blank / cleared)
+GET {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)/items
+Authorization: Basic admin_user:adminpassword
+
+### 40. Add a row manually to HOURLY draft and set startTime and endTime
+POST {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)/items
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "ID": "dbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+  "project_ID": "22222222-2222-2222-2222-222222222222",
+  "date": "2026-06-15",
+  "startTime": "09:00:00",
+  "endTime": "17:30:00",
+  "taskDetails": "Standard hourly task manually entered"
+}
+
+### 41. Verify hours worked was calculated automatically in the draft item
+GET {{baseUrl}}/Timesheets(ID=dbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,IsActiveEntity=false)
+Authorization: Basic admin_user:adminpassword
+
+### 42. Activate the TimesheetHeader draft (save it)
+POST {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=false)/ContractService.draftActivate
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{}
+
+### 43. Read active TimesheetHeader
+GET {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=true)
+Authorization: Basic admin_user:adminpassword
+
+### 44. Read active Timesheet items (Verify date and status_code is DRAFT)
+GET {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=true)/items
+Authorization: Basic admin_user:adminpassword
+
+### 45. Approve the TimesheetHeader (Should propagate status to items)
+PATCH {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=true)
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "status_code": "APPROVED"
+}
+
+### 46. Verify active Timesheet items status was updated to APPROVED
+GET {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=true)/items
+Authorization: Basic admin_user:adminpassword
+
+### 47. Cleanup active TimesheetHeader (and its composition items automatically)
+DELETE {{baseUrl}}/TimesheetHeaders(ID=daaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,IsActiveEntity=true)
+Authorization: Basic admin_user:adminpassword
+
