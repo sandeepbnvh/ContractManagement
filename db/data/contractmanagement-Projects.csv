@@ -1,1 +1,2 @@
-ID,name,description,startDate,endDate,status_code,createdAt,createdBy,modifiedAt,modifiedBy
+ID,projectCode,name,description,startDate,endDate,status_code
+22222222-2222-2222-2222-222222222222,PROJ101,Project Alpha,Test project,2026-01-01,2026-12-31,ACTIVE

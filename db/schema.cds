@@ -1,6 +1,7 @@
 namespace contractmanagement;
 
 using { cuid, managed, Country, Currency } from '@sap/cds/common';
+using from '@sap/cds-common-content';
 using { 
     contractmanagement.ConsultantStatuses,
     contractmanagement.ProjectStatuses,
@@ -29,13 +30,14 @@ entity Users : cuid, managed {
 }
 
 entity Consultants : cuid, managed {
-    firstName      : String(100);
-    lastName       : String(100);
+    firstName      : String(100) @mandatory;
+    lastName       : String(100) @mandatory;
     fullName       : String(201);
-    email          : String(255);
+    email          : String(255) @mandatory;
     phone          : String(20);
     dateOfBirth    : Date;
     employeeId     : String(50);
+    billingType    : String(20) @mandatory; // 'HOURLY', 'WEEKLY', 'MONTHLY'
     designation    : String(100);
     dateOfJoining  : Date;
     status_code    : String(20) default 'ACTIVE';
@@ -58,10 +60,11 @@ entity Consultants : cuid, managed {
 }
 
 entity Projects : cuid, managed {
-    name           : String(200);
+    projectCode    : String(50);
+    name           : String(200) @mandatory;
     description    : String(1000);
-    startDate      : Date;
-    endDate        : Date;
+    startDate      : Date @mandatory;
+    endDate        : Date @mandatory;
     status_code    : String(20) default 'PLANNED';
     status         : Association to ProjectStatuses on status.code = status_code;
     assignments    : Association to many ProjectAssignments on assignments.project = $self;
@@ -73,21 +76,24 @@ entity Projects : cuid, managed {
 }
 
 entity ProjectAssignments : cuid, managed {
-    consultant     : Association to Consultants;
-    project        : Association to Projects;
-    startDate      : Date;
-    endDate        : Date;
-    projectRate    : Decimal(15, 2);
+    consultant     : Association to Consultants @mandatory;
+    project        : Association to Projects @mandatory;
+    startDate      : Date @mandatory;
+    endDate        : Date @mandatory;
+    projectRate    : Decimal(15, 2) @mandatory;
     currency       : Currency;
 }
 
 entity Timesheets : cuid, managed {
-    consultant     : Association to Consultants;
-    project        : Association to Projects;
-    date           : Date;
-    hoursWorked    : Decimal(4, 2);
+    header         : Association to TimesheetHeaders;
+    consultant     : Association to Consultants @mandatory;
+    project        : Association to Projects @mandatory;
+    date           : Date @mandatory;
+    startTime      : Time;
+    endTime        : Time;
+    hoursWorked    : Decimal(4, 2) @mandatory;
     description    : String(500);
-    taskDetails    : String(2000);
+    taskDetails    : String(2000) @mandatory;
     status_code    : String(20) default 'DRAFT';
     status         : Association to TimesheetStatuses on status.code = status_code;
     type_code      : String(20);
@@ -97,14 +103,25 @@ entity Timesheets : cuid, managed {
     attachments    : Association to many Attachments on attachments.refId = ID and attachments.refType = 'Timesheets';
 }
 
+entity TimesheetHeaders : cuid, managed {
+    timesheetNumber : String(50);
+    consultant      : Association to Consultants @mandatory;
+    billingType     : String(20) @mandatory; // 'HOURLY', 'WEEKLY', 'MONTHLY'
+    month           : Date;  // Selection of any date inside the target month
+    week            : Date;       // Start date of the week
+    status_code     : String(20) default 'DRAFT';
+    status          : Association to TimesheetStatuses on status.code = status_code;
+    items           : Composition of many Timesheets on items.header = $self;
+}
+
 entity Contracts : cuid, managed {
     contractNumber : String(100);
     description    : String(500);
-    startDate      : Date;
-    endDate        : Date;
-    value          : Decimal(15, 2);
-    currency       : Currency;
-    project        : Association to Projects;
+    startDate      : Date @mandatory;
+    endDate        : Date @mandatory;
+    value          : Decimal(15, 2) @mandatory;
+    currency       : Currency @mandatory;
+    project        : Association to Projects @mandatory;
     purchaseOrders : Association to many PurchaseOrders on purchaseOrders.contract = $self;
     invoices       : Association to many Invoices on invoices.contract = $self;
     status_code    : String(20) default 'DRAFT';
@@ -115,12 +132,12 @@ entity Contracts : cuid, managed {
 
 entity PurchaseOrders : cuid, managed {
     poNumber       : String(100);
-    amount         : Decimal(15, 2);
-    currency       : Currency;
-    date           : Date;
-    poType_code    : String(20);
+    amount         : Decimal(15, 2) @mandatory;
+    currency       : Currency @mandatory;
+    date           : Date @mandatory;
+    poType_code    : String(20) @mandatory;
     poType         : Association to POTypes on poType.code = poType_code;
-    contract       : Association to Contracts;
+    contract       : Association to Contracts @mandatory;
     status_code    : String(20) default 'DRAFT';
     status         : Association to POStatuses on status.code = status_code;
     notes          : Association to many Notes on notes.refId = ID and notes.refType = 'PurchaseOrders';
@@ -129,11 +146,11 @@ entity PurchaseOrders : cuid, managed {
 
 entity Invoices : cuid, managed {
     invoiceNumber  : String(100);
-    invoiceDate    : Date;
-    contract       : Association to Contracts;
-    project        : Association to Projects;
-    amount         : Decimal(15, 2);
-    currency       : Currency;
+    invoiceDate    : Date @mandatory;
+    contract       : Association to Contracts @mandatory;
+    project        : Association to Projects @mandatory;
+    amount         : Decimal(15, 2) @mandatory;
+    currency       : Currency @mandatory;
     status_code    : String(20) default 'DRAFT';
     status         : Association to InvoiceStatuses on status.code = status_code;
     timesheets     : Association to many Timesheets on timesheets.invoice = $self;

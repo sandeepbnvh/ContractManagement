@@ -9,6 +9,9 @@ service ContractService {
 
     entity ProjectAssignments as projection on my.ProjectAssignments;
     
+    @odata.draft.enabled
+    entity TimesheetHeaders as projection on my.TimesheetHeaders;
+    
     entity Timesheets as projection on my.Timesheets;
 
     @odata.draft.enabled

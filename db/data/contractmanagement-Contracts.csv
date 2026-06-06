@@ -1,1 +1,2 @@
-ID,contractNumber,description,startDate,endDate,value,currency_code,project_ID,createdAt,createdBy,modifiedAt,modifiedBy
+ID,contractNumber,description,startDate,endDate,value,currency_code,project_ID,status_code
+c0000000-0000-0000-0000-000000000001,CON101,Active contract,2026-01-01,2026-12-31,10000.00,USD,22222222-2222-2222-2222-222222222222,ACTIVE

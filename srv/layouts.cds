@@ -64,6 +64,7 @@ annotate service.Consultants with @(
             { Value : employeeId, Label : 'Employee ID' },
             { Value : designation, Label : 'Designation' },
             { Value : dateOfJoining, Label : 'Date of Joining' },
+            { Value : billingType, Label : 'Billing Type' },
             { Value : status_code, Label : 'Status' },
             { Value : buyRate, Label : 'Buy Rate' },
             { Value : sellRate, Label : 'Sell Rate' },
@@ -81,6 +82,7 @@ annotate service.Projects with @(
         Description    : { Value : description }
     },
     UI.LineItem : [
+        { Value : projectCode, Label : 'Project Code' },
         { Value : name, Label : 'Project Name' },
         { Value : startDate, Label : 'Start Date' },
         { Value : endDate, Label : 'End Date' },
@@ -105,6 +107,7 @@ annotate service.Projects with @(
     ],
     UI.FieldGroup #ProjectInfo : {
         Data : [
+            { Value : projectCode, Label : 'Project Code' },
             { Value : name, Label : 'Name' },
             { Value : description, Label : 'Description' },
             { Value : startDate, Label : 'Start Date' },
@@ -117,9 +120,7 @@ annotate service.Projects with @(
 // --- Project Assignments Annotations ---
 annotate service.ProjectAssignments with @(
     UI.LineItem : [
-        { Value : consultant_ID, Label : 'Consultant ID' },
-        { Value : consultant.firstName, Label : 'First Name' },
-        { Value : consultant.lastName, Label : 'Last Name' },
+        { Value : project_ID, Label : 'Project' },
         { Value : startDate, Label : 'Start Date' },
         { Value : endDate, Label : 'End Date' },
         { Value : projectRate, Label : 'Project Rate' },
@@ -137,10 +138,11 @@ annotate service.Timesheets with @(
     },
     UI.LineItem : [
         { Value : date, Label : 'Date' },
-        { Value : consultant.lastName, Label : 'Consultant' },
-        { Value : project.name, Label : 'Project' },
+        { Value : project_ID, Label : 'Project' },
+        { Value : startTime, Label : 'Start Time' },
+        { Value : endTime, Label : 'End Time' },
         { Value : hoursWorked, Label : 'Hours Worked' },
-        { Value : status_code, Label : 'Status' },
+        { Value : taskDetails, Label : 'Task Details' },
         { Value : description, Label : 'Description' }
     ],
     UI.Facets : [
@@ -155,9 +157,59 @@ annotate service.Timesheets with @(
             { Value : date, Label : 'Date' },
             { Value : consultant_ID, Label : 'Consultant' },
             { Value : project_ID, Label : 'Project' },
+            { Value : startTime, Label : 'Start Time' },
+            { Value : endTime, Label : 'End Time' },
             { Value : hoursWorked, Label : 'Hours Worked' },
-            { Value : status_code, Label : 'Status' },
+            { Value : status_code, Label : 'Status', ![@Common.FieldControl] : #ReadOnly },
+            { Value : taskDetails, Label : 'Task Details' },
             { Value : description, Label : 'Description' }
+        ]
+    }
+);
+
+// --- Timesheet Headers Annotations ---
+annotate service.TimesheetHeaders with @(
+    UI.HeaderInfo : {
+        TypeName       : 'Timesheet Submission',
+        TypeNamePlural : 'Timesheet Submissions',
+        Title          : { Value : timesheetNumber },
+        Description    : { Value : consultant.fullName }
+    },
+    UI.SelectionFields : [ consultant_ID, billingType, status_code ],
+    UI.LineItem : [
+        { Value : timesheetNumber, Label : 'Timesheet Number' },
+        { Value : consultant_ID, Label : 'Consultant' },
+        { Value : billingType, Label : 'Billing Type' },
+        { Value : month, Label : 'Month' },
+        { Value : week, Label : 'Week' }
+    ],
+    UI.Facets : [
+        {
+            $Type  : 'UI.CollectionFacet',
+            ID     : 'TimesheetHeaderDetails',
+            Label  : 'Timesheet Submission Details',
+            Facets : [
+                {
+                    $Type  : 'UI.ReferenceFacet',
+                    Label  : 'Header Information',
+                    Target : '@UI.FieldGroup#HeaderInfo'
+                }
+            ]
+        },
+        {
+            $Type  : 'UI.ReferenceFacet',
+            Label  : 'Timesheet Entries',
+            Target : 'items/@UI.LineItem'
+        }
+    ],
+    UI.FieldGroup #HeaderInfo : {
+        Data : [
+            { Value : timesheetNumber, Label : 'Timesheet Number' },
+            { Value : consultant_ID, Label : 'Consultant' },
+            { Value : billingType, Label : 'Billing Type' },
+            { Value : month, Label : 'Month' },
+            { Value : week, Label : 'Week' },
+            { Value : status_code, Label : 'Status', ![@Common.FieldControl] : #ReadOnly }
         ]
     }
 );
@@ -266,9 +318,8 @@ annotate service.ProjectAssignments with {
         CollectionPath : 'Consultants',
         Parameters     : [
             { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : consultant_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'firstName' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'lastName' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' }
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName' }
         ]
     };
     project @Common.ValueList : {
@@ -285,8 +336,8 @@ annotate service.Timesheets with {
         CollectionPath : 'Consultants',
         Parameters     : [
             { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : consultant_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'firstName' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'lastName' }
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName' }
         ]
     };
     project @Common.ValueList : {
@@ -294,6 +345,17 @@ annotate service.Timesheets with {
         Parameters     : [
             { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : project_ID, ValueListProperty : 'ID' },
             { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+};
+
+annotate service.TimesheetHeaders with {
+    consultant @Common.ValueList : {
+        CollectionPath : 'Consultants',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : consultant_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName' }
         ]
     };
 };
@@ -340,33 +402,38 @@ annotate service.Invoices with {
 // ==========================================
 
 annotate service.Consultants with {
-    ID @Common.Text : fullName @Common.TextArrangement : #TextFirst;
+    ID @Common.Text : fullName @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.Projects with {
-    ID @Common.Text : name @Common.TextArrangement : #TextFirst;
+    ID @Common.Text : name @Common.TextArrangement : #TextOnly;
+};
+
+annotate service.TimesheetHeaders with {
+    ID @Common.Text : timesheetNumber @Common.TextArrangement : #TextOnly;
+    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.Contracts with {
-    ID @Common.Text : contractNumber @Common.TextArrangement : #TextFirst;
+    ID @Common.Text : contractNumber @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.Invoices with {
-    ID @Common.Text : invoiceNumber @Common.TextArrangement : #TextFirst;
+    ID @Common.Text : invoiceNumber @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.ProjectAssignments with {
-    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextFirst;
-    project    @Common.Text : project.name @Common.TextArrangement : #TextFirst;
+    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
+    project    @Common.Text : project.name @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.Timesheets with {
-    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextFirst;
-    project    @Common.Text : project.name @Common.TextArrangement : #TextFirst;
+    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
+    project    @Common.Text : project.name @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.PurchaseOrders with {
-    contract @Common.Text : contract.contractNumber @Common.TextArrangement : #TextFirst;
+    contract @Common.Text : contract.contractNumber @Common.TextArrangement : #TextOnly;
 };
 
 // ==================================================
@@ -375,8 +442,6 @@ annotate service.PurchaseOrders with {
 
 annotate service.Consultants with {
     status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-};
-annotate service.Consultants with {
     status @Common.ValueList : {
         CollectionPath : 'ConsultantStatuses',
         Parameters     : [
@@ -388,8 +453,6 @@ annotate service.Consultants with {
 
 annotate service.Projects with {
     status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-};
-annotate service.Projects with {
     status @Common.ValueList : {
         CollectionPath : 'ProjectStatuses',
         Parameters     : [
@@ -401,8 +464,6 @@ annotate service.Projects with {
 
 annotate service.Timesheets with {
     status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-};
-annotate service.Timesheets with {
     status @Common.ValueList : {
         CollectionPath : 'TimesheetStatuses',
         Parameters     : [
@@ -414,8 +475,6 @@ annotate service.Timesheets with {
 
 annotate service.Invoices with {
     status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-};
-annotate service.Invoices with {
     status @Common.ValueList : {
         CollectionPath : 'InvoiceStatuses',
         Parameters     : [
@@ -427,8 +486,6 @@ annotate service.Invoices with {
 
 annotate service.PurchaseOrders with {
     poType @Common.Text : poType.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-};
-annotate service.PurchaseOrders with {
     poType @Common.ValueList : {
         CollectionPath : 'POTypes',
         Parameters     : [
@@ -470,14 +527,16 @@ annotate service.Invoices with {
     ID @UI.Hidden;
 };
 
+annotate service.TimesheetHeaders with {
+    ID @UI.Hidden;
+};
+
 // ==================================================
 // TIMESHEET TYPE VALUELISTS & DROPDOWNS
 // ==================================================
 
 annotate service.Timesheets with {
     type @Common.Text : type.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-};
-annotate service.Timesheets with {
     type @Common.ValueList : {
         CollectionPath : 'TimesheetTypes',
         Parameters     : [
@@ -489,8 +548,6 @@ annotate service.Timesheets with {
 
 annotate service.Contracts with {
     status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-};
-annotate service.Contracts with {
     status @Common.ValueList : {
         CollectionPath : 'ContractStatuses',
         Parameters     : [
@@ -502,8 +559,6 @@ annotate service.Contracts with {
 
 annotate service.PurchaseOrders with {
     status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-};
-annotate service.PurchaseOrders with {
     status @Common.ValueList : {
         CollectionPath : 'POStatuses',
         Parameters     : [
@@ -513,5 +568,81 @@ annotate service.PurchaseOrders with {
     };
 };
 
+annotate service.Consultants with {
+    employeeId @readonly;
+    assignments @Common.InlineCreation: true;
+};
 
+annotate service.Projects with {
+    projectCode @readonly;
+};
 
+annotate service.TimesheetHeaders with {
+    timesheetNumber @readonly;
+    items @Common.InlineCreation: true;
+};
+
+annotate service.TimesheetHeaders with {
+    billingType @(
+        Common.ValueListFixedValues: true,
+        Common.ValueList : {
+            CollectionPath : 'TimesheetTypes',
+            Parameters     : [
+                { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : billingType, ValueListProperty : 'code' },
+                { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+            ]
+        }
+    );
+};
+
+annotate service.Consultants with {
+    billingType @(
+        Common.ValueListFixedValues: true,
+        Common.ValueList : {
+            CollectionPath : 'TimesheetTypes',
+            Parameters     : [
+                { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : billingType, ValueListProperty : 'code' },
+                { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+            ]
+        }
+    );
+};
+
+annotate service.Contracts with {
+    contractNumber @readonly;
+};
+
+annotate service.PurchaseOrders with {
+    poNumber @readonly;
+};
+
+annotate service.Invoices with {
+    invoiceNumber @readonly;
+};
+
+annotate service.Timesheets with {
+    status_code @Common.FieldControl: #ReadOnly;
+    taskDetails @UI.MultiLineText: true;
+    hoursWorked @DefaultAggregation: #Sum;
+};
+
+annotate service.TimesheetHeaders with {
+    // status_code @Common.FieldControl: #ReadOnly;
+};
+
+annotate service.TimesheetHeaders with @(
+    Common.SideEffects #ConsultantChanged : {
+        SourceProperties : [ consultant_ID ],
+        TargetProperties : [ billingType, week, month ],
+        TargetEntities   : [ items ]
+    },
+    Common.SideEffects #BillingTypeChanged : {
+        SourceProperties : [ billingType ],
+        TargetProperties : [ week, month ],
+        TargetEntities   : [ items ]
+    },
+    Common.SideEffects #DateChanged : {
+        SourceProperties : [ week, month ],
+        TargetEntities   : [ items ]
+    }
+);

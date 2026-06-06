@@ -1,1 +1,2 @@
-ID,firstName,lastName,fullName,email,phone,dateOfBirth,employeeId,designation,dateOfJoining,status_code,buyRate,sellRate,currency_code,country_code,createdAt,createdBy,modifiedAt,modifiedBy
+ID,firstName,lastName,fullName,email,phone,dateOfBirth,employeeId,designation,dateOfJoining,status_code,buyRate,sellRate,currency_code,country_code,billingType
+11111111-1111-1111-1111-111111111111,Alice,Smith,CONS101 - Alice Smith,alice@example.com,1234567890,1990-01-01,CONS101,Senior Consultant,2020-01-01,ACTIVE,100.00,120.00,USD,USA,HOURLY
