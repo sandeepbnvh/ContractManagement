@@ -3,59 +3,100 @@ const { getNextSequenceValue } = require('./sequence-helper');
 const { generateJWT } = require('./auth-helper');
 
 function registerConsultantsHandlers(srv) {
-    const { Consultants, Users } = srv.entities;
+    const { Consultants, Users, BusinessPartners } = srv.entities;
 
-    // --- Custom Action: register ---
+    // ─── Custom Action: register ──────────────────────────────────────────────
+    /**
+     * Registration logic by userType:
+     *   ADMIN      – creates User record only.
+     *   CONSULTANT – creates Consultant + User.
+     *                If businessPartnerId is provided and that BP is a VENDOR
+     *                → source = EXTERNAL_VENDOR, consultant.vendor = BP.
+     *                Otherwise → source = INTERNAL.
+     *   PARTNER    – requires businessPartnerId.
+     *                Creates User linked to BusinessPartner (no consultant record).
+     */
     srv.on('register', async (req) => {
-        const { username, password, email, userType, firstName, lastName } = req.data;
+        const { username, password, email, userType, firstName, lastName, businessPartnerId } = req.data;
 
+        // Basic field validation
         if (!username || !password || !email || !userType) {
             return req.error(400, 'Username, Password, Email, and User Type are required.');
         }
 
-        // Validate user type
-        if (userType !== 'CONSULTANT' && userType !== 'VENDOR' && userType !== 'CUSTOMER' && userType !== 'ADMIN') {
-            return req.error(400, `Invalid User Type. Must be 'CONSULTANT', 'VENDOR', 'CUSTOMER', or 'ADMIN'.`);
+        if (!['ADMIN', 'CONSULTANT', 'PARTNER'].includes(userType)) {
+            return req.error(400, `Invalid User Type. Must be 'ADMIN', 'CONSULTANT', or 'PARTNER'.`);
         }
 
-        // Check if username already exists
+        // Check username uniqueness
         const existingUser = await SELECT.one.from(Users).where({ username });
         if (existingUser) {
             return req.error(400, `Username '${username}' is already taken.`);
         }
 
+        // Validate BusinessPartner if provided
+        let bp = null;
+        if (businessPartnerId) {
+            bp = await SELECT.one.from(BusinessPartners).where({ ID: businessPartnerId });
+            if (!bp) {
+                return req.error(404, `Business Partner with ID '${businessPartnerId}' not found.`);
+            }
+        }
+
+        // PARTNER requires a BusinessPartner link
+        if (userType === 'PARTNER' && !bp) {
+            return req.error(400, `User Type 'PARTNER' requires a valid businessPartnerId.`);
+        }
+
         const userId = cds.utils.uuid();
         let consultantId = null;
 
-        // If user is registering as a Consultant, automatically create the Consultant record
-        const nextEmpId = await getNextSequenceValue(Consultants, 'employeeId', 'CONS');
-        consultantId = cds.utils.uuid();
-        await INSERT.into(Consultants).entries({
-            ID: consultantId,
-            firstName,
-            lastName,
-            fullName: `${nextEmpId} - ${firstName} ${lastName}`.trim(),
-            email,
-            status_code: 'ACTIVE',
-            employeeId: nextEmpId,
-            billingType: 'HOURLY'
-        });
+        // ── CONSULTANT path ──────────────────────────────────────────────────
+        if (userType === 'CONSULTANT') {
+            if (!firstName || !lastName) {
+                return req.error(400, 'First Name and Last Name are required for Consultant registration.');
+            }
 
-        // Create the User record
+            const nextEmpId = await getNextSequenceValue(Consultants, 'employeeId', 'CONS');
+            consultantId = cds.utils.uuid();
+
+            // Determine source: EXTERNAL_VENDOR if linked to a VENDOR BP
+            let source_code = 'INTERNAL';
+            let vendor_ID = null;
+            if (bp && (bp.roleType_code === 'VENDOR' || bp.roleType_code === 'BOTH')) {
+                source_code = 'EXTERNAL_VENDOR';
+                vendor_ID = bp.ID;
+            }
+
+            await INSERT.into(Consultants).entries({
+                ID: consultantId,
+                firstName,
+                lastName,
+                fullName: `${nextEmpId} - ${firstName} ${lastName}`.trim(),
+                email,
+                status_code: 'ACTIVE',
+                employeeId: nextEmpId,
+                billingType: 'HOURLY',
+                source_code,
+                vendor_ID
+            });
+        }
+
+        // ── Create User record ────────────────────────────────────────────────
         await INSERT.into(Users).entries({
             ID: userId,
             username,
-            password, // Plain text for dev/testing simplicity
+            password, // Plain text for dev; replace with bcrypt in production
             email,
             userType_code: userType,
-            consultant_ID: consultantId
+            consultant_ID: consultantId,
+            businessPartner_ID: bp ? bp.ID : null
         });
 
-        // Return the created user
         return await SELECT.one.from(Users).where({ ID: userId });
     });
 
-    // --- Custom Action: login ---
+    // ─── Custom Action: login ─────────────────────────────────────────────────
     srv.on('login', async (req) => {
         const { username, password } = req.data;
 
@@ -71,20 +112,41 @@ function registerConsultantsHandlers(srv) {
         const token = generateJWT({
             username: user.username,
             userType: user.userType_code,
-            consultantId: user.consultant_ID
+            consultantId: user.consultant_ID || null,
+            businessPartnerId: user.businessPartner_ID || null
         });
 
         return {
-            token: token,
+            token,
             userType: user.userType_code,
             username: user.username,
-            consultantId: user.consultant_ID
+            consultantId: user.consultant_ID || null,
+            businessPartnerId: user.businessPartner_ID || null
         };
     });
 
-    // --- Data Privacy: Redact Consultant Payment Information ---
-    srv.after('READ', 'Consultants', async (results, req) => {
-        // Find current authenticated user (mapped in mock auth as req.user.id)
+    // ─── ABAC: Scope Consultants reads ────────────────────────────────────────
+    // Consultant persona → only sees their own record.
+    // Partner persona    → only sees consultants whose vendor matches their BP.
+    srv.before('READ', Consultants, async (req) => {
+        const isAdmin     = req.user && req.user.is('Admin');
+        const isConsultant = req.user && req.user.is('Consultant');
+        const isPartner   = req.user && req.user.is('Partner');
+
+        if (isAdmin) return;
+
+        const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
+        const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
+
+        if (isConsultant && consultantId) {
+            req.query.where({ ID: consultantId });
+        } else if (isPartner && bpId) {
+            req.query.where({ vendor_ID: bpId });
+        }
+    });
+
+    // ─── GDPR: Redact bank / financial fields ─────────────────────────────────
+    srv.after('READ', Consultants, async (results, req) => {
         const currentUsername = req.user && req.user.id;
         let authorizedConsultantId = null;
         let isAdmin = false;
@@ -100,22 +162,18 @@ function registerConsultantsHandlers(srv) {
             }
         }
 
-        // If reading a list or single object, redact payment details if unauthorized
         const items = Array.isArray(results) ? results : [results];
         for (const item of items) {
-            if (item) {
-                // Redact details if requester is not Admin AND is not the owner Consultant
-                if (!isAdmin && item.ID !== authorizedConsultantId) {
-                    item.bankName = null;
-                    item.bankAccountNumber = null;
-                    item.bankRoutingNumber = null;
-                    item.swiftCode = null;
-                }
+            if (item && !isAdmin && item.ID !== authorizedConsultantId) {
+                item.bankName          = null;
+                item.bankAccountNumber = null;
+                item.bankRoutingNumber = null;
+                item.swiftCode         = null;
             }
         }
     });
 
-    // Automatically calculate and maintain fullName for Consultants
+    // ─── Auto-calculate fullName ──────────────────────────────────────────────
     const calculateFullName = async (req) => {
         const { firstName, lastName } = req.data;
         if (firstName !== undefined || lastName !== undefined || req.data.employeeId !== undefined) {
@@ -143,10 +201,26 @@ function registerConsultantsHandlers(srv) {
             req.data.fullName = `${empId ? empId + ' - ' : ''}${fName || ''} ${lName || ''}`.trim();
         }
     };
-    srv.before(['CREATE', 'UPDATE', 'PATCH'], 'Consultants', calculateFullName);
+    srv.before(['CREATE', 'UPDATE', 'PATCH'], Consultants, calculateFullName);
     srv.before(['CREATE', 'UPDATE', 'PATCH'], 'Consultants.drafts', calculateFullName);
+
+    // ─── Validate EXTERNAL_VENDOR consultant has a vendor link ───────────────
+    srv.before(['CREATE', 'UPDATE'], Consultants, async (req) => {
+        const source = req.data.source_code;
+        if (source === 'EXTERNAL_VENDOR') {
+            const vendorId = req.data.vendor_ID;
+            if (!vendorId) {
+                return req.error(400, 'A vendor (Business Partner) must be specified for EXTERNAL_VENDOR consultants.');
+            }
+            const bp = await SELECT.one.from(BusinessPartners).where({ ID: vendorId });
+            if (!bp) {
+                return req.error(404, `Business Partner with ID '${vendorId}' not found.`);
+            }
+            if (bp.roleType_code !== 'VENDOR' && bp.roleType_code !== 'BOTH') {
+                return req.error(400, `The linked Business Partner must have roleType VENDOR or BOTH.`);
+            }
+        }
+    });
 }
 
-module.exports = {
-    registerConsultantsHandlers
-};
+module.exports = { registerConsultantsHandlers };

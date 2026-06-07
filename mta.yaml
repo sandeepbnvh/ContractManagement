@@ -26,8 +26,6 @@ modules:
     requires:
       - name: ContractManagement-auth
       - name: ContractManagement-db
-      - name: ContractManagement-postgres
-      - name: ContractManagement-messaging
       - name: ContractManagement-connectivity
       - name: ContractManagement-destination
 
@@ -39,18 +37,6 @@ modules:
     requires:
       - name: ContractManagement-db
 
-  - name: ContractManagement-postgres-deployer
-    type: nodejs
-    path: gen/pg
-    parameters:
-      buildpack: nodejs_buildpack
-      no-route: true
-      no-start: true
-      tasks:
-        - name: deploy-to-postgresql
-          command: npm start
-    requires:
-      - name: ContractManagement-postgres
   - name: ContractManagement
     type: approuter.nodejs
     path: app/router
@@ -91,24 +77,11 @@ resources:
             - https://*~{app-api/app-uri}/**
     requires:
       - name: app-api
-    processed-after:
-      - ContractManagement-messaging
   - name: ContractManagement-db
     type: com.sap.xs.hdi-container
     parameters:
       service: hana
       service-plan: hdi-shared
-  - name: ContractManagement-postgres
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: postgresql-db
-      service-plan: development
-  - name: ContractManagement-messaging
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: enterprise-messaging
-      service-plan: default
-      path: ./event-mesh.json
   - name: ContractManagement-connectivity
     type: org.cloudfoundry.managed-service
     parameters:

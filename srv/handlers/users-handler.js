@@ -1,23 +1,23 @@
 const cds = require('@sap/cds');
 
-// Helper to get or auto-register mock users in development
+/**
+ * Auto-registers mock users (alice = Admin) in dev/test mode.
+ * In production this should be disabled.
+ */
 async function getCurrentUser(srv, currentUsername) {
     const { Users } = srv.entities;
     if (!currentUsername) return null;
     let user = await SELECT.one.from(Users).where({ username: currentUsername });
-    if (!user && process.env.NODE_ENV !== 'production' && (currentUsername === 'alice' || currentUsername === 'mock' || currentUsername === 'authenticated')) {
+    if (!user && process.env.NODE_ENV !== 'production' &&
+        (currentUsername === 'alice' || currentUsername === 'mock' || currentUsername === 'authenticated')) {
         const userId = cds.utils.uuid();
-        let consultantId = null;
-        if (currentUsername !== 'alice') {
-            consultantId = '11111111-1111-1111-1111-111111111111';
-        }
         await INSERT.into(Users).entries({
             ID: userId,
             username: currentUsername,
             password: 'password',
             email: `${currentUsername}@example.com`,
             userType_code: currentUsername === 'alice' ? 'ADMIN' : 'CONSULTANT',
-            consultant_ID: consultantId
+            consultant_ID: currentUsername !== 'alice' ? '11111111-1111-1111-1111-111111111111' : null
         });
         user = await SELECT.one.from(Users).where({ username: currentUsername });
     }
@@ -27,8 +27,8 @@ async function getCurrentUser(srv, currentUsername) {
 function registerUsersHandlers(srv) {
     const { Users } = srv.entities;
 
-    // Admin-only User Management
-    srv.before(['CREATE', 'READ', 'UPDATE', 'DELETE'], 'Users', async (req) => {
+    // ─── CRUD access control for Users ───────────────────────────────────────
+    srv.before(['CREATE', 'READ', 'UPDATE', 'DELETE'], Users, async (req) => {
         const currentUsername = req.user && req.user.id;
         if (!currentUsername) {
             return req.error(401, 'Unauthorized: Authentication required.');
@@ -42,6 +42,7 @@ function registerUsersHandlers(srv) {
         const isAdmin = currentUser.userType_code === 'ADMIN';
 
         if (req.event === 'READ') {
+            // Non-admin users can only read their own record
             if (!isAdmin) {
                 req.query.where({ username: currentUsername });
             }
@@ -66,7 +67,7 @@ function registerUsersHandlers(srv) {
         }
     });
 
-    // Reset Password custom action
+    // ─── Admin: Reset Password action ────────────────────────────────────────
     srv.on('resetPassword', async (req) => {
         const currentUsername = req.user && req.user.id;
         if (!currentUsername) {
@@ -88,15 +89,9 @@ function registerUsersHandlers(srv) {
             return req.error(404, `User with ID ${userId} not found.`);
         }
 
-        await UPDATE(Users)
-            .set({ password: newPassword })
-            .where({ ID: userId });
-
+        await UPDATE(Users).set({ password: newPassword }).where({ ID: userId });
         return `Password for user '${targetUser.username}' has been successfully reset.`;
     });
 }
 
-module.exports = {
-    getCurrentUser,
-    registerUsersHandlers
-};
+module.exports = { getCurrentUser, registerUsersHandlers };

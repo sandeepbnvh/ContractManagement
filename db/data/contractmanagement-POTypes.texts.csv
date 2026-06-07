@@ -1,1 +1,4 @@
-code,locale,name,descr
+locale;code;name;descr
+en;TIME_MATERIAL;Time & Material;Billed based on actual time and materials consumed
+en;FIXED_PRICE;Fixed Price;Fixed price statement of work
+en;MILESTONE;Milestone Based;Payments triggered on milestone completion

@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "dependencies": {
     "@cap-js/hana": "^2",
-    "@cap-js/postgres": "^2",
     "@sap/cds": "^9",
     "@sap/cds-common-content": "^3.2.0",
     "@sap/xssec": "^4"
@@ -18,7 +17,8 @@
     "watch-contractmanagement_ui": "cds watch --open com.contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false",
     "watch-project_ui": "cds watch --open projectui/index.html?sap-ui-xx-viewCache=false --livereload false",
     "watch-consultant_ui": "cds watch --open consultantui/index.html?sap-ui-xx-viewCache=false --livereload false",
-    "watch-timesheet_ui": "cds watch --open timesheetui/index.html?sap-ui-xx-viewCache=false --livereload false"
+    "watch-timesheet_ui": "cds watch --open timesheetui/index.html?sap-ui-xx-viewCache=false --livereload false",
+    "watch-users_ui": "cds watch --open usersui/index.html?sap-ui-xx-viewCache=false --livereload false"
   },
   "private": true,
   "cds": {
@@ -34,6 +34,19 @@
         "credentials": {
           "url": "sqlite.db"
         }
+      },
+      "auth": {
+        "impl": "srv/custom-auth.js"
+      }
+    },
+    "[production]": {
+      "requires": {
+        "db": {
+          "kind": "hana"
+        },
+        "auth": {
+          "kind": "xsuaa"
+        }
       }
     }
   },
@@ -43,6 +56,7 @@
   "sapux": [
     "app/project_ui",
     "app/consultant_ui",
-    "app/timesheet_ui"
+    "app/timesheet_ui",
+    "app/users_ui"
   ]
 }

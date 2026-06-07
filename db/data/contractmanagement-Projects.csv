@@ -1,2 +1,4 @@
-ID,projectCode,name,description,startDate,endDate,status_code
-22222222-2222-2222-2222-222222222222,PROJ101,Project Alpha,Test project,2026-01-01,2026-12-31,ACTIVE
+ID;projectCode;name;description;customer_ID;startDate;endDate;status_code
+44444444-0000-0000-0000-000000000001;PROJ101;ERP Implementation;Full ERP system implementation and rollout for TechCorp;11111111-0000-0000-0000-000000000001;2025-01-01;2025-12-31;ACTIVE
+44444444-0000-0000-0000-000000000002;PROJ102;Cloud Migration;Cloud infrastructure migration for Innovate Solutions;11111111-0000-0000-0000-000000000002;2025-03-01;2025-09-30;ACTIVE
+44444444-0000-0000-0000-000000000003;PROJ103;Data Analytics Platform;Business intelligence and analytics platform build;11111111-0000-0000-0000-000000000001;2025-06-01;2026-05-31;PLANNED

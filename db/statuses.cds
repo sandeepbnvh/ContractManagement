@@ -38,3 +38,11 @@ entity POStatuses : CodeList {
     key code : String(20);
 }
 
+entity BusinessPartnerStatuses : CodeList {
+    key code : String(20);
+}
+
+entity BusinessPartnerRoles : CodeList {
+    key code : String(20);
+}
+

@@ -1,0 +1,4 @@
+locale;code;name;descr
+en;ADMIN;Administrator;Full system access
+en;CONSULTANT;Consultant;Consultant timesheet and profile access
+en;PARTNER;Partner;External business partner portal access

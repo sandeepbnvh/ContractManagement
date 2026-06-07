@@ -1,9 +1,11 @@
 const cds = require('@sap/cds');
 
+/**
+ * Returns the next sequence value for a given entity/field/prefix.
+ * Scans both active and draft tables to guarantee uniqueness across states.
+ */
 async function getNextSequenceValue(entity, field, prefix) {
-    // Query active records
     const activeRecords = await SELECT.from(entity).columns(field);
-    // Query draft records if the entity has draft enablement
     let draftRecords = [];
     if (entity.drafts) {
         draftRecords = await SELECT.from(entity.drafts).columns(field);
@@ -24,15 +26,34 @@ async function getNextSequenceValue(entity, field, prefix) {
 }
 
 function registerSequenceHandlers(srv) {
-    const { Consultants, Projects, TimesheetHeaders, Contracts, PurchaseOrders, Invoices } = srv.entities;
+    const {
+        Consultants,
+        Projects,
+        TimesheetHeaders,
+        CustomerContracts,
+        VendorContracts,
+        VendorPOs,
+        CustomerInvoices,
+        VendorInvoices
+    } = srv.entities;
 
     const sequenceEntities = [
-        { entity: Consultants, field: 'employeeId', prefix: 'CONS' },
-        { entity: Projects, field: 'projectCode', prefix: 'PROJ' },
-        { entity: TimesheetHeaders, field: 'timesheetNumber', prefix: 'TS' },
-        { entity: Contracts, field: 'contractNumber', prefix: 'CON' },
-        { entity: PurchaseOrders, field: 'poNumber', prefix: 'PO' },
-        { entity: Invoices, field: 'invoiceNumber', prefix: 'INV' }
+        // Master data sequences
+        { entity: Consultants,       field: 'employeeId',     prefix: 'CONS' },
+        { entity: Projects,          field: 'projectCode',    prefix: 'PROJ' },
+        { entity: TimesheetHeaders,  field: 'timesheetNumber', prefix: 'TS'  },
+
+        // Contract sequences (dual-sided)
+        { entity: CustomerContracts, field: 'contractNumber', prefix: 'CON-CUST-' },
+        { entity: VendorContracts,   field: 'contractNumber', prefix: 'CON-VEND-' },
+
+        // PO sequences
+        // CustomerPOs.poNumber is customer-provided; NOT auto-generated here
+        { entity: VendorPOs,         field: 'poNumber',       prefix: 'VPO-' },
+
+        // Invoice sequences
+        { entity: CustomerInvoices,  field: 'invoiceNumber',  prefix: 'IVC-' },
+        { entity: VendorInvoices,    field: 'invoiceNumber',  prefix: 'VIN-' },
     ];
 
     for (const seq of sequenceEntities) {

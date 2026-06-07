@@ -8,7 +8,7 @@ POST {{baseUrl}}/register
 Content-Type: application/json
 
 {
-  "username": "bob_consultant",
+  "username": "bob_consultant1",
   "password": "securepassword123",
   "email": "bob@example.com",
   "userType": "CONSULTANT",
@@ -22,7 +22,7 @@ POST {{baseUrl}}/login
 Content-Type: application/json
 
 {
-  "username": "bob_consultant",
+  "username": "bob_consultant1",
   "password": "securepassword123"
 }
 
