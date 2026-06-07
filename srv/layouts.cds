@@ -1,6 +1,87 @@
 using { ContractService as service } from './contract-service';
 
-// --- Consultants Annotations ---
+// =============================================================================
+// BUSINESS PARTNERS
+// =============================================================================
+
+annotate service.BusinessPartners with @(
+    UI.HeaderInfo : {
+        TypeName       : 'Business Partner',
+        TypeNamePlural : 'Business Partners',
+        Title          : { Value : name },
+        Description    : { Value : bpNumber }
+    },
+    UI.SelectionFields : [ roleType_code, status_code ],
+    UI.LineItem : [
+        { Value : bpNumber,      Label : 'BP Number'   },
+        { Value : name,          Label : 'Name'         },
+        { Value : roleType_code, Label : 'Role'         },
+        { Value : email,         Label : 'Email'        },
+        { Value : phone,         Label : 'Phone'        },
+        { Value : status_code,   Label : 'Status'       }
+    ],
+    UI.Facets : [
+        {
+            $Type  : 'UI.CollectionFacet',
+            ID     : 'BPDetails',
+            Label  : 'Business Partner Details',
+            Facets : [
+                { $Type : 'UI.ReferenceFacet', Label : 'General Info',  Target : '@UI.FieldGroup#BPGeneral'  },
+                { $Type : 'UI.ReferenceFacet', Label : 'Banking',       Target : '@UI.FieldGroup#BPBanking'  }
+            ]
+        }
+    ],
+    UI.FieldGroup #BPGeneral : {
+        Data : [
+            { Value : bpNumber,      Label : 'BP Number'    },
+            { Value : name,          Label : 'Name'          },
+            { Value : legalName,     Label : 'Legal Name'    },
+            { Value : roleType_code, Label : 'Role'          },
+            { Value : taxId,         Label : 'Tax ID'        },
+            { Value : email,         Label : 'Email'         },
+            { Value : phone,         Label : 'Phone'         },
+            { Value : website,       Label : 'Website'       },
+            { Value : status_code,   Label : 'Status'        }
+        ]
+    },
+    UI.FieldGroup #BPBanking : {
+        Data : [
+            { Value : bankName,          Label : 'Bank Name'          },
+            { Value : bankAccountNumber, Label : 'Account Number'     },
+            { Value : bankRoutingNumber, Label : 'Routing Number'     },
+            { Value : swiftCode,         Label : 'SWIFT Code'         }
+        ]
+    }
+);
+
+annotate service.BusinessPartners with {
+    ID       @UI.Hidden;
+    bpNumber @readonly;
+    roleType @Common.Text : roleType.name @Common.TextArrangement : #TextOnly
+             @Common.ValueListWithFixedValues : true
+             @Common.ValueList : {
+                 CollectionPath : 'BusinessPartnerRoles',
+                 Parameters     : [
+                     { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : roleType_code, ValueListProperty : 'code' },
+                     { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+                 ]
+             };
+    status   @Common.Text : status.name @Common.TextArrangement : #TextOnly
+             @Common.ValueListWithFixedValues : true
+             @Common.ValueList : {
+                 CollectionPath : 'BusinessPartnerStatuses',
+                 Parameters     : [
+                     { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                     { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+                 ]
+             };
+    ID @Common.Text : name @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// CONSULTANTS
+// =============================================================================
+
 annotate service.Consultants with @(
     UI.HeaderInfo : {
         TypeName       : 'Consultant',
@@ -8,17 +89,19 @@ annotate service.Consultants with @(
         Title          : { Value : lastName },
         Description    : { Value : firstName }
     },
-    UI.SelectionFields : [ employeeId, status_code ],
+    UI.SelectionFields : [ employeeId, status_code, source_code ],
     UI.LineItem : [
-        { Value : employeeId, Label : 'Employee ID' },
-        { Value : firstName, Label : 'First Name' },
-        { Value : lastName, Label : 'Last Name' },
-        { Value : email, Label : 'Email' },
-        { Value : designation, Label : 'Designation' },
-        { Value : status_code, Label : 'Status' },
-        { Value : buyRate, Label : 'Buy Rate' },
-        { Value : sellRate, Label : 'Sell Rate' },
-        { Value : currency_code, Label : 'Currency' }
+        { Value : employeeId,   Label : 'Employee ID'  },
+        { Value : firstName,    Label : 'First Name'   },
+        { Value : lastName,     Label : 'Last Name'    },
+        { Value : email,        Label : 'Email'        },
+        { Value : designation,  Label : 'Designation'  },
+        { Value : source_code,  Label : 'Source'       },
+        { Value : vendor.name,  Label : 'Vendor'       },
+        { Value : status_code,  Label : 'Status'       },
+        { Value : buyRate,      Label : 'Buy Rate'     },
+        { Value : sellRate,     Label : 'Sell Rate'    },
+        { Value : currency_code, Label : 'Currency'   }
     ],
     UI.Facets : [
         {
@@ -26,54 +109,77 @@ annotate service.Consultants with @(
             ID     : 'ConsultantDetails',
             Label  : 'Consultant Details',
             Facets : [
-                {
-                    $Type  : 'UI.ReferenceFacet',
-                    Label  : 'Personal Info',
-                    Target : '@UI.FieldGroup#Personal'
-                },
-                {
-                    $Type  : 'UI.ReferenceFacet',
-                    Label  : 'Employment Info',
-                    Target : '@UI.FieldGroup#Employment'
-                }
+                { $Type : 'UI.ReferenceFacet', Label : 'Personal Info',    Target : '@UI.FieldGroup#Personal'    },
+                { $Type : 'UI.ReferenceFacet', Label : 'Employment Info',  Target : '@UI.FieldGroup#Employment'  }
             ]
         },
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Project Assignments',
-            Target : 'assignments/@UI.LineItem'
-        },
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Timesheets',
-            Target : 'timesheets/@UI.LineItem'
-        }
+        { $Type : 'UI.ReferenceFacet', Label : 'Project Assignments', Target : 'assignments/@UI.LineItem' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Timesheets',          Target : 'timesheets/@UI.LineItem'  }
     ],
     UI.FieldGroup #Personal : {
         Data : [
-            { Value : firstName, Label : 'First Name' },
-            { Value : lastName, Label : 'Last Name' },
-            { Value : dateOfBirth, Label : 'Date of Birth' },
-            { Value : email, Label : 'Email' },
-            { Value : phone, Label : 'Phone' },
-            { Value : country_code, Label : 'Country' }
+            { Value : firstName,    Label : 'First Name'     },
+            { Value : lastName,     Label : 'Last Name'      },
+            { Value : dateOfBirth,  Label : 'Date of Birth'  },
+            { Value : email,        Label : 'Email'          },
+            { Value : phone,        Label : 'Phone'          },
+            { Value : country_code, Label : 'Country'        }
         ]
     },
     UI.FieldGroup #Employment : {
         Data : [
-            { Value : employeeId, Label : 'Employee ID' },
-            { Value : designation, Label : 'Designation' },
+            { Value : employeeId,   Label : 'Employee ID'      },
+            { Value : designation,  Label : 'Designation'      },
             { Value : dateOfJoining, Label : 'Date of Joining' },
-            { Value : billingType, Label : 'Billing Type' },
-            { Value : status_code, Label : 'Status' },
-            { Value : buyRate, Label : 'Buy Rate' },
-            { Value : sellRate, Label : 'Sell Rate' },
-            { Value : currency_code, Label : 'Currency' }
+            { Value : source_code,  Label : 'Source'           },
+            { Value : vendor_ID,    Label : 'Vendor'           },
+            { Value : billingType,  Label : 'Billing Type'     },
+            { Value : status_code,  Label : 'Status'           },
+            { Value : buyRate,      Label : 'Buy Rate'         },
+            { Value : sellRate,     Label : 'Sell Rate'        },
+            { Value : currency_code, Label : 'Currency'        }
         ]
     }
 );
 
-// --- Projects Annotations ---
+annotate service.Consultants with {
+    ID         @UI.Hidden;
+    employeeId @readonly;
+    assignments @Common.InlineCreation: true;
+    vendor @Common.ValueList : {
+        CollectionPath : 'BusinessPartners',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : vendor_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name'  },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'bpNumber' }
+        ]
+    };
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'ConsultantStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+    billingType @(
+        Common.ValueListFixedValues: true,
+        Common.ValueList : {
+            CollectionPath : 'TimesheetTypes',
+            Parameters     : [
+                { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : billingType, ValueListProperty : 'code' },
+                { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+            ]
+        }
+    );
+    ID @Common.Text : fullName @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// PROJECTS
+// =============================================================================
+
 annotate service.Projects with @(
     UI.HeaderInfo : {
         TypeName       : 'Project',
@@ -82,53 +188,96 @@ annotate service.Projects with @(
         Description    : { Value : description }
     },
     UI.LineItem : [
-        { Value : projectCode, Label : 'Project Code' },
-        { Value : name, Label : 'Project Name' },
-        { Value : startDate, Label : 'Start Date' },
-        { Value : endDate, Label : 'End Date' },
-        { Value : status_code, Label : 'Status' }
+        { Value : projectCode,    Label : 'Project Code' },
+        { Value : name,           Label : 'Project Name' },
+        { Value : customer.name,  Label : 'Customer'     },
+        { Value : startDate,      Label : 'Start Date'   },
+        { Value : endDate,        Label : 'End Date'     },
+        { Value : status_code,    Label : 'Status'       }
     ],
     UI.Facets : [
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Project Information',
-            Target : '@UI.FieldGroup#ProjectInfo'
-        },
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Consultant Assignments',
-            Target : 'assignments/@UI.LineItem'
-        },
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Contracts',
-            Target : 'contracts/@UI.LineItem'
-        }
+        { $Type : 'UI.ReferenceFacet', Label : 'Project Information',    Target : '@UI.FieldGroup#ProjectInfo' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Consultant Assignments', Target : 'assignments/@UI.LineItem'  },
+        { $Type : 'UI.ReferenceFacet', Label : 'Customer Contracts',     Target : 'customerContracts/@UI.LineItem' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Vendor Contracts',       Target : 'vendorContracts/@UI.LineItem'   }
     ],
     UI.FieldGroup #ProjectInfo : {
         Data : [
-            { Value : projectCode, Label : 'Project Code' },
-            { Value : name, Label : 'Name' },
-            { Value : description, Label : 'Description' },
-            { Value : startDate, Label : 'Start Date' },
-            { Value : endDate, Label : 'End Date' },
-            { Value : status_code, Label : 'Status' }
+            { Value : projectCode,   Label : 'Project Code' },
+            { Value : name,          Label : 'Name'          },
+            { Value : description,   Label : 'Description'   },
+            { Value : customer_ID,   Label : 'Customer'      },
+            { Value : startDate,     Label : 'Start Date'    },
+            { Value : endDate,       Label : 'End Date'      },
+            { Value : status_code,   Label : 'Status'        }
         ]
     }
 );
 
-// --- Project Assignments Annotations ---
+annotate service.Projects with {
+    ID          @UI.Hidden;
+    projectCode @readonly;
+    customer @Common.ValueList : {
+        CollectionPath : 'BusinessPartners',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : customer_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name'  },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'bpNumber' }
+        ]
+    };
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'ProjectStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+    ID @Common.Text : name @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// PROJECT ASSIGNMENTS
+// =============================================================================
+
 annotate service.ProjectAssignments with @(
     UI.LineItem : [
-        { Value : project_ID, Label : 'Project' },
-        { Value : startDate, Label : 'Start Date' },
-        { Value : endDate, Label : 'End Date' },
-        { Value : projectRate, Label : 'Project Rate' },
-        { Value : currency_code, Label : 'Currency' }
+        { Value : project_ID,      Label : 'Project'         },
+        { Value : consultant_ID,   Label : 'Consultant'      },
+        { Value : startDate,       Label : 'Start Date'      },
+        { Value : endDate,         Label : 'End Date'        },
+        { Value : customSellRate,  Label : 'Sell Rate'       },
+        { Value : customBuyRate,   Label : 'Buy Rate'        },
+        { Value : currency_code,   Label : 'Currency'        }
     ]
 );
 
-// --- Timesheets Annotations ---
+annotate service.ProjectAssignments with {
+    ID         @UI.Hidden;
+    consultant @Common.ValueList : {
+        CollectionPath : 'Consultants',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : consultant_ID, ValueListProperty : 'ID'        },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName'   }
+        ]
+    };
+    project @Common.ValueList : {
+        CollectionPath : 'Projects',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : project_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
+    project    @Common.Text : project.name @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// TIMESHEETS
+// =============================================================================
+
 annotate service.Timesheets with @(
     UI.HeaderInfo : {
         TypeName       : 'Timesheet Entry',
@@ -137,37 +286,78 @@ annotate service.Timesheets with @(
         Description    : { Value : description }
     },
     UI.LineItem : [
-        { Value : date, Label : 'Date' },
-        { Value : project_ID, Label : 'Project' },
-        { Value : startTime, Label : 'Start Time' },
-        { Value : endTime, Label : 'End Time' },
+        { Value : date,        Label : 'Date'         },
+        { Value : project_ID,  Label : 'Project'      },
+        { Value : startTime,   Label : 'Start Time'   },
+        { Value : endTime,     Label : 'End Time'     },
         { Value : hoursWorked, Label : 'Hours Worked' },
         { Value : taskDetails, Label : 'Task Details' },
-        { Value : description, Label : 'Description' }
+        { Value : status_code, Label : 'Status'       }
     ],
     UI.Facets : [
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Timesheet Entry Details',
-            Target : '@UI.FieldGroup#TimesheetDetails'
-        }
+        { $Type : 'UI.ReferenceFacet', Label : 'Timesheet Entry Details', Target : '@UI.FieldGroup#TimesheetDetails' }
     ],
     UI.FieldGroup #TimesheetDetails : {
         Data : [
-            { Value : date, Label : 'Date' },
+            { Value : date,        Label : 'Date'         },
             { Value : consultant_ID, Label : 'Consultant' },
-            { Value : project_ID, Label : 'Project' },
-            { Value : startTime, Label : 'Start Time' },
-            { Value : endTime, Label : 'End Time' },
+            { Value : project_ID,  Label : 'Project'      },
+            { Value : startTime,   Label : 'Start Time'   },
+            { Value : endTime,     Label : 'End Time'     },
             { Value : hoursWorked, Label : 'Hours Worked' },
-            { Value : status_code, Label : 'Status', ![@Common.FieldControl] : #ReadOnly },
+            { Value : status_code, Label : 'Status',    ![@Common.FieldControl] : #ReadOnly },
             { Value : taskDetails, Label : 'Task Details' },
-            { Value : description, Label : 'Description' }
+            { Value : description, Label : 'Description'  }
         ]
     }
 );
 
-// --- Timesheet Headers Annotations ---
+annotate service.Timesheets with {
+    ID           @UI.Hidden;
+    status_code  @Common.FieldControl: #ReadOnly;
+    taskDetails  @UI.MultiLineText: true;
+    hoursWorked  @DefaultAggregation: #Sum;
+    consultant @Common.ValueList : {
+        CollectionPath : 'Consultants',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : consultant_ID, ValueListProperty : 'ID'      },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName'   }
+        ]
+    };
+    project @Common.ValueList : {
+        CollectionPath : 'Projects',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : project_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
+    project    @Common.Text : project.name @Common.TextArrangement : #TextOnly;
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'TimesheetStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+    type @Common.Text : type.name @Common.TextArrangement : #TextOnly
+         @Common.ValueListWithFixedValues : true
+         @Common.ValueList : {
+             CollectionPath : 'TimesheetTypes',
+             Parameters     : [
+                 { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : type_code, ValueListProperty : 'code' },
+                 { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+             ]
+         };
+};
+
+// =============================================================================
+// TIMESHEET HEADERS
+// =============================================================================
+
 annotate service.TimesheetHeaders with @(
     UI.HeaderInfo : {
         TypeName       : 'Timesheet Submission',
@@ -178,10 +368,11 @@ annotate service.TimesheetHeaders with @(
     UI.SelectionFields : [ consultant_ID, billingType, status_code ],
     UI.LineItem : [
         { Value : timesheetNumber, Label : 'Timesheet Number' },
-        { Value : consultant_ID, Label : 'Consultant' },
-        { Value : billingType, Label : 'Billing Type' },
-        { Value : month, Label : 'Month' },
-        { Value : week, Label : 'Week' }
+        { Value : consultant_ID,   Label : 'Consultant'       },
+        { Value : billingType,     Label : 'Billing Type'     },
+        { Value : month,           Label : 'Month'            },
+        { Value : week,            Label : 'Week'             },
+        { Value : status_code,     Label : 'Status'           }
     ],
     UI.Facets : [
         {
@@ -189,445 +380,47 @@ annotate service.TimesheetHeaders with @(
             ID     : 'TimesheetHeaderDetails',
             Label  : 'Timesheet Submission Details',
             Facets : [
-                {
-                    $Type  : 'UI.ReferenceFacet',
-                    Label  : 'Header Information',
-                    Target : '@UI.FieldGroup#HeaderInfo'
-                }
+                { $Type : 'UI.ReferenceFacet', Label : 'Header Information', Target : '@UI.FieldGroup#HeaderInfo' }
             ]
         },
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Timesheet Entries',
-            Target : 'items/@UI.LineItem'
-        }
+        { $Type : 'UI.ReferenceFacet', Label : 'Timesheet Entries', Target : 'items/@UI.LineItem' }
     ],
     UI.FieldGroup #HeaderInfo : {
         Data : [
             { Value : timesheetNumber, Label : 'Timesheet Number' },
-            { Value : consultant_ID, Label : 'Consultant' },
-            { Value : billingType, Label : 'Billing Type' },
-            { Value : month, Label : 'Month' },
-            { Value : week, Label : 'Week' },
-            { Value : status_code, Label : 'Status', ![@Common.FieldControl] : #ReadOnly }
+            { Value : consultant_ID,   Label : 'Consultant'       },
+            { Value : billingType,     Label : 'Billing Type'     },
+            { Value : month,           Label : 'Month'            },
+            { Value : week,            Label : 'Week'             },
+            { Value : status_code,     Label : 'Status', ![@Common.FieldControl] : #ReadOnly }
         ]
     }
 );
 
-// --- Contracts Annotations ---
-annotate service.Contracts with @(
-    UI.HeaderInfo : {
-        TypeName       : 'Contract',
-        TypeNamePlural : 'Contracts',
-        Title          : { Value : contractNumber },
-        Description    : { Value : description }
-    },
-    UI.LineItem : [
-        { Value : contractNumber, Label : 'Contract Number' },
-        { Value : project.name, Label : 'Project' },
-        { Value : startDate, Label : 'Start Date' },
-        { Value : endDate, Label : 'End Date' },
-        { Value : value, Label : 'Total Value' },
-        { Value : currency_code, Label : 'Currency' }
-    ],
-    UI.Facets : [
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Contract Information',
-            Target : '@UI.FieldGroup#ContractInfo'
-        },
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Purchase Orders',
-            Target : 'purchaseOrders/@UI.LineItem'
-        }
-    ],
-    UI.FieldGroup #ContractInfo : {
-        Data : [
-            { Value : contractNumber, Label : 'Contract Number' },
-            { Value : description, Label : 'Description' },
-            { Value : project_ID, Label : 'Project' },
-            { Value : startDate, Label : 'Start Date' },
-            { Value : endDate, Label : 'End Date' },
-            { Value : value, Label : 'Contract Value' },
-            { Value : currency_code, Label : 'Currency' }
-        ]
-    }
-);
-
-// --- Purchase Orders Annotations ---
-annotate service.PurchaseOrders with @(
-    UI.LineItem : [
-        { Value : poNumber, Label : 'PO Number' },
-        { Value : amount, Label : 'Amount' },
-        { Value : currency_code, Label : 'Currency' },
-        { Value : date, Label : 'PO Date' },
-        { Value : poType_code, Label : 'PO Type' }
-    ]
-);
-
-// --- Invoices Annotations ---
-annotate service.Invoices with @(
-    UI.HeaderInfo : {
-        TypeName       : 'Invoice',
-        TypeNamePlural : 'Invoices',
-        Title          : { Value : invoiceNumber },
-        Description    : { Value : status_code }
-    },
-    UI.SelectionFields : [ contract_ID, project_ID, status_code ],
-    UI.LineItem : [
-        { Value : invoiceNumber, Label : 'Invoice Number' },
-        { Value : invoiceDate, Label : 'Invoice Date' },
-        { Value : contract.contractNumber, Label : 'Contract Number' },
-        { Value : project.name, Label : 'Project' },
-        { Value : amount, Label : 'Amount' },
-        { Value : currency_code, Label : 'Currency' },
-        { Value : status_code, Label : 'Status' }
-    ],
-    UI.Facets : [
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Invoice Details',
-            Target : '@UI.FieldGroup#InvoiceDetails'
-        },
-        {
-            $Type  : 'UI.ReferenceFacet',
-            Label  : 'Associated Timesheets',
-            Target : 'timesheets/@UI.LineItem'
-        }
-    ],
-    UI.FieldGroup #InvoiceDetails : {
-        Data : [
-            { Value : invoiceNumber, Label : 'Invoice Number' },
-            { Value : invoiceDate, Label : 'Invoice Date' },
-            { Value : contract_ID, Label : 'Contract' },
-            { Value : project_ID, Label : 'Project' },
-            { Value : amount, Label : 'Total Amount' },
-            { Value : currency_code, Label : 'Currency' },
-            { Value : status_code, Label : 'Invoice Status' }
-        ]
-    }
-);
-
-// ==========================================
-// VALUE HELPS (Common.ValueList Annotations)
-// ==========================================
-
-annotate service.ProjectAssignments with {
-    consultant @Common.ValueList : {
-        CollectionPath : 'Consultants',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : consultant_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName' }
-        ]
-    };
-    project @Common.ValueList : {
-        CollectionPath : 'Projects',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : project_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.Timesheets with {
-    consultant @Common.ValueList : {
-        CollectionPath : 'Consultants',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : consultant_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName' }
-        ]
-    };
-    project @Common.ValueList : {
-        CollectionPath : 'Projects',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : project_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
 annotate service.TimesheetHeaders with {
-    consultant @Common.ValueList : {
-        CollectionPath : 'Consultants',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : consultant_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName' }
-        ]
-    };
-};
-
-annotate service.Contracts with {
-    project @Common.ValueList : {
-        CollectionPath : 'Projects',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : project_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.PurchaseOrders with {
-    contract @Common.ValueList : {
-        CollectionPath : 'Contracts',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : contract_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'contractNumber' }
-        ]
-    };
-};
-
-annotate service.Invoices with {
-    contract @Common.ValueList : {
-        CollectionPath : 'Contracts',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : contract_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'contractNumber' }
-        ]
-    };
-    project @Common.ValueList : {
-        CollectionPath : 'Projects',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : project_ID, ValueListProperty : 'ID' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-// ==========================================
-// TEXT ARRANGEMENTS (Hide UUIDs in Fiori UI)
-// ==========================================
-
-annotate service.Consultants with {
-    ID @Common.Text : fullName @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.Projects with {
-    ID @Common.Text : name @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.TimesheetHeaders with {
-    ID @Common.Text : timesheetNumber @Common.TextArrangement : #TextOnly;
-    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.Contracts with {
-    ID @Common.Text : contractNumber @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.Invoices with {
-    ID @Common.Text : invoiceNumber @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.ProjectAssignments with {
-    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
-    project    @Common.Text : project.name @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.Timesheets with {
-    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
-    project    @Common.Text : project.name @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.PurchaseOrders with {
-    contract @Common.Text : contract.contractNumber @Common.TextArrangement : #TextOnly;
-};
-
-// ==================================================
-// STATUS TEXTS & DROPDOWNS (ValueListFixedValues)
-// ==================================================
-
-annotate service.Consultants with {
-    status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-    status @Common.ValueList : {
-        CollectionPath : 'ConsultantStatuses',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : status_code, ValueListProperty : 'code' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.Projects with {
-    status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-    status @Common.ValueList : {
-        CollectionPath : 'ProjectStatuses',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : status_code, ValueListProperty : 'code' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.Timesheets with {
-    status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-    status @Common.ValueList : {
-        CollectionPath : 'TimesheetStatuses',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : status_code, ValueListProperty : 'code' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.Invoices with {
-    status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-    status @Common.ValueList : {
-        CollectionPath : 'InvoiceStatuses',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : status_code, ValueListProperty : 'code' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.PurchaseOrders with {
-    poType @Common.Text : poType.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-    poType @Common.ValueList : {
-        CollectionPath : 'POTypes',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : poType_code, ValueListProperty : 'code' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-// ==================================================
-// HIDE TECHNICAL UUID KEYS
-// ==================================================
-
-annotate service.Consultants with {
-    ID @UI.Hidden;
-};
-
-annotate service.Projects with {
-    ID @UI.Hidden;
-};
-
-annotate service.ProjectAssignments with {
-    ID @UI.Hidden;
-};
-
-annotate service.Timesheets with {
-    ID @UI.Hidden;
-};
-
-annotate service.Contracts with {
-    ID @UI.Hidden;
-};
-
-annotate service.PurchaseOrders with {
-    ID @UI.Hidden;
-};
-
-annotate service.Invoices with {
-    ID @UI.Hidden;
-};
-
-annotate service.TimesheetHeaders with {
-    ID @UI.Hidden;
-};
-
-// ==================================================
-// TIMESHEET TYPE VALUELISTS & DROPDOWNS
-// ==================================================
-
-annotate service.Timesheets with {
-    type @Common.Text : type.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-    type @Common.ValueList : {
-        CollectionPath : 'TimesheetTypes',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : type_code, ValueListProperty : 'code' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.Contracts with {
-    status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-    status @Common.ValueList : {
-        CollectionPath : 'ContractStatuses',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : status_code, ValueListProperty : 'code' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.PurchaseOrders with {
-    status @Common.Text : status.name @Common.TextArrangement : #TextOnly @Common.ValueListWithFixedValues : true;
-    status @Common.ValueList : {
-        CollectionPath : 'POStatuses',
-        Parameters     : [
-            { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : status_code, ValueListProperty : 'code' },
-            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-        ]
-    };
-};
-
-annotate service.Consultants with {
-    employeeId @readonly;
-    assignments @Common.InlineCreation: true;
-};
-
-annotate service.Projects with {
-    projectCode @readonly;
-};
-
-annotate service.TimesheetHeaders with {
+    ID             @UI.Hidden;
     timesheetNumber @readonly;
     items @Common.InlineCreation: true;
-};
-
-annotate service.TimesheetHeaders with {
+    consultant @Common.ValueList : {
+        CollectionPath : 'Consultants',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : consultant_ID, ValueListProperty : 'ID'      },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName'   }
+        ]
+    };
+    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
+    ID         @Common.Text : timesheetNumber @Common.TextArrangement : #TextOnly;
     billingType @(
         Common.ValueListFixedValues: true,
         Common.ValueList : {
             CollectionPath : 'TimesheetTypes',
             Parameters     : [
-                { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : billingType, ValueListProperty : 'code' },
+                { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : billingType, ValueListProperty : 'code' },
                 { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
             ]
         }
     );
-};
-
-annotate service.Consultants with {
-    billingType @(
-        Common.ValueListFixedValues: true,
-        Common.ValueList : {
-            CollectionPath : 'TimesheetTypes',
-            Parameters     : [
-                { $Type : 'Common.ValueListParameterInOut', LocalDataProperty : billingType, ValueListProperty : 'code' },
-                { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-            ]
-        }
-    );
-};
-
-annotate service.Contracts with {
-    contractNumber @readonly;
-};
-
-annotate service.PurchaseOrders with {
-    poNumber @readonly;
-};
-
-annotate service.Invoices with {
-    invoiceNumber @readonly;
-};
-
-annotate service.Timesheets with {
-    status_code @Common.FieldControl: #ReadOnly;
-    taskDetails @UI.MultiLineText: true;
-    hoursWorked @DefaultAggregation: #Sum;
-};
-
-annotate service.TimesheetHeaders with {
-    // status_code @Common.FieldControl: #ReadOnly;
 };
 
 annotate service.TimesheetHeaders with @(
@@ -646,3 +439,393 @@ annotate service.TimesheetHeaders with @(
         TargetEntities   : [ items ]
     }
 );
+
+// =============================================================================
+// CUSTOMER CONTRACTS
+// =============================================================================
+
+annotate service.CustomerContracts with @(
+    UI.HeaderInfo : {
+        TypeName       : 'Customer Contract',
+        TypeNamePlural : 'Customer Contracts',
+        Title          : { Value : contractNumber },
+        Description    : { Value : description }
+    },
+    UI.SelectionFields : [ customer_ID, project_ID, status_code ],
+    UI.LineItem : [
+        { Value : contractNumber,   Label : 'Contract No.'  },
+        { Value : customer.name,    Label : 'Customer'      },
+        { Value : project.name,     Label : 'Project'       },
+        { Value : startDate,        Label : 'Start Date'    },
+        { Value : endDate,          Label : 'End Date'      },
+        { Value : totalValue,       Label : 'Total Value'   },
+        { Value : currency_code,    Label : 'Currency'      },
+        { Value : status_code,      Label : 'Status'        }
+    ],
+    UI.Facets : [
+        { $Type : 'UI.ReferenceFacet', Label : 'Contract Information', Target : '@UI.FieldGroup#CustContractInfo' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Customer POs',        Target : 'customerPOs/@UI.LineItem'        }
+    ],
+    UI.FieldGroup #CustContractInfo : {
+        Data : [
+            { Value : contractNumber, Label : 'Contract Number' },
+            { Value : description,    Label : 'Description'     },
+            { Value : customer_ID,    Label : 'Customer'        },
+            { Value : project_ID,     Label : 'Project'         },
+            { Value : startDate,      Label : 'Start Date'      },
+            { Value : endDate,        Label : 'End Date'        },
+            { Value : totalValue,     Label : 'Total Value'     },
+            { Value : currency_code,  Label : 'Currency'        },
+            { Value : status_code,    Label : 'Status'          }
+        ]
+    }
+);
+
+annotate service.CustomerContracts with {
+    ID             @UI.Hidden;
+    contractNumber @readonly;
+    customer @Common.ValueList : {
+        CollectionPath : 'BusinessPartners',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : customer_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name'  },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'bpNumber' }
+        ]
+    };
+    project @Common.ValueList : {
+        CollectionPath : 'Projects',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : project_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'ContractStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+    ID @Common.Text : contractNumber @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// CUSTOMER POs
+// =============================================================================
+
+annotate service.CustomerPOs with @(
+    UI.LineItem : [
+        { Value : poNumber,         Label : 'PO Number'      },
+        { Value : date,             Label : 'PO Date'        },
+        { Value : allocatedAmount,  Label : 'Allocated Amt'  },
+        { Value : currency_code,    Label : 'Currency'       },
+        { Value : status_code,      Label : 'Status'         }
+    ]
+);
+
+annotate service.CustomerPOs with {
+    ID @UI.Hidden;
+    customerContract @Common.ValueList : {
+        CollectionPath : 'CustomerContracts',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : customerContract_ID, ValueListProperty : 'ID'             },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'contractNumber' }
+        ]
+    };
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'POStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+};
+
+// =============================================================================
+// VENDOR CONTRACTS
+// =============================================================================
+
+annotate service.VendorContracts with @(
+    UI.HeaderInfo : {
+        TypeName       : 'Vendor Contract',
+        TypeNamePlural : 'Vendor Contracts',
+        Title          : { Value : contractNumber },
+        Description    : { Value : description }
+    },
+    UI.SelectionFields : [ vendor_ID, project_ID, status_code ],
+    UI.LineItem : [
+        { Value : contractNumber,  Label : 'Contract No.' },
+        { Value : vendor.name,     Label : 'Vendor'       },
+        { Value : project.name,    Label : 'Project'      },
+        { Value : startDate,       Label : 'Start Date'   },
+        { Value : endDate,         Label : 'End Date'     },
+        { Value : valueLimit,      Label : 'Value Limit'  },
+        { Value : currency_code,   Label : 'Currency'     },
+        { Value : status_code,     Label : 'Status'       }
+    ],
+    UI.Facets : [
+        { $Type : 'UI.ReferenceFacet', Label : 'Contract Information', Target : '@UI.FieldGroup#VendContractInfo' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Vendor POs',          Target : 'vendorPOs/@UI.LineItem'          }
+    ],
+    UI.FieldGroup #VendContractInfo : {
+        Data : [
+            { Value : contractNumber, Label : 'Contract Number' },
+            { Value : description,    Label : 'Description'     },
+            { Value : vendor_ID,      Label : 'Vendor'          },
+            { Value : project_ID,     Label : 'Project'         },
+            { Value : startDate,      Label : 'Start Date'      },
+            { Value : endDate,        Label : 'End Date'        },
+            { Value : valueLimit,     Label : 'Value Limit'     },
+            { Value : currency_code,  Label : 'Currency'        },
+            { Value : status_code,    Label : 'Status'          }
+        ]
+    }
+);
+
+annotate service.VendorContracts with {
+    ID             @UI.Hidden;
+    contractNumber @readonly;
+    vendor @Common.ValueList : {
+        CollectionPath : 'BusinessPartners',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : vendor_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name'  },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'bpNumber' }
+        ]
+    };
+    project @Common.ValueList : {
+        CollectionPath : 'Projects',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : project_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'ContractStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+    ID @Common.Text : contractNumber @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// VENDOR POs
+// =============================================================================
+
+annotate service.VendorPOs with @(
+    UI.LineItem : [
+        { Value : poNumber,      Label : 'PO Number'    },
+        { Value : date,          Label : 'PO Date'      },
+        { Value : orderedAmount, Label : 'Ordered Amt'  },
+        { Value : currency_code, Label : 'Currency'     },
+        { Value : poType_code,   Label : 'PO Type'      },
+        { Value : status_code,   Label : 'Status'       }
+    ]
+);
+
+annotate service.VendorPOs with {
+    ID       @UI.Hidden;
+    poNumber @readonly;
+    vendorContract @Common.ValueList : {
+        CollectionPath : 'VendorContracts',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : vendorContract_ID, ValueListProperty : 'ID'            },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'contractNumber' }
+        ]
+    };
+    poType @Common.Text : poType.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'POTypes',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : poType_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'POStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+};
+
+// =============================================================================
+// CUSTOMER INVOICES
+// =============================================================================
+
+annotate service.CustomerInvoices with @(
+    UI.HeaderInfo : {
+        TypeName       : 'Customer Invoice',
+        TypeNamePlural : 'Customer Invoices',
+        Title          : { Value : invoiceNumber },
+        Description    : { Value : status_code }
+    },
+    UI.SelectionFields : [ customer_ID, project_ID, customerContract_ID, status_code ],
+    UI.LineItem : [
+        { Value : invoiceNumber,       Label : 'Invoice No.'    },
+        { Value : customer.name,       Label : 'Customer'       },
+        { Value : project.name,        Label : 'Project'        },
+        { Value : customerContract.contractNumber, Label : 'Contract' },
+        { Value : billingPeriodStart,  Label : 'Period Start'   },
+        { Value : billingPeriodEnd,    Label : 'Period End'     },
+        { Value : totalAmount,         Label : 'Total Amount'   },
+        { Value : currency_code,       Label : 'Currency'       },
+        { Value : dueDate,             Label : 'Due Date'       },
+        { Value : status_code,         Label : 'Status'         }
+    ],
+    UI.Facets : [
+        { $Type : 'UI.ReferenceFacet', Label : 'Invoice Details',       Target : '@UI.FieldGroup#CustInvDetails' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Associated Timesheets', Target : 'timesheets/@UI.LineItem'       }
+    ],
+    UI.FieldGroup #CustInvDetails : {
+        Data : [
+            { Value : invoiceNumber,       Label : 'Invoice Number'  },
+            { Value : customer_ID,         Label : 'Customer'        },
+            { Value : project_ID,          Label : 'Project'         },
+            { Value : customerContract_ID, Label : 'Contract'        },
+            { Value : customerPO_ID,       Label : 'Customer PO'     },
+            { Value : billingPeriodStart,  Label : 'Period Start'    },
+            { Value : billingPeriodEnd,    Label : 'Period End'      },
+            { Value : totalAmount,         Label : 'Total Amount'    },
+            { Value : taxAmount,           Label : 'Tax Amount'      },
+            { Value : currency_code,       Label : 'Currency'        },
+            { Value : dueDate,             Label : 'Due Date'        },
+            { Value : status_code,         Label : 'Status'          }
+        ]
+    }
+);
+
+annotate service.CustomerInvoices with {
+    ID             @UI.Hidden;
+    invoiceNumber  @readonly;
+    customer @Common.ValueList : {
+        CollectionPath : 'BusinessPartners',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : customer_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    project @Common.ValueList : {
+        CollectionPath : 'Projects',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : project_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    customerContract @Common.ValueList : {
+        CollectionPath : 'CustomerContracts',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : customerContract_ID, ValueListProperty : 'ID'             },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'contractNumber' }
+        ]
+    };
+    customerPO @Common.ValueList : {
+        CollectionPath : 'CustomerPOs',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : customerPO_ID, ValueListProperty : 'ID'       },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'poNumber' }
+        ]
+    };
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'InvoiceStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+    ID @Common.Text : invoiceNumber @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// VENDOR INVOICES
+// =============================================================================
+
+annotate service.VendorInvoices with @(
+    UI.HeaderInfo : {
+        TypeName       : 'Vendor Invoice',
+        TypeNamePlural : 'Vendor Invoices',
+        Title          : { Value : invoiceNumber },
+        Description    : { Value : status_code }
+    },
+    UI.SelectionFields : [ vendor_ID, vendorContract_ID, status_code ],
+    UI.LineItem : [
+        { Value : invoiceNumber,     Label : 'Invoice No. (Internal)' },
+        { Value : vendorInvoiceRef,  Label : 'Vendor Ref'             },
+        { Value : vendor.name,       Label : 'Vendor'                 },
+        { Value : vendorContract.contractNumber, Label : 'Contract'   },
+        { Value : vendorPO.poNumber, Label : 'Vendor PO'              },
+        { Value : totalAmount,       Label : 'Total Amount'           },
+        { Value : currency_code,     Label : 'Currency'               },
+        { Value : dueDate,           Label : 'Due Date'               },
+        { Value : status_code,       Label : 'Status'                 }
+    ],
+    UI.Facets : [
+        { $Type : 'UI.ReferenceFacet', Label : 'Invoice Details',       Target : '@UI.FieldGroup#VendInvDetails' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Associated Timesheets', Target : 'timesheets/@UI.LineItem'       }
+    ],
+    UI.FieldGroup #VendInvDetails : {
+        Data : [
+            { Value : invoiceNumber,    Label : 'Invoice Number (Internal)' },
+            { Value : vendorInvoiceRef, Label : 'Vendor Reference'          },
+            { Value : vendor_ID,        Label : 'Vendor'                    },
+            { Value : vendorContract_ID, Label : 'Vendor Contract'          },
+            { Value : vendorPO_ID,      Label : 'Vendor PO'                 },
+            { Value : totalAmount,      Label : 'Total Amount'              },
+            { Value : taxAmount,        Label : 'Tax Amount'                },
+            { Value : currency_code,    Label : 'Currency'                  },
+            { Value : receivedDate,     Label : 'Received Date'             },
+            { Value : dueDate,          Label : 'Due Date'                  },
+            { Value : status_code,      Label : 'Status'                    }
+        ]
+    }
+);
+
+annotate service.VendorInvoices with {
+    ID            @UI.Hidden;
+    invoiceNumber @readonly;
+    vendor @Common.ValueList : {
+        CollectionPath : 'BusinessPartners',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : vendor_ID, ValueListProperty : 'ID'   },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    vendorContract @Common.ValueList : {
+        CollectionPath : 'VendorContracts',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : vendorContract_ID, ValueListProperty : 'ID'            },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'contractNumber' }
+        ]
+    };
+    vendorPO @Common.ValueList : {
+        CollectionPath : 'VendorPOs',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : vendorPO_ID, ValueListProperty : 'ID'      },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'poNumber' }
+        ]
+    };
+    status @Common.Text : status.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'InvoiceStatuses',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+    ID @Common.Text : invoiceNumber @Common.TextArrangement : #TextOnly;
+};

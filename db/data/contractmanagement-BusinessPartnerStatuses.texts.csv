@@ -1,0 +1,4 @@
+locale;code;name;descr
+en;ACTIVE;Active;Business partner is active
+en;INACTIVE;Inactive;Business partner is inactive
+en;BLOCKED;Blocked;Business partner is blocked

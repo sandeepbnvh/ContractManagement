@@ -1,1 +1,7 @@
-code,name,descr
+code
+DRAFT
+SENT
+PAID
+OVERDUE
+RECEIVED
+APPROVED

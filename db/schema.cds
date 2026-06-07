@@ -4,6 +4,7 @@ using from '@sap/cds/common';
 using from '@sap/cds-common-content';
 using from './statuses';
 
+using from './schema/business-partners';
 using from './schema/consultants';
 using from './schema/projects';
 using from './schema/timesheets';

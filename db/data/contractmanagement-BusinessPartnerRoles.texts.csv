@@ -1,0 +1,4 @@
+locale;code;name;descr
+en;CUSTOMER;Customer;Business partner acting as a customer
+en;VENDOR;Vendor;Business partner acting as a vendor/supplier
+en;BOTH;Customer & Vendor;Business partner acting as both customer and vendor

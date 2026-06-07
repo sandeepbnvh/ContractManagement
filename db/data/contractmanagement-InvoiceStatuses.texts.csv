@@ -1,1 +1,7 @@
-code,locale,name,descr
+locale;code;name;descr
+en;DRAFT;Draft;Invoice is in draft state
+en;SENT;Sent;Invoice has been sent to the customer
+en;PAID;Paid;Invoice has been paid
+en;OVERDUE;Overdue;Invoice payment is overdue
+en;RECEIVED;Received;Vendor invoice received and under review
+en;APPROVED;Approved;Vendor invoice has been approved for payment
