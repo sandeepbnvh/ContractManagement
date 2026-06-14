@@ -5,7 +5,9 @@
     "@cap-js/hana": "^2",
     "@sap/cds": "^9",
     "@sap/cds-common-content": "^3.2.0",
-    "@sap/xssec": "^4"
+    "@sap/xssec": "^4",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^2.4",
@@ -14,11 +16,12 @@
   },
   "scripts": {
     "start": "cds-serve",
-    "watch-contractmanagement_ui": "cds watch --open com.contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false",
+    "watch-contractmanagement_ui": "cds watch --open contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false",
     "watch-project_ui": "cds watch --open projectui/index.html?sap-ui-xx-viewCache=false --livereload false",
     "watch-consultant_ui": "cds watch --open consultantui/index.html?sap-ui-xx-viewCache=false --livereload false",
     "watch-timesheet_ui": "cds watch --open timesheetui/index.html?sap-ui-xx-viewCache=false --livereload false",
-    "watch-users_ui": "cds watch --open usersui/index.html?sap-ui-xx-viewCache=false --livereload false"
+    "watch-users_ui": "cds watch --open usersui/index.html?sap-ui-xx-viewCache=false --livereload false",
+    "watch-launchpad": "cds watch --open login.html --livereload false"
   },
   "private": true,
   "cds": {

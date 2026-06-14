@@ -1,0 +1,30 @@
+<mvc:View controllerName="contractmanagementui.controller.dashboard"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:macros="sap.fe.macros">
+    <App>
+        <pages>
+            <Page title="Business Overview" titleAlignment="Center">
+                <content>
+                   
+                    <!-- Tabs Container with FPM Macro Tables -->
+                    <IconTabBar id="idDashboardTabs" class="sapUiMediumMargin" expandable="false">
+                        <items>
+                            <IconTabFilter icon="sap-icon://sales-contract" key="custContracts" text="Customer Contracts">
+                                <VBox class="sapUiSmallMargin">
+                                    <macros:Table id="custContractsTable" contextPath="/CustomerContracts" metaPath="@com.sap.vocabularies.UI.v1.LineItem" readOnly="true"/>
+                                </VBox>
+                            </IconTabFilter>
+                            
+                            <IconTabFilter icon="sap-icon://purchase-connector" key="vendContracts" text="Vendor Contracts">
+                                <VBox class="sapUiSmallMargin">
+                                    <macros:Table id="vendContractsTable" contextPath="/VendorContracts" metaPath="@com.sap.vocabularies.UI.v1.LineItem" readOnly="true"/>
+                                </VBox>
+                            </IconTabFilter>
+                        </items>
+                    </IconTabBar>
+                </content>
+            </Page>
+        </pages>
+    </App>
+</mvc:View>

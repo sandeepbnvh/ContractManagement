@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contract Management - Authentication</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #8a2be2;
+            --primary-glow: rgba(138, 43, 226, 0.3);
+            --bg-gradient: linear-gradient(135deg, #0f0c1b 0%, #15102a 50%, #05020c 100%);
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-color: #f3f3f6;
+            --text-muted: #8e8a9f;
+            --input-bg: rgba(255, 255, 255, 0.05);
+            --input-border: rgba(255, 255, 255, 0.1);
+            --success: #00e676;
+            --error: #ff1744;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Abstract Background Elements */
+        body::before, body::after {
+            content: '';
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            z-index: 0;
+            filter: blur(150px);
+            opacity: 0.25;
+            pointer-events: none;
+        }
+        body::before {
+            background: #9d4edd;
+            top: 10%;
+            left: 10%;
+        }
+        body::after {
+            background: #3a0ca3;
+            bottom: 10%;
+            right: 10%;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .auth-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #7b2cbf, #3a0ca3, #7b2cbf);
+            background-size: 200% auto;
+            animation: gradient-shift 4s linear infinite;
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo-container h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 30%, var(--text-muted) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .logo-container p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* Tabs System */
+        .auth-tabs {
+            display: flex;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            margin-bottom: 30px;
+            padding: 4px;
+            position: relative;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 1;
+            border-radius: 8px;
+        }
+
+        .tab-btn.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Form styling */
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+            animation: fade-in 0.4s ease forwards;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-control {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 14px;
+            color: #fff;
+            outline: none;
+        }
+
+        .input-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Dropdowns */
+        select.input-control {
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238e8a9f' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: calc(100% - 16px) center;
+            padding-right: 40px;
+        }
+
+        select.input-control option {
+            background-color: #15102a;
+            color: #fff;
+        }
+
+        /* Extra fields animate heights */
+        .extra-fields {
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .extra-fields.visible {
+            max-height: 400px;
+            opacity: 1;
+            margin-top: 10px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #7b2cbf 0%, #5a189a 100%);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            padding: 15px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(90, 24, 154, 0.3);
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(90, 24, 154, 0.5);
+            background: linear-gradient(135deg, #9d4edd 0%, #7b2cbf 100%);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* Status Toasts */
+        .alert {
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            animation: slide-in 0.3s ease forwards;
+        }
+
+        .alert.error {
+            background: rgba(255, 23, 68, 0.1);
+            border: 1px solid rgba(255, 23, 68, 0.2);
+            color: #ff5252;
+            display: flex;
+        }
+
+        .alert.success {
+            background: rgba(0, 230, 118, 0.1);
+            border: 1px solid rgba(0, 230, 118, 0.2);
+            color: #69f0ae;
+            display: flex;
+        }
+
+        @keyframes slide-in {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-container">
+    <div class="auth-card">
+        
+        <div class="logo-container">
+            <h1>Contract Management</h1>
+            <p id="auth-subtitle">Sign in to your work account</p>
+        </div>
+
+        <div class="auth-tabs">
+            <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+            <button class="tab-btn" id="tab-register" onclick="switchTab('register')">Register</button>
+        </div>
+
+        <div id="alert-box" class="alert"></div>
+
+        <!-- LOGIN FORM -->
+        <form id="form-login" class="auth-form active" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="login-username">Username</label>
+                <div class="input-wrapper">
+                    <input type="text" id="login-username" class="input-control" required placeholder="Enter your username">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="login-password">Password</label>
+                <div class="input-wrapper">
+                    <input type="password" id="login-password" class="input-control" required placeholder="••••••••">
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">Sign In</button>
+        </form>
+
+        <!-- REGISTRATION FORM -->
+        <form id="form-register" class="auth-form" onsubmit="handleRegister(event)">
+            <div class="form-group">
+                <label for="reg-username">Username</label>
+                <input type="text" id="reg-username" class="input-control" required placeholder="Choose a username">
+            </div>
+            <div class="form-group">
+                <label for="reg-email">Email</label>
+                <input type="email" id="reg-email" class="input-control" required placeholder="name@company.com">
+            </div>
+            <div class="form-group">
+                <label for="reg-password">Password</label>
+                <input type="password" id="reg-password" class="input-control" required placeholder="••••••••">
+            </div>
+            <div class="form-group">
+                <label for="reg-usertype">User Type</label>
+                <select id="reg-usertype" class="input-control" required onchange="handleUserTypeChange(this.value)">
+                    <option value="ADMIN">Administrator</option>
+                    <option value="CONSULTANT">Consultant</option>
+                    <option value="PARTNER">Business Partner</option>
+                </select>
+            </div>
+
+            <!-- Conditional Fields -->
+            <div id="fields-profile" class="extra-fields">
+                <div class="form-group">
+                    <label for="reg-firstname">First Name</label>
+                    <input type="text" id="reg-firstname" class="input-control" placeholder="John">
+                </div>
+                <div class="form-group">
+                    <label for="reg-lastname">Last Name</label>
+                    <input type="text" id="reg-lastname" class="input-control" placeholder="Doe">
+                </div>
+            </div>
+
+            <div id="fields-bp" class="extra-fields">
+                <div class="form-group">
+                    <label for="reg-bpid">Business Partner ID (UUID)</label>
+                    <input type="text" id="reg-bpid" class="input-control" placeholder="e.g. c3d92fb0-8b9f-4db9-8b89-111111111111">
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">Create Account</button>
+        </form>
+
+    </div>
+</div>
+
+<script>
+    // Tab switching
+    function switchTab(tab) {
+        const subtitle = document.getElementById('auth-subtitle');
+        const alertBox = document.getElementById('alert-box');
+        alertBox.style.display = 'none';
+
+        if (tab === 'login') {
+            document.getElementById('tab-login').classList.add('active');
+            document.getElementById('tab-register').classList.remove('active');
+            document.getElementById('form-login').classList.add('active');
+            document.getElementById('form-register').classList.remove('active');
+            subtitle.innerText = 'Sign in to your work account';
+        } else {
+            document.getElementById('tab-login').classList.remove('active');
+            document.getElementById('tab-register').classList.add('active');
+            document.getElementById('form-login').classList.remove('active');
+            document.getElementById('form-register').classList.add('active');
+            subtitle.innerText = 'Create a new account';
+        }
+    }
+
+    // Role dynamic fields display
+    function handleUserTypeChange(type) {
+        const profileFields = document.getElementById('fields-profile');
+        const bpFields = document.getElementById('fields-bp');
+        
+        const firstName = document.getElementById('reg-firstname');
+        const lastName = document.getElementById('reg-lastname');
+        const bpId = document.getElementById('reg-bpid');
+
+        if (type === 'ADMIN') {
+            profileFields.classList.remove('visible');
+            bpFields.classList.remove('visible');
+            firstName.required = false;
+            lastName.required = false;
+            bpId.required = false;
+        } else if (type === 'CONSULTANT') {
+            profileFields.classList.add('visible');
+            bpFields.classList.add('visible'); // Optional for consultant
+            firstName.required = true;
+            lastName.required = true;
+            bpId.required = false;
+        } else if (type === 'PARTNER') {
+            profileFields.classList.remove('visible');
+            bpFields.classList.add('visible'); // Required for partner
+            firstName.required = false;
+            lastName.required = false;
+            bpId.required = true;
+        }
+    }
+
+    // Show alert box messages
+    function showAlert(type, message) {
+        const alertBox = document.getElementById('alert-box');
+        alertBox.className = `alert ${type}`;
+        alertBox.innerHTML = `<span>${message}</span>`;
+        alertBox.style.display = 'flex';
+    }
+
+    // Handle Login API Request
+    function handleLogin(event) {
+        event.preventDefault();
+        const alertBox = document.getElementById('alert-box');
+        alertBox.style.display = 'none';
+
+        const usernameInput = document.getElementById('login-username').value;
+        const passwordInput = document.getElementById('login-password').value;
+
+        fetch('/odata/v4/contract/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                username: usernameInput,
+                password: passwordInput
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => { throw new Error(err.error && err.error.message || 'Authentication failed'); });
+            }
+            return response.json();
+        })
+        .then(data => {
+            // Save authentication details in localStorage & Cookies
+            localStorage.setItem('jwt_token', data.token);
+            document.cookie = "jwt_token=" + data.token + "; path=/; max-age=86400; SameSite=Lax";
+            localStorage.setItem('user_info', JSON.stringify({
+                username: data.username,
+                role: data.userType,
+                consultantId: data.consultantId,
+                businessPartnerId: data.businessPartnerId
+            }));
+
+            showAlert('success', 'Login successful! Redirecting...');
+            setTimeout(() => {
+                window.location.href = '/launchpad.html';
+            }, 1000);
+        })
+        .catch(err => {
+            showAlert('error', err.message);
+        });
+    }
+
+    // Handle Register API Request
+    function handleRegister(event) {
+        event.preventDefault();
+        const alertBox = document.getElementById('alert-box');
+        alertBox.style.display = 'none';
+
+        const usernameInput = document.getElementById('reg-username').value;
+        const emailInput = document.getElementById('reg-email').value;
+        const passwordInput = document.getElementById('reg-password').value;
+        const userTypeInput = document.getElementById('reg-usertype').value;
+        const firstNameInput = document.getElementById('reg-firstname').value;
+        const lastNameInput = document.getElementById('reg-lastname').value;
+        const bpIdInput = document.getElementById('reg-bpid').value;
+
+        const bodyData = {
+            username: usernameInput,
+            email: emailInput,
+            password: passwordInput,
+            userType: userTypeInput
+        };
+
+        if (userTypeInput === 'CONSULTANT') {
+            bodyData.firstName = firstNameInput;
+            bodyData.lastName = lastNameInput;
+            if (bpIdInput) bodyData.businessPartnerId = bpIdInput;
+        } else if (userTypeInput === 'PARTNER') {
+            bodyData.businessPartnerId = bpIdInput;
+        }
+
+        fetch('/odata/v4/contract/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(bodyData)
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => { throw new Error(err.error && err.error.message || 'Registration failed'); });
+            }
+            return response.json();
+        })
+        .then(data => {
+            showAlert('success', 'Account created! Please sign in.');
+            setTimeout(() => {
+                // Clear inputs
+                document.getElementById('form-register').reset();
+                handleUserTypeChange('ADMIN'); // Reset fields hide/show
+                switchTab('login');
+            }, 1500);
+        })
+        .catch(err => {
+            showAlert('error', err.message);
+        });
+    }
+</script>
+</body>
+</html>

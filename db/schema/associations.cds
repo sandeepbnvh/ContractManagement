@@ -84,3 +84,41 @@ extend entity contractmanagement.VendorInvoices with {
     notes       : Association to many contractmanagement.Notes        on notes.refId = ID       and notes.refType = 'VendorInvoices';
     attachments : Association to many contractmanagement.Attachments  on attachments.refId = ID and attachments.refType = 'VendorInvoices';
 };
+
+// ─── CustomerContractItems ───────────────────────────────────────────────────
+extend entity contractmanagement.CustomerContractItems with {
+    notes       : Association to many contractmanagement.Notes       on notes.refId = ID       and notes.refType = 'CustomerContractItems';
+    attachments : Association to many contractmanagement.Attachments on attachments.refId = ID and attachments.refType = 'CustomerContractItems';
+};
+
+// ─── CustomerPOItems ─────────────────────────────────────────────────────────
+extend entity contractmanagement.CustomerPOItems with {
+    notes       : Association to many contractmanagement.Notes       on notes.refId = ID       and notes.refType = 'CustomerPOItems';
+    attachments : Association to many contractmanagement.Attachments on attachments.refId = ID and attachments.refType = 'CustomerPOItems';
+};
+
+// ─── VendorContractItems ─────────────────────────────────────────────────────
+extend entity contractmanagement.VendorContractItems with {
+    notes       : Association to many contractmanagement.Notes       on notes.refId = ID       and notes.refType = 'VendorContractItems';
+    attachments : Association to many contractmanagement.Attachments on attachments.refId = ID and attachments.refType = 'VendorContractItems';
+};
+
+// ─── VendorPOItems ───────────────────────────────────────────────────────────
+extend entity contractmanagement.VendorPOItems with {
+    notes       : Association to many contractmanagement.Notes       on notes.refId = ID       and notes.refType = 'VendorPOItems';
+    attachments : Association to many contractmanagement.Attachments on attachments.refId = ID and attachments.refType = 'VendorPOItems';
+};
+
+// ─── CustomerInvoiceItems ────────────────────────────────────────────────────
+extend entity contractmanagement.CustomerInvoiceItems with {
+    timesheets  : Association to many contractmanagement.Timesheets    on timesheets.customerInvoiceItem = $self;
+    notes       : Association to many contractmanagement.Notes         on notes.refId = ID       and notes.refType = 'CustomerInvoiceItems';
+    attachments : Association to many contractmanagement.Attachments   on attachments.refId = ID and attachments.refType = 'CustomerInvoiceItems';
+};
+
+// ─── VendorInvoiceItems ──────────────────────────────────────────────────────
+extend entity contractmanagement.VendorInvoiceItems with {
+    timesheets  : Association to many contractmanagement.Timesheets   on timesheets.vendorInvoiceItem = $self;
+    notes       : Association to many contractmanagement.Notes        on notes.refId = ID       and notes.refType = 'VendorInvoiceItems';
+    attachments : Association to many contractmanagement.Attachments  on attachments.refId = ID and attachments.refType = 'VendorInvoiceItems';
+};

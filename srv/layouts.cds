@@ -464,6 +464,7 @@ annotate service.CustomerContracts with @(
     ],
     UI.Facets : [
         { $Type : 'UI.ReferenceFacet', Label : 'Contract Information', Target : '@UI.FieldGroup#CustContractInfo' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Contract Items',       Target : 'items/@UI.LineItem'              },
         { $Type : 'UI.ReferenceFacet', Label : 'Customer POs',        Target : 'customerPOs/@UI.LineItem'        }
     ],
     UI.FieldGroup #CustContractInfo : {
@@ -512,16 +513,43 @@ annotate service.CustomerContracts with {
 };
 
 // =============================================================================
+// CUSTOMER CONTRACT ITEMS
+// =============================================================================
+
+annotate service.CustomerContractItems with @(
+    UI.LineItem : [
+        { Value : itemNumber,   Label : 'Item Number' },
+        { Value : description,  Label : 'Description' },
+        { Value : billingModel, Label : 'Billing Model' },
+        { Value : targetValue,  Label : 'Target Value' },
+        { Value : currency_code, Label : 'Currency' }
+    ]
+);
+
+annotate service.CustomerContractItems with {
+    ID @UI.Hidden;
+    billingModel @Common.ValueListWithFixedValues : true
+                 @Common.ValueList : {
+                     CollectionPath : 'TimesheetTypes',
+                     Parameters     : [
+                         { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : billingModel, ValueListProperty : 'code' },
+                         { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+                     ]
+                 };
+};
+
+// =============================================================================
 // CUSTOMER POs
 // =============================================================================
 
 annotate service.CustomerPOs with @(
     UI.LineItem : [
-        { Value : poNumber,         Label : 'PO Number'      },
-        { Value : date,             Label : 'PO Date'        },
-        { Value : allocatedAmount,  Label : 'Allocated Amt'  },
-        { Value : currency_code,    Label : 'Currency'       },
-        { Value : status_code,      Label : 'Status'         }
+        { Value : poNumber,    Label : 'PO Number'    },
+        { Value : date,        Label : 'PO Date'      },
+        { Value : status_code, Label : 'Status'       }
+    ],
+    UI.Facets : [
+        { $Type : 'UI.ReferenceFacet', Label : 'PO Items', Target : 'items/@UI.LineItem' }
     ]
 );
 
@@ -543,6 +571,32 @@ annotate service.CustomerPOs with {
                    { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
                ]
            };
+};
+
+// =============================================================================
+// CUSTOMER PO ITEMS
+// =============================================================================
+
+annotate service.CustomerPOItems with @(
+    UI.LineItem : [
+        { Value : itemNumber,      Label : 'Item Number' },
+        { Value : allocatedAmount, Label : 'Allocated Amount' },
+        { Value : currency_code,   Label : 'Currency' },
+        { Value : contractItem_ID, Label : 'Contract Item' }
+    ]
+);
+
+annotate service.CustomerPOItems with {
+    ID @UI.Hidden;
+    contractItem @Common.ValueList : {
+        CollectionPath : 'CustomerContractItems',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : contractItem_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'itemNumber' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'description' }
+        ]
+    };
+    contractItem @Common.Text : contractItem.itemNumber @Common.TextArrangement : #TextOnly;
 };
 
 // =============================================================================
@@ -569,6 +623,7 @@ annotate service.VendorContracts with @(
     ],
     UI.Facets : [
         { $Type : 'UI.ReferenceFacet', Label : 'Contract Information', Target : '@UI.FieldGroup#VendContractInfo' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Contract Items',       Target : 'items/@UI.LineItem'              },
         { $Type : 'UI.ReferenceFacet', Label : 'Vendor POs',          Target : 'vendorPOs/@UI.LineItem'          }
     ],
     UI.FieldGroup #VendContractInfo : {
@@ -617,17 +672,30 @@ annotate service.VendorContracts with {
 };
 
 // =============================================================================
+// VENDOR CONTRACT ITEMS
+// =============================================================================
+
+annotate service.VendorContractItems with @(
+    UI.LineItem : [
+        { Value : itemNumber,  Label : 'Item Number' },
+        { Value : description, Label : 'Description' },
+        { Value : targetValue, Label : 'Target Value' },
+        { Value : currency_code, Label : 'Currency' }
+    ]
+);
+
+// =============================================================================
 // VENDOR POs
 // =============================================================================
 
 annotate service.VendorPOs with @(
     UI.LineItem : [
-        { Value : poNumber,      Label : 'PO Number'    },
-        { Value : date,          Label : 'PO Date'      },
-        { Value : orderedAmount, Label : 'Ordered Amt'  },
-        { Value : currency_code, Label : 'Currency'     },
-        { Value : poType_code,   Label : 'PO Type'      },
-        { Value : status_code,   Label : 'Status'       }
+        { Value : poNumber,    Label : 'PO Number' },
+        { Value : date,        Label : 'PO Date'   },
+        { Value : status_code, Label : 'Status'    }
+    ],
+    UI.Facets : [
+        { $Type : 'UI.ReferenceFacet', Label : 'PO Items', Target : 'items/@UI.LineItem' }
     ]
 );
 
@@ -641,21 +709,59 @@ annotate service.VendorPOs with {
             { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'contractNumber' }
         ]
     };
-    poType @Common.Text : poType.name @Common.TextArrangement : #TextOnly
-           @Common.ValueListWithFixedValues : true
-           @Common.ValueList : {
-               CollectionPath : 'POTypes',
-               Parameters     : [
-                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : poType_code, ValueListProperty : 'code' },
-                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
-               ]
-           };
     status @Common.Text : status.name @Common.TextArrangement : #TextOnly
            @Common.ValueListWithFixedValues : true
            @Common.ValueList : {
                CollectionPath : 'POStatuses',
                Parameters     : [
                    { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : status_code, ValueListProperty : 'code' },
+                   { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+               ]
+           };
+};
+
+// =============================================================================
+// VENDOR PO ITEMS
+// =============================================================================
+
+annotate service.VendorPOItems with @(
+    UI.LineItem : [
+        { Value : itemNumber,         Label : 'Item Number' },
+        { Value : orderedAmount,      Label : 'Ordered Amount' },
+        { Value : currency_code,      Label : 'Currency' },
+        { Value : poType_code,        Label : 'PO Type' },
+        { Value : project_ID,         Label : 'Project' },
+        { Value : vendorContractItem_ID, Label : 'Contract Item' }
+    ]
+);
+
+annotate service.VendorPOItems with {
+    ID @UI.Hidden;
+    project @Common.ValueList : {
+        CollectionPath : 'Projects',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : project_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    project @Common.Text : project.name @Common.TextArrangement : #TextOnly;
+
+    vendorContractItem @Common.ValueList : {
+        CollectionPath : 'VendorContractItems',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : vendorContractItem_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'itemNumber' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'description' }
+        ]
+    };
+    vendorContractItem @Common.Text : vendorContractItem.itemNumber @Common.TextArrangement : #TextOnly;
+
+    poType @Common.Text : poType.name @Common.TextArrangement : #TextOnly
+           @Common.ValueListWithFixedValues : true
+           @Common.ValueList : {
+               CollectionPath : 'POTypes',
+               Parameters     : [
+                   { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : poType_code, ValueListProperty : 'code' },
                    { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
                ]
            };
@@ -687,6 +793,7 @@ annotate service.CustomerInvoices with @(
     ],
     UI.Facets : [
         { $Type : 'UI.ReferenceFacet', Label : 'Invoice Details',       Target : '@UI.FieldGroup#CustInvDetails' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Invoice Items',         Target : 'items/@UI.LineItem'            },
         { $Type : 'UI.ReferenceFacet', Label : 'Associated Timesheets', Target : 'timesheets/@UI.LineItem'       }
     ],
     UI.FieldGroup #CustInvDetails : {
@@ -775,6 +882,7 @@ annotate service.VendorInvoices with @(
     ],
     UI.Facets : [
         { $Type : 'UI.ReferenceFacet', Label : 'Invoice Details',       Target : '@UI.FieldGroup#VendInvDetails' },
+        { $Type : 'UI.ReferenceFacet', Label : 'Invoice Items',         Target : 'items/@UI.LineItem'            },
         { $Type : 'UI.ReferenceFacet', Label : 'Associated Timesheets', Target : 'timesheets/@UI.LineItem'       }
     ],
     UI.FieldGroup #VendInvDetails : {
@@ -828,4 +936,77 @@ annotate service.VendorInvoices with {
                ]
            };
     ID @Common.Text : invoiceNumber @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// CUSTOMER INVOICE ITEMS
+// =============================================================================
+
+annotate service.CustomerInvoiceItems with @(
+    UI.LineItem : [
+        { Value : itemNumber,           Label : 'Item Number' },
+        { Value : description,          Label : 'Description' },
+        { Value : quantity,             Label : 'Quantity (Hours)' },
+        { Value : rate,                 Label : 'Rate' },
+        { Value : amount,               Label : 'Amount' },
+        { Value : project_ID,           Label : 'Project' },
+        { Value : customerContractItem_ID, Label : 'Contract Item' },
+        { Value : customerPOItem_ID,    Label : 'PO Item' }
+    ]
+);
+
+annotate service.CustomerInvoiceItems with {
+    ID @UI.Hidden;
+    project @Common.ValueList : {
+        CollectionPath : 'Projects',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : project_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+    project @Common.Text : project.name @Common.TextArrangement : #TextOnly;
+
+    customerContractItem @Common.ValueList : {
+        CollectionPath : 'CustomerContractItems',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : customerContractItem_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'itemNumber' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'description' }
+        ]
+    };
+    customerContractItem @Common.Text : customerContractItem.itemNumber @Common.TextArrangement : #TextOnly;
+
+    customerPOItem @Common.ValueList : {
+        CollectionPath : 'CustomerPOItems',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : customerPOItem_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'itemNumber' }
+        ]
+    };
+    customerPOItem @Common.Text : customerPOItem.itemNumber @Common.TextArrangement : #TextOnly;
+};
+
+// =============================================================================
+// VENDOR INVOICE ITEMS
+// =============================================================================
+
+annotate service.VendorInvoiceItems with @(
+    UI.LineItem : [
+        { Value : itemNumber,      Label : 'Item Number' },
+        { Value : description,     Label : 'Description' },
+        { Value : amount,          Label : 'Amount' },
+        { Value : vendorPOItem_ID, Label : 'Vendor PO Item' }
+    ]
+);
+
+annotate service.VendorInvoiceItems with {
+    ID @UI.Hidden;
+    vendorPOItem @Common.ValueList : {
+        CollectionPath : 'VendorPOItems',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : vendorPOItem_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'itemNumber' }
+        ]
+    };
+    vendorPOItem @Common.Text : vendorPOItem.itemNumber @Common.TextArrangement : #TextOnly;
 };

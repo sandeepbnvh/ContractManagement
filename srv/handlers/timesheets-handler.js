@@ -124,9 +124,12 @@ function registerTimesheetsHandlers(srv) {
             const table = req.target.isDraft ? Timesheets.drafts : Timesheets;
             const existing = await SELECT.one.from(table).where({ ID: targetIdForStatus });
             if (existing) {
-                // Block update if already customer-billed (not allowed on active records)
-                if (existing.customerInvoice_ID && !req.target.isDraft) {
+                // Block update if already customer-billed or vendor-settled (not allowed on active records)
+                if (existing.customerInvoiceItem_ID && !req.target.isDraft) {
                     return req.error(400, 'Timesheet is already billed on a Customer Invoice and cannot be updated.');
+                }
+                if (existing.vendorInvoiceItem_ID && !req.target.isDraft) {
+                    return req.error(400, 'Timesheet is already settled on a Vendor Invoice and cannot be updated.');
                 }
                 if (!finalConsultantId) finalConsultantId = existing.consultant_ID;
                 if (!finalProjectId)    finalProjectId    = existing.project_ID;
@@ -195,13 +198,18 @@ function registerTimesheetsHandlers(srv) {
     srv.before(['CREATE', 'UPDATE', 'PATCH'], Timesheets, timesheetValidation);
     srv.before(['CREATE', 'UPDATE', 'PATCH'], 'Timesheets.drafts', timesheetValidation);
 
-    // Prevent deletion of customer-invoiced timesheets
+    // Prevent deletion of customer-billed or vendor-settled timesheets
     srv.before('DELETE', Timesheets, async (req) => {
         const targetId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
         if (targetId) {
             const existing = await SELECT.one.from(Timesheets).where({ ID: targetId });
-            if (existing && existing.customerInvoice_ID) {
-                return req.error(400, 'Timesheet is already billed on a Customer Invoice and cannot be deleted.');
+            if (existing) {
+                if (existing.customerInvoiceItem_ID) {
+                    return req.error(400, 'Timesheet is already billed on a Customer Invoice and cannot be deleted.');
+                }
+                if (existing.vendorInvoiceItem_ID) {
+                    return req.error(400, 'Timesheet is already settled on a Vendor Invoice and cannot be deleted.');
+                }
             }
         }
     });

@@ -1,0 +1,452 @@
+{
+  "_version": "1.76.0",
+  "sap.app": {
+    "id": "contractmanagementui",
+    "type": "application",
+    "i18n": "i18n/i18n.properties",
+    "applicationVersion": {
+      "version": "0.0.1"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "resources": "resources.json",
+    "sourceTemplate": {
+      "id": "@sap/generator-fiori:basic",
+      "version": "1.20.0",
+      "toolsId": "ecdc9682-75dd-4a0c-82ec-019deeb9f1ff"
+    },
+    "dataSources": {
+      "mainService": {
+        "uri": "/odata/v4/contract/",
+        "type": "OData",
+        "settings": {
+          "annotations": [],
+          "odataVersion": "4.0"
+        }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "icons": {
+      "icon": "",
+      "favIcon": "",
+      "phone": "",
+      "phone@2": "",
+      "tablet": "",
+      "tablet@2": ""
+    },
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "flexEnabled": true,
+    "dependencies": {
+      "minUI5Version": "1.148.1",
+      "libs": {
+        "sap.m": {},
+        "sap.ui.core": {},
+        "sap.ui.layout": {},
+        "sap.ui.unified": {},
+        "sap.tnt": {},
+        "sap.fe.templates": {},
+        "sap.fe.macros": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "contractmanagementui.i18n.i18n"
+        }
+      },
+      "": {
+        "dataSource": "mainService",
+        "preload": true,
+        "settings": {
+          "operationMode": "Server",
+          "autoExpandSelect": true,
+          "earlyRequests": true
+        }
+      },
+      "userModel": {
+        "type": "sap.ui.model.json.JSONModel"
+      }
+    },
+    "resources": {
+      "css": [
+        {
+          "uri": "css/style.css"
+        }
+      ]
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "viewType": "XML",
+        "controlId": "appContent",
+        "controlAggregation": "pages",
+        "async": true
+      },
+      "routes": [
+        {
+          "name": "Login",
+          "pattern": "",
+          "greedy": false,
+          "target": "Login"
+        },
+        {
+          "name": "Registrationform",
+          "pattern": "Registration",
+          "greedy": false,
+          "target": "Registrationform"
+        },
+        {
+          "name": "dashboard",
+          "pattern": "dashboard",
+          "greedy": false,
+          "target": "dashboard"
+        },
+        {
+          "name": "ConsultantsList",
+          "pattern": "Consultants",
+          "greedy": false,
+          "target": "ConsultantsList"
+        },
+        {
+          "name": "ConsultantsObjectPage",
+          "pattern": "Consultants({key}):?query:",
+          "greedy": false,
+          "target": "ConsultantsObjectPage"
+        },
+        {
+          "name": "BusinessPartnersList",
+          "pattern": "BusinessPartners",
+          "greedy": false,
+          "target": "BusinessPartnersList"
+        },
+        {
+          "name": "BusinessPartnersObjectPage",
+          "pattern": "BusinessPartners({key}):?query:",
+          "greedy": false,
+          "target": "BusinessPartnersObjectPage"
+        },
+        {
+          "name": "ProjectsList",
+          "pattern": "Projects",
+          "greedy": false,
+          "target": "ProjectsList"
+        },
+        {
+          "name": "ProjectsObjectPage",
+          "pattern": "Projects({key}):?query:",
+          "greedy": false,
+          "target": "ProjectsObjectPage"
+        },
+        {
+          "name": "TimesheetsList",
+          "pattern": "Timesheets",
+          "greedy": false,
+          "target": "TimesheetsList"
+        },
+        {
+          "name": "TimesheetsObjectPage",
+          "pattern": "TimesheetHeaders({key}):?query:",
+          "greedy": false,
+          "target": "TimesheetsObjectPage"
+        },
+        {
+          "name": "CustomerContractsList",
+          "pattern": "CustomerContracts",
+          "greedy": false,
+          "target": "CustomerContractsList"
+        },
+        {
+          "name": "CustomerContractsObjectPage",
+          "pattern": "CustomerContracts({key}):?query:",
+          "greedy": false,
+          "target": "CustomerContractsObjectPage"
+        },
+        {
+          "name": "VendorContractsList",
+          "pattern": "VendorContracts",
+          "greedy": false,
+          "target": "VendorContractsList"
+        },
+        {
+          "name": "VendorContractsObjectPage",
+          "pattern": "VendorContracts({key}):?query:",
+          "greedy": false,
+          "target": "VendorContractsObjectPage"
+        }
+      ],
+      "targets": {
+        "Login": {
+          "type": "Component",
+          "id": "Login",
+          "name": "sap.fe.core.fpm",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.Login",
+              "navigation": {}
+            }
+          }
+        },
+        "Registrationform": {
+          "type": "Component",
+          "id": "Registrationform",
+          "name": "sap.fe.core.fpm",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.Registrationform",
+              "navigation": {}
+            }
+          }
+        },
+        "App": {
+          "type": "Component",
+          "id": "App",
+          "name": "sap.fe.core.fpm",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.App",
+              "entitySet": "Users",
+              "navigation": {}
+            }
+          }
+        },
+        "dashboard": {
+          "parent": "App",
+          "type": "Component",
+          "id": "dashboard",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.dashboard",
+              "navigation": {}
+            }
+          }
+        },
+        "ConsultantsList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "ConsultantsList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.ConsultantsList",
+              "entitySet": "Consultants",
+              "navigation": {
+                "Consultants": {
+                  "detail": {
+                    "route": "ConsultantsObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ConsultantsObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "ConsultantsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/Consultants"
+            }
+          }
+        },
+        "BusinessPartnersList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "BusinessPartnersList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.BusinessPartnersList",
+              "entitySet": "BusinessPartners",
+              "navigation": {
+                "BusinessPartners": {
+                  "detail": {
+                    "route": "BusinessPartnersObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "BusinessPartnersObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "BusinessPartnersObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/BusinessPartners"
+            }
+          }
+        },
+        "ProjectsList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "ProjectsList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.ProjectsList",
+              "entitySet": "Projects",
+              "navigation": {
+                "Projects": {
+                  "detail": {
+                    "route": "ProjectsObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ProjectsObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "ProjectsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/Projects"
+            }
+          }
+        },
+        "TimesheetsList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "TimesheetsList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.TimesheetsList",
+              "entitySet": "TimesheetHeaders",
+              "navigation": {
+                "TimesheetHeaders": {
+                  "detail": {
+                    "route": "TimesheetsObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "TimesheetsObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "TimesheetsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/TimesheetHeaders"
+            }
+          }
+        },
+        "CustomerContractsList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "CustomerContractsList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.CustomerContractsList",
+              "entitySet": "CustomerContracts",
+              "navigation": {
+                "CustomerContracts": {
+                  "detail": {
+                    "route": "CustomerContractsObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "CustomerContractsObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "CustomerContractsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/CustomerContracts"
+            }
+          }
+        },
+        "VendorContractsList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "VendorContractsList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.VendorContractsList",
+              "entitySet": "VendorContracts",
+              "navigation": {
+                "VendorContracts": {
+                  "detail": {
+                    "route": "VendorContractsObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "VendorContractsObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "VendorContractsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/VendorContracts"
+            }
+          }
+        }
+      }
+    }
+  }
+}

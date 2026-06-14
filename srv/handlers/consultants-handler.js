@@ -125,6 +125,133 @@ function registerConsultantsHandlers(srv) {
         };
     });
 
+    // ─── Custom Action: googleAuth ─────────────────────────────────────────────
+    srv.on('googleAuth', async (req) => {
+        const { idToken, userType, firstName, lastName, businessPartnerId } = req.data;
+
+        if (!idToken) {
+            return req.error(400, 'idToken is required.');
+        }
+
+        let payload;
+        try {
+            const parts = idToken.split('.');
+            if (parts.length !== 3) {
+                return req.error(400, 'Invalid Google ID Token format.');
+            }
+            const payloadStr = Buffer.from(parts[1], 'base64url').toString('utf8');
+            payload = JSON.parse(payloadStr);
+        } catch (e) {
+            return req.error(400, 'Failed to decode Google ID Token: ' + e.message);
+        }
+
+        const { email, name, sub: googleId, given_name, family_name } = payload;
+        if (!email) {
+            return req.error(400, 'Google ID Token does not contain an email address.');
+        }
+
+        let user = await SELECT.one.from(Users).where({ email });
+
+        if (!user) {
+            if (!userType) {
+                return {
+                    requiresSignUp: true,
+                    email,
+                    firstName: given_name || name || '',
+                    lastName: family_name || '',
+                    token: '',
+                    userType: '',
+                    username: '',
+                    consultantId: null,
+                    businessPartnerId: null
+                };
+            }
+
+            if (!['ADMIN', 'CONSULTANT', 'PARTNER'].includes(userType)) {
+                return req.error(400, `Invalid User Type. Must be 'ADMIN', 'CONSULTANT', or 'PARTNER'.`);
+            }
+
+            const username = email.split('@')[0] + '_google';
+            const existingUser = await SELECT.one.from(Users).where({ username });
+            if (existingUser) {
+                return req.error(400, `Username '${username}' generated from Google email is already taken.`);
+            }
+
+            let bp = null;
+            if (businessPartnerId) {
+                bp = await SELECT.one.from(BusinessPartners).where({ ID: businessPartnerId });
+                if (!bp) {
+                    return req.error(404, `Business Partner with ID '${businessPartnerId}' not found.`);
+                }
+            }
+
+            if (userType === 'PARTNER' && !bp) {
+                return req.error(400, `User Type 'PARTNER' requires a valid businessPartnerId.`);
+            }
+
+            const userId = cds.utils.uuid();
+            let consultantId = null;
+
+            if (userType === 'CONSULTANT') {
+                const sFN = firstName || given_name || 'Google';
+                const sLN = lastName || family_name || 'User';
+                const nextEmpId = await getNextSequenceValue(Consultants, 'employeeId', 'CONS');
+                consultantId = cds.utils.uuid();
+
+                let source_code = 'INTERNAL';
+                let vendor_ID = null;
+                if (bp && (bp.roleType_code === 'VENDOR' || bp.roleType_code === 'BOTH')) {
+                    source_code = 'EXTERNAL_VENDOR';
+                    vendor_ID = bp.ID;
+                }
+
+                await INSERT.into(Consultants).entries({
+                    ID: consultantId,
+                    firstName: sFN,
+                    lastName: sLN,
+                    fullName: `${nextEmpId} - ${sFN} ${sLN}`.trim(),
+                    email,
+                    status_code: 'ACTIVE',
+                    employeeId: nextEmpId,
+                    billingType: 'HOURLY',
+                    source_code,
+                    vendor_ID
+                });
+            }
+
+            await INSERT.into(Users).entries({
+                ID: userId,
+                username,
+                password: 'google_authenticated_' + cds.utils.uuid(),
+                email,
+                userType_code: userType,
+                consultant_ID: consultantId,
+                businessPartner_ID: bp ? bp.ID : null
+            });
+
+            user = await SELECT.one.from(Users).where({ ID: userId });
+        }
+
+        const token = generateJWT({
+            username: user.username,
+            userType: user.userType_code,
+            consultantId: user.consultant_ID || null,
+            businessPartnerId: user.businessPartner_ID || null
+        });
+
+        return {
+            token,
+            userType: user.userType_code,
+            username: user.username,
+            consultantId: user.consultant_ID || null,
+            businessPartnerId: user.businessPartner_ID || null,
+            requiresSignUp: false,
+            email: user.email,
+            firstName: '',
+            lastName: ''
+        };
+    });
+
     // ─── ABAC: Scope Consultants reads ────────────────────────────────────────
     // Consultant persona → only sees their own record.
     // Partner persona    → only sees consultants whose vendor matches their BP.
