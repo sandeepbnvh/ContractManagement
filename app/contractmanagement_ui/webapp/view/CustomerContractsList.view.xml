@@ -1,0 +1,21 @@
+<mvc:View xmlns:table="sap.fe.macros.table" controllerName="contractmanagementui.controller.CustomerContractsList"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:macros="sap.fe.macros"
+    xmlns:c="sap.ui.core">
+    <App>
+        <pages>
+            <Page title="Customer Contracts Management" titleAlignment="Center" showNavButton="false">
+                <content>
+                    <VBox class="sapUiMediumMargin">
+                        <macros:Table id="customerContractsTable" metaPath="/CustomerContracts/@com.sap.vocabularies.UI.v1.LineItem" >
+                            <macros:actions>
+                                <table:Action id="createCustContract" text="Create" press=".onPressCreate" requiresSelection="false"/>
+                            </macros:actions>
+                        </macros:Table>
+                    </VBox>
+                </content>
+            </Page>
+        </pages>
+    </App>
+</mvc:View>

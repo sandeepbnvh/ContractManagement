@@ -1,0 +1,60 @@
+<mvc:View controllerName="contractmanagementui.controller.Registrationform"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form"
+    xmlns:l="sap.ui.layout"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m">
+    <App>
+        <pages>
+            <Page backgroundDesign="Transparent" showHeader="false">
+                <content>
+                    <l:VerticalLayout width="100%" class="sapUiMediumMarginTop">
+                        <l:Grid defaultSpan="XL12 L12 M12 S12">
+                            <VBox alignItems="Center" justifyContent="Center" width="100%">
+                                <VBox class="sapUiMediumMargin" width="100%" maxWidth="500px">
+                                    <f:SimpleForm id="idRegistrationForm" editable="true" layout="ResponsiveGridLayout" title="Create a New Account">
+                                        <f:content>
+                                            <Label required="true" text="User ID (Username)"/>
+                                            <Input id="idRegUsername" placeholder="Enter username" value="{register>/username}" required="true"/>
+                                            
+                                            <Label required="true" text="Email Address"/>
+                                            <Input id="idRegEmail" placeholder="name@company.com" value="{register>/email}" required="true" type="Email"/>
+                                            
+                                            <Label required="true" text="Password"/>
+                                            <Input id="idRegPassword" placeholder="Enter password" type="Password" value="{register>/password}" required="true"/>
+                                            
+                                            <Label required="true" text="Confirm Password"/>
+                                            <Input id="idRegConfirmPassword" placeholder="Confirm password" type="Password" value="{register>/confirmPassword}" required="true"/>
+                                            
+                                            <Label required="true" text="User Type"/>
+                                            <Select id="idRegUserType" selectedKey="{register>/userType}" change="onUserTypeChange">
+                                                <core:Item key="ADMIN" text="Administrator"/>
+                                                <core:Item key="CONSULTANT" text="Consultant"/>
+                                                <core:Item key="PARTNER" text="Business Partner"/>
+                                            </Select>
+                                            
+                                            <!-- Conditional profile fields for Consultant -->
+                                            <Label id="lblFirstName" required="true" text="First Name" visible="false"/>
+                                            <Input id="idRegFirstName" placeholder="John" value="{register>/firstName}" visible="false"/>
+                                            
+                                            <Label id="lblLastName" required="true" text="Last Name" visible="false"/>
+                                            <Input id="idRegLastName" placeholder="Doe" value="{register>/lastName}" visible="false"/>
+                                            
+                                            <!-- Conditional BP field for Partner or Consultant -->
+                                            <Label id="lblBPID" required="false" text="Business Partner ID (UUID)" visible="false"/>
+                                            <Input id="idRegBPID" placeholder="e.g. c3d92fb0-8b9f-4db9-8b89-111111111111" value="{register>/businessPartnerId}" visible="false"/>
+                                            
+                                            <Label class="sapUiMediumMarginTop"/>
+                                            <Button icon="sap-icon://account" class="sapUiSmallMarginTop" press="onPressRegister" text="Create Account" type="Accept" width="100%"/>
+                                            <Button icon="sap-icon://visits" class="sapUiTinyMarginTop" press="onPressLoginBack" text="Back to Sign In" type="Reject" width="100%"/>
+                                        </f:content>
+                                    </f:SimpleForm>
+                                </VBox>
+                            </VBox>
+                        </l:Grid>
+                    </l:VerticalLayout>
+                </content>
+            </Page>
+        </pages>
+    </App>
+</mvc:View>

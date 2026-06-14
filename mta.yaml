@@ -10,6 +10,13 @@ build-parameters:
       commands:
         - npm ci
         - npx cds build --production
+        - mkdir -p gen/srv/app/project_ui gen/srv/app/consultant_ui gen/srv/app/timesheet_ui gen/srv/app/users_ui
+        - cp -r app/launchpad.html gen/srv/app/
+        - cp -r app/login.html gen/srv/app/
+        - cp -r app/project_ui/webapp gen/srv/app/project_ui/
+        - cp -r app/consultant_ui/webapp gen/srv/app/consultant_ui/
+        - cp -r app/timesheet_ui/webapp gen/srv/app/timesheet_ui/
+        - cp -r app/users_ui/webapp gen/srv/app/users_ui/
 modules:
   - name: ContractManagement-srv
     type: nodejs

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <script>
+        // 1. Session verification & Role validation
+        const token = localStorage.getItem('jwt_token');
+        const userInfoStr = localStorage.getItem('user_info');
+
+        if (!token || !userInfoStr) {
+            // Not logged in -> Redirect immediately to login screen
+            window.location.replace('/login.html');
+        } else {
+            const userInfo = JSON.parse(userInfoStr);
+            const role = userInfo.role; // e.g. ADMIN, CONSULTANT, PARTNER
+            const username = userInfo.username;
+
+            // 2. Define all applications in the system
+            const allApplications = {
+                "project-ui": {
+                    title: "Projects",
+                    description: "Project Management",
+                    applicationType: "URL",
+                    url: "/project_ui/webapp/index.html",
+                    navigationMode: "embedded",
+                    roles: ["ADMIN", "CONSULTANT", "PARTNER"]
+                },
+                "consultant-ui": {
+                    title: "Consultants",
+                    description: "Consultant Management",
+                    applicationType: "URL",
+                    url: "/consultant_ui/webapp/index.html",
+                    navigationMode: "embedded",
+                    roles: ["ADMIN", "PARTNER"]
+                },
+                "timesheet-ui": {
+                    title: "Time Sheet",
+                    description: "Timesheet Management",
+                    applicationType: "URL",
+                    url: "/timesheet_ui/webapp/index.html",
+                    navigationMode: "embedded",
+                    roles: ["ADMIN", "CONSULTANT"]
+                },
+                "users-ui": {
+                    title: "Users",
+                    description: "User Management",
+                    applicationType: "URL",
+                    url: "/users_ui/webapp/index.html",
+                    navigationMode: "embedded",
+                    roles: ["ADMIN"]
+                }
+            };
+
+            // 3. Filter tiles by user role
+            const authorizedApps = {};
+            for (const key in allApplications) {
+                const app = allApplications[key];
+                if (app.roles.includes(role)) {
+                    authorizedApps[key] = {
+                        title: app.title,
+                        description: app.description,
+                        applicationType: app.applicationType,
+                        url: app.url,
+                        navigationMode: app.navigationMode
+                    };
+                }
+            }
+            window.authorizedApps = authorizedApps;
+
+            // 4. Configure the Fiori Sandbox renderer
+            window['sap-ushell-config'] = {
+                defaultRenderer: 'fiori2',
+                services: {
+                    UserInfo: {
+                        ShellUserInfo: {
+                            adapter: {
+                                config: {
+                                    id: username,
+                                    name: `${username} (${role})`,
+                                    email: `${username.toLowerCase()}@company.com`
+                                }
+                            }
+                        }
+
+                    }
+                },
+                applications: authorizedApps
+            };
+        }
+    </script>
+
+    <script src="https://ui5.sap.com/test-resources/sap/ushell/bootstrap/sandbox.js"></script>
+    <script src="https://ui5.sap.com/resources/sap-ui-core.js" data-sap-ui-libs="sap.m, sap.ushell, sap.fe.templates"
+        data-sap-ui-compatVersion="edge" data-sap-ui-theme="sap_horizon" data-sap-ui-frameOptions="allow"
+        data-sap-ui-bindingSyntax="complex"></script>
+    <script>
+        sap.ui.getCore().attachInit(function () {
+            // Retrieve user info for dynamic binding
+            const userInfoStr = localStorage.getItem('user_info');
+            let username = "Default User";
+            let role = "";
+            if (userInfoStr) {
+                const userInfo = JSON.parse(userInfoStr);
+                username = userInfo.username;
+                role = userInfo.role;
+            }
+
+            // Launch the ushell sandboxed renderer
+            const oRenderer = sap.ushell.Container.createRenderer();
+            oRenderer.placeAt('content');
+
+            // Dynamically set user details on the ushell user object after bootstrap
+            if (sap.ushell.Container && typeof sap.ushell.Container.getUser === "function") {
+                try {
+                    const oUser = sap.ushell.Container.getUser();
+                    if (oUser) {
+                        if (typeof oUser.setId === "function") oUser.setId(username);
+                        if (typeof oUser.setFirstName === "function") oUser.setFirstName(username);
+                        if (typeof oUser.setLastName === "function") oUser.setLastName(`(${role})`);
+                        if (typeof oUser.setFullName === "function") oUser.setFullName(`${username} (${role})`);
+                        if (typeof oUser.setEmail === "function") oUser.setEmail(`${username.toLowerCase()}@company.com`);
+                    }
+                } catch (e) {
+                    console.warn("Could not dynamically update user profile info", e);
+                }
+            }
+
+            // Hook ushell's logout action to clear localStorage
+            if (sap.ushell.Container && typeof sap.ushell.Container.getService === "function") {
+                try {
+                    const oContainerService = sap.ushell.Container;
+                    // Intercept logout function
+                    const origLogout = oContainerService.logout;
+                    oContainerService.logout = function () {
+                        localStorage.removeItem('jwt_token');
+                        localStorage.removeItem('user_info');
+                        document.cookie = "jwt_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+                        window.location.replace('/login.html');
+                        return Promise.resolve();
+                    };
+                } catch (e) {
+                    console.warn("Could not hook SAP Ushell logout service", e);
+                }
+            }
+
+            // Dynamic page title update based on loaded app
+            if (sap.ushell.Container && typeof sap.ushell.Container.getServiceAsync === "function") {
+                sap.ushell.Container.getServiceAsync("AppLifeCycle").then(function (oAppLifeCycle) {
+                    oAppLifeCycle.attachAppLoaded(function (oEvent) {
+                        try {
+                            const oMetadata = oEvent.getParameter("metadata");
+                            let sTitle = oMetadata ? oMetadata.title : "";
+
+                            // Fallback to matching current shell navigation hash if title is generic, localized or empty
+                            if (!sTitle || sTitle.startsWith("{{") || sTitle.toLowerCase().includes("app view")) {
+                                const sHash = window.location.hash;
+                                const sCleanKey = sHash ? sHash.substring(1).split('&')[0].split('?')[0] : "";
+                                const oApps = window.authorizedApps || {};
+                                if (sCleanKey && oApps[sCleanKey]) {
+                                    sTitle = oApps[sCleanKey].title;
+                                }
+                            }
+
+                            if (sTitle) {
+                                const oRendererInstance = sap.ushell.Container.getRenderer("fiori2");
+                                if (oRendererInstance && typeof oRendererInstance.setHeaderTitle === "function") {
+                                    oRendererInstance.setHeaderTitle(sTitle);
+                                }
+                            }
+                        } catch (err) {
+                            console.warn("Failed to update shell header title dynamically", err);
+                        }
+                    });
+                }).catch(function (err) {
+                    console.warn("AppLifeCycle service not available", err);
+                });
+            }
+        });
+    </script>
+</head>
+
+<body class="sapUiBody" id="content"></body>
+
+</html>

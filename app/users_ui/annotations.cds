@@ -137,3 +137,18 @@ annotate service.Users with {
     }
 };
 
+annotate service.Users with {
+    profilePic @(
+        UI.IsImageURL : true,
+        Common.MediaType : profilePicMimeType,
+        Common.FileName : profilePicFileName,
+    );
+};
+
+
+
+
+
+
+
+

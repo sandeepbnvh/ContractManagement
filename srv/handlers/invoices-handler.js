@@ -3,11 +3,17 @@ const cds = require('@sap/cds');
 function registerInvoicesHandlers(srv) {
     const {
         CustomerContracts,
+        CustomerContractItems,
         CustomerPOs,
+        CustomerPOItems,
         CustomerInvoices,
+        CustomerInvoiceItems,
         VendorContracts,
+        VendorContractItems,
         VendorPOs,
+        VendorPOItems,
         VendorInvoices,
+        VendorInvoiceItems,
         ProjectAssignments,
         Timesheets
     } = srv.entities;
@@ -27,10 +33,19 @@ function registerInvoicesHandlers(srv) {
 
         const draftId = data.ID || req.data.ID;
 
-        // Detach any timesheets previously linked to this draft invoice
-        await UPDATE(Timesheets)
-            .set({ customerInvoice_ID: null })
-            .where({ customerInvoice_ID: draftId });
+        // Find existing draft items for this invoice
+        const draftItems = await SELECT.from(CustomerInvoiceItems.drafts).where({ invoice_ID: draftId });
+        const draftItemIds = draftItems.map(item => item.ID);
+
+        // Detach any timesheets previously linked to this draft invoice's items
+        if (draftItemIds.length > 0) {
+            await UPDATE(Timesheets)
+                .set({ customerInvoiceItem_ID: null, customerInvoice_ID: null })
+                .where({ customerInvoiceItem_ID: { in: draftItemIds } });
+        }
+
+        // Purge existing draft invoice items
+        await DELETE.from(CustomerInvoiceItems.drafts).where({ invoice_ID: draftId });
 
         if (!data.customerContract_ID) {
             // Contract was cleared – reset computed fields
@@ -43,29 +58,110 @@ function registerInvoicesHandlers(srv) {
         const contract = await SELECT.one.from(CustomerContracts).where({ ID: data.customerContract_ID });
         if (!contract || !contract.project_ID) return;
 
-        // Find APPROVED timesheets for this project that are not yet billed
+        const contractItems = await SELECT.from(CustomerContractItems).where({ contract_ID: data.customerContract_ID });
+        if (contractItems.length === 0) {
+            await UPDATE(CustomerInvoices.drafts)
+                .set({ project_ID: contract.project_ID, totalAmount: 0, currency_code: contract.currency_code })
+                .where({ ID: draftId });
+            return;
+        }
+        const defaultContractItem = contractItems[0];
+
+        // Find APPROVED timesheets for this project that are not yet billed (customerInvoiceItem_ID is null)
         const eligibleTimesheets = await SELECT.from(Timesheets).where({
             project_ID: contract.project_ID,
             status_code: 'APPROVED',
-            customerInvoice_ID: null
+            customerInvoiceItem_ID: null
         });
-
-        if (eligibleTimesheets.length > 0) {
-            await UPDATE(Timesheets)
-                .set({ customerInvoice_ID: draftId })
-                .where({ ID: { in: eligibleTimesheets.map(t => t.ID) } });
-        }
 
         // Get project assignments to look up customSellRate
         const assignments = await SELECT.from(ProjectAssignments).where({
             project_ID: contract.project_ID
         });
+        const consultantIds = assignments.map(a => a.consultant_ID);
+        const consultants = consultantIds.length > 0
+            ? await SELECT.from('contractmanagement_Consultants').where({ ID: { in: consultantIds } })
+            : [];
 
-        let totalAmount = 0;
+        // Group the eligible timesheets by consultant
+        const timesheetsByConsultant = {};
         for (const ts of eligibleTimesheets) {
-            const assign = assignments.find(a => a.consultant_ID === ts.consultant_ID);
+            if (!timesheetsByConsultant[ts.consultant_ID]) {
+                timesheetsByConsultant[ts.consultant_ID] = [];
+            }
+            timesheetsByConsultant[ts.consultant_ID].push(ts);
+        }
+
+        // Fetch parent draft details for draft administrative data mapping
+        const parentDraft = await SELECT.one.from(CustomerInvoices.drafts).where({ ID: draftId });
+        const draftUUID = parentDraft ? parentDraft.DraftAdministrativeData_DraftUUID : null;
+
+        let itemSeq = 10;
+        let totalAmount = 0;
+        const invoiceItemsToInsert = [];
+        const timesheetUpdates = [];
+
+        for (const consultantId in timesheetsByConsultant) {
+            const consultantTs = timesheetsByConsultant[consultantId];
+            const assign = assignments.find(a => a.consultant_ID === consultantId);
+            const consultant = consultants.find(c => c.ID === consultantId);
+            const consultantName = consultant ? `${consultant.firstName} ${consultant.lastName}` : 'Consultant';
+            
             const rate = assign ? parseFloat(assign.customSellRate || 0) : 0;
-            totalAmount += parseFloat(ts.hoursWorked || 0) * rate;
+            const quantity = consultantTs.reduce((sum, ts) => sum + parseFloat(ts.hoursWorked || 0), 0);
+            const amount = parseFloat((quantity * rate).toFixed(2));
+            totalAmount += amount;
+
+            const itemId = cds.utils.uuid();
+
+            // Check if there is a matching PO item for this contract item
+            let customerPOItem_ID = null;
+            if (data.customerPO_ID) {
+                const poItem = await SELECT.one.from(CustomerPOItems).where({
+                    po_ID: data.customerPO_ID,
+                    contractItem_ID: defaultContractItem.ID
+                });
+                if (poItem) customerPOItem_ID = poItem.ID;
+            }
+
+            invoiceItemsToInsert.push({
+                ID: itemId,
+                invoice_ID: draftId,
+                itemNumber: String(itemSeq),
+                description: `Consulting Services - ${consultantName}`,
+                quantity: quantity,
+                rate: rate,
+                amount: amount,
+                project_ID: contract.project_ID,
+                customerContractItem_ID: defaultContractItem.ID,
+                customerPOItem_ID: customerPOItem_ID,
+                DraftAdministrativeData_DraftUUID: draftUUID
+            });
+
+            // Mark timesheets to update their customerInvoiceItem_ID and helper customerInvoice_ID
+            for (const ts of consultantTs) {
+                timesheetUpdates.push({
+                    timesheetId: ts.ID,
+                    customerInvoiceItem_ID: itemId,
+                    customerInvoice_ID: draftId
+                });
+            }
+
+            itemSeq += 10;
+        }
+
+        if (invoiceItemsToInsert.length > 0) {
+            await INSERT.into(CustomerInvoiceItems.drafts).entries(invoiceItemsToInsert);
+            
+            // Update the timesheets with their linked invoice item ID and helper invoice ID
+            for (const update of timesheetUpdates) {
+                await UPDATE(Timesheets)
+                    .set({
+                        customerInvoiceItem_ID: update.customerInvoiceItem_ID,
+                        customerInvoice_ID: update.customerInvoice_ID
+                    })
+                    .where({ ID: update.timesheetId });
+            }
         }
 
         await UPDATE(CustomerInvoices.drafts)
@@ -88,51 +184,74 @@ function registerInvoicesHandlers(srv) {
         if (!customerContract_ID) {
             return req.error(400, 'Customer Invoice must be linked to a Customer Contract.');
         }
-        if (!totalAmount || parseFloat(totalAmount) <= 0) {
-            return req.error(400, 'Invoice must have at least one approved timesheet with a valid sell rate.');
-        }
 
-        const contract = await SELECT.one.from(CustomerContracts).where({ ID: customerContract_ID });
-        if (!contract) {
-            return req.error(404, `Customer Contract with ID '${customerContract_ID}' not found.`);
-        }
-
-        const contractValue = parseFloat(contract.totalValue || 0);
         const currentInvId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
 
-        // Sum prior non-draft invoices for this contract (excluding current)
+        let items = req.data.items;
+        if (!items || items.length === 0) {
+            const table = req.target.isDraft ? CustomerInvoiceItems.drafts : CustomerInvoiceItems;
+            items = await SELECT.from(table).where({ invoice_ID: currentInvId });
+        }
+
+        if (!items || items.length === 0) {
+            return req.error(400, 'Customer Invoice must have at least one line item.');
+        }
+
+        // Sum prior non-draft invoices (excluding current)
         const priorInvoices = await SELECT.from(CustomerInvoices).where({
-            customerContract_ID,
             status_code: { '!=': 'DRAFT' },
             ID: { '!=': currentInvId }
         });
-        const priorSum = priorInvoices.reduce((s, i) => s + parseFloat(i.totalAmount || 0), 0);
-        const totalBilled = priorSum + parseFloat(totalAmount);
+        const priorInvIds = priorInvoices.map(i => i.ID);
 
-        if (totalBilled > contractValue) {
-            return req.error(400,
-                `Invoice amount (${totalAmount}) plus previously billed (${priorSum.toFixed(2)}) ` +
-                `exceeds the Customer Contract cap of ${contractValue}.`
-            );
-        }
+        for (const item of items) {
+            if (!item.customerContractItem_ID) {
+                return req.error(400, 'Invoice item must be linked to a Customer Contract Item.');
+            }
+            
+            const contractItem = await SELECT.one.from(CustomerContractItems).where({ ID: item.customerContractItem_ID });
+            if (!contractItem) {
+                return req.error(404, `Customer Contract Item with ID '${item.customerContractItem_ID}' not found.`);
+            }
 
-        // If a CustomerPO is linked, also validate against PO allocation
-        const customerPO_ID = req.data.customerPO_ID;
-        if (customerPO_ID) {
-            const po = await SELECT.one.from(CustomerPOs).where({ ID: customerPO_ID });
-            if (po) {
-                const poAllocation = parseFloat(po.allocatedAmount || 0);
-                const priorAgainstPO = await SELECT.from(CustomerInvoices).where({
-                    customerPO_ID,
-                    status_code: { '!=': 'DRAFT' },
-                    ID: { '!=': currentInvId }
+            const targetValue = parseFloat(contractItem.targetValue || 0);
+            
+            let priorSum = 0;
+            if (priorInvIds.length > 0) {
+                const priorItems = await SELECT.from(CustomerInvoiceItems).where({
+                    customerContractItem_ID: item.customerContractItem_ID,
+                    invoice_ID: { in: priorInvIds }
                 });
-                const priorPOSum = priorAgainstPO.reduce((s, i) => s + parseFloat(i.totalAmount || 0), 0);
-                if (priorPOSum + parseFloat(totalAmount) > poAllocation) {
-                    return req.error(400,
-                        `Invoice amount exceeds the remaining Customer PO allocation of ` +
-                        `${(poAllocation - priorPOSum).toFixed(2)} ${po.currency_code}.`
-                    );
+                priorSum = priorItems.reduce((s, pi) => s + parseFloat(pi.amount || 0), 0);
+            }
+            const totalBilled = priorSum + parseFloat(item.amount || 0);
+
+            if (totalBilled > targetValue) {
+                return req.error(400,
+                    `Invoice item amount (${item.amount}) plus previously billed (${priorSum.toFixed(2)}) ` +
+                    `exceeds the Customer Contract Item cap of ${targetValue}.`
+                );
+            }
+
+            // If a CustomerPOItem is linked, also validate against PO item allocation
+            if (item.customerPOItem_ID) {
+                const poItem = await SELECT.one.from(CustomerPOItems).where({ ID: item.customerPOItem_ID });
+                if (poItem) {
+                    const poAllocation = parseFloat(poItem.allocatedAmount || 0);
+                    let priorPOSum = 0;
+                    if (priorInvIds.length > 0) {
+                        const priorPOItems = await SELECT.from(CustomerInvoiceItems).where({
+                            customerPOItem_ID: item.customerPOItem_ID,
+                            invoice_ID: { in: priorInvIds }
+                        });
+                        priorPOSum = priorPOItems.reduce((s, pi) => s + parseFloat(pi.amount || 0), 0);
+                    }
+                    if (priorPOSum + parseFloat(item.amount || 0) > poAllocation) {
+                        return req.error(400,
+                            `Invoice item amount (${item.amount}) plus previously billed against PO item (${priorPOSum.toFixed(2)}) ` +
+                            `exceeds the Customer PO Item allocation of ${poAllocation.toFixed(2)}.`
+                        );
+                    }
                 }
             }
         }
@@ -171,28 +290,51 @@ function registerInvoicesHandlers(srv) {
             return req.error(400, 'Vendor Invoice must have a positive total amount.');
         }
 
-        const po = await SELECT.one.from(VendorPOs).where({ ID: vendorPO_ID });
-        if (!po) {
-            return req.error(404, `Vendor PO with ID '${vendorPO_ID}' not found.`);
+        const currentInvId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+
+        let items = req.data.items;
+        if (!items || items.length === 0) {
+            const table = req.target.isDraft ? VendorInvoiceItems.drafts : VendorInvoiceItems;
+            items = await SELECT.from(table).where({ invoice_ID: currentInvId });
         }
 
-        const currentInvId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+        if (!items || items.length === 0) {
+            return req.error(400, 'Vendor Invoice must have at least one line item.');
+        }
 
         // Sum prior approved/received vendor invoices against the same VendorPO
         const priorInvoices = await SELECT.from(VendorInvoices).where({
-            vendorPO_ID,
             status_code: { '!=': 'DRAFT' },
             ID: { '!=': currentInvId }
         });
-        const priorSum = priorInvoices.reduce((s, i) => s + parseFloat(i.totalAmount || 0), 0);
-        const orderedAmount = parseFloat(po.orderedAmount || 0);
-        const remaining = orderedAmount - priorSum;
+        const priorInvIds = priorInvoices.map(i => i.ID);
 
-        if (parseFloat(totalAmount) > remaining) {
-            return req.error(400,
-                `Vendor Invoice amount (${totalAmount}) exceeds the remaining Vendor PO headroom of ` +
-                `${remaining.toFixed(2)} ${po.currency_code}.`
-            );
+        for (const item of items) {
+            if (!item.vendorPOItem_ID) {
+                return req.error(400, 'Vendor Invoice Item must be linked to a Vendor PO Item.');
+            }
+            const poItem = await SELECT.one.from(VendorPOItems).where({ ID: item.vendorPOItem_ID });
+            if (!poItem) {
+                return req.error(404, `Vendor PO Item with ID '${item.vendorPOItem_ID}' not found.`);
+            }
+
+            let priorSum = 0;
+            if (priorInvIds.length > 0) {
+                const priorInvoiceItems = await SELECT.from(VendorInvoiceItems).where({
+                    vendorPOItem_ID: item.vendorPOItem_ID,
+                    invoice_ID: { in: priorInvIds }
+                });
+                priorSum = priorInvoiceItems.reduce((s, pi) => s + parseFloat(pi.amount || 0), 0);
+            }
+            const orderedAmount = parseFloat(poItem.orderedAmount || 0);
+            const remaining = orderedAmount - priorSum;
+
+            if (parseFloat(item.amount || 0) > remaining) {
+                return req.error(400,
+                    `Vendor Invoice Item amount (${item.amount}) exceeds the remaining Vendor PO Item headroom of ` +
+                    `${remaining.toFixed(2)}.`
+                );
+            }
         }
     });
 

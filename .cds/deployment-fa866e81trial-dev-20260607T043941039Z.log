@@ -1,0 +1,263 @@
+2026-06-07 10:09:41.409 [main (deployment)] info › [CDS UP]: mbt build -t gen --mtar mta.tar
+2026-06-07 10:09:41.437 [main (deployment)] info › [CDS UP]: [2026-06-07 10:09:41]  INFO Cloud MTA Build Tool version 1.2.34
+2026-06-07 10:09:41.437 [main (deployment)] info › [CDS UP]: [2026-06-07 10:09:41]  INFO generating the "Makefile_20260607100941.mta" file...
+2026-06-07 10:09:41.439 [main (deployment)] info › [CDS UP]: [2026-06-07 10:09:41]  INFO done
+2026-06-07 10:09:41.439 [main (deployment)] info › [CDS UP]: [2026-06-07 10:09:41]  INFO executing the "make -f Makefile_20260607100941.mta p=cf mtar=mta.tar strict=true mode= t=\"gen\"" command...
+2026-06-07 10:09:41.473 [main (deployment)] info › [CDS UP]: [2026-06-07 10:09:41]  INFO validating the MTA project
+2026-06-07 10:09:41.480 [main (deployment)] info › [CDS UP]: [2026-06-07 10:09:41]  INFO running the "before-all" build...
+2026-06-07 10:09:41.481 [main (deployment)] info › [CDS UP]: [2026-06-07 10:09:41]  INFO executing the "npm ci" command...
+2026-06-07 10:09:42.098 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:09:42.098 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/approuter@22.0.1',
+2026-06-07 10:09:42.098 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^22.0.0 || ^24.0.0' },
+2026-06-07 10:09:42.098 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:09:42.098 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/audit-logging@7.0.0',
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.20.0 || ^22.x || ^24.x' },
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/xsenv@6.2.1',
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0  || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/e2e-trace@6.0.0',
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0 || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:09:42.099 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/logging@9.2.0',
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0 || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/e2e-trace@6.2.1',
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0 || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/xsenv@6.0.0',
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0  || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:09:42.100 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:09:50.301 [main (deployment)] error › [CDS UP]: npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+2026-06-07 10:09:50.316 [main (deployment)] error › [CDS UP]: npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+2026-06-07 10:09:50.735 [main (deployment)] error › [CDS UP]: npm warn deprecated prebuild-install@7.1.3: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.
+2026-06-07 10:09:54.920 [main (deployment)] error › [CDS UP]: npm warn deprecated prebuild-install@7.1.3: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.
+2026-06-07 10:09:56.902 [main (deployment)] error › [CDS UP]: npm warn deprecated glob@11.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-06-07 10:09:56.932 [main (deployment)] error › [CDS UP]: npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-06-07 10:09:56.932 [main (deployment)] error › [CDS UP]: npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-06-07 10:09:56.932 [main (deployment)] error › [CDS UP]: npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-06-07 10:09:56.932 [main (deployment)] error › [CDS UP]: npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-06-07 10:09:56.932 [main (deployment)] error › [CDS UP]: npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-06-07 10:09:56.933 [main (deployment)] error › [CDS UP]: npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-06-07 10:10:03.100 [main (deployment)] info › [CDS UP]: .....................
+2026-06-07 10:10:03.101 [main (deployment)] info › [CDS UP]: added 1317 packages, and audited 1324 packages in 22s
+2026-06-07 10:10:03.101 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:03.101 [main (deployment)] info › [CDS UP]: 162 packages are looking for funding
+2026-06-07 10:10:03.101 [main (deployment)] info › [CDS UP]:   run `npm fund` for details
+2026-06-07 10:10:03.102 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:03.102 [main (deployment)] info › [CDS UP]: found 0 vulnerabilities
+2026-06-07 10:10:03.157 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:03]  INFO executing the "npx cds build --production" command...
+2026-06-07 10:10:04.476 [main (deployment)] info › [CDS UP]: .[36m[cds-plugin-ui5][0m [32m[INFO][0m Running cds-plugin-ui5@0.13.6 (@sap/cds-dk@9.9.2, @sap/cds@9.9.1)
+2026-06-07 10:10:04.523 [main (deployment)] info › [CDS UP]: building project with {
+2026-06-07 10:10:04.523 [main (deployment)] info › [CDS UP]:   versions: { cds: '9.9.1', compiler: '6.9.2', dk: '9.9.2' },
+2026-06-07 10:10:04.524 [main (deployment)] info › [CDS UP]:   target: 'gen',
+2026-06-07 10:10:04.524 [main (deployment)] info › [CDS UP]:   tasks: [
+2026-06-07 10:10:04.524 [main (deployment)] info › [CDS UP]:     { src: 'srv', for: 'ui5', options: { model: [ 'db', 'srv', 'app', 'app/*', '@sap/cds/srv/outbox', '@capire/common' ] } },
+2026-06-07 10:10:04.524 [main (deployment)] info › [CDS UP]:     { src: 'db', for: 'hana', options: { model: [ 'db', 'srv', 'app', 'app/*', '@sap/cds/srv/outbox', '@capire/common' ] } },
+2026-06-07 10:10:04.524 [main (deployment)] info › [CDS UP]:     { src: 'srv', for: 'nodejs', options: { model: [ 'db', 'srv', 'app', 'app/*', '@sap/cds/srv/outbox', '@capire/common' ] } }
+2026-06-07 10:10:04.524 [main (deployment)] info › [CDS UP]:   ]
+2026-06-07 10:10:04.525 [main (deployment)] info › [CDS UP]: }
+2026-06-07 10:10:09.126 [main (deployment)] info › [CDS UP]: ....[36m[cds-plugin-ui5][0m [32m[INFO][0m Sanitizing the package.json for "contractmanagement"...
+2026-06-07 10:10:09.128 [main (deployment)] info › [CDS UP]: [36m[cds-plugin-ui5][0m [32m[INFO][0m Updating the package-lock.json for "contractmanagement"...
+2026-06-07 10:10:10.538 [main (deployment)] info › [CDS UP]: ..done > wrote output to:
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/package.json
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/.hdiconfig
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/.hdinamespace
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.Attachments.hdbview
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.BusinessPartnerRoles.hdbview
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.BusinessPartnerRoles_texts.hdbview
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.BusinessPartnerStatuses.hdbview
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.BusinessPartnerStatuses_texts.hdbview
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.BusinessPartners.hdbview
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.BusinessPartners_drafts.hdbtable
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.ConsultantStatuses.hdbview
+2026-06-07 10:10:10.539 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.ConsultantStatuses_texts.hdbview
+2026-06-07 10:10:10.540 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.Consultants.hdbview
+2026-06-07 10:10:10.540 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.Consultants_drafts.hdbtable
+2026-06-07 10:10:10.540 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.ContractStatuses.hdbview
+2026-06-07 10:10:10.540 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.ContractStatuses_texts.hdbview
+2026-06-07 10:10:10.540 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.Countries.hdbview
+2026-06-07 10:10:10.540 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.Countries_texts.hdbview
+2026-06-07 10:10:10.540 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.Currencies.hdbview
+2026-06-07 10:10:10.540 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.Currencies_texts.hdbview
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.CustomerContracts.hdbview
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.CustomerContracts_drafts.hdbtable
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.CustomerInvoices.hdbview
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.CustomerInvoices_drafts.hdbtable
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.CustomerPOs.hdbview
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.CustomerPOs_drafts.hdbtable
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.DraftAdministrativeData.hdbview
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.InvoiceStatuses.hdbview
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.InvoiceStatuses_texts.hdbview
+2026-06-07 10:10:10.541 [main (deployment)] info › [CDS UP]:    gen/db/src/gen/ContractService.Notes.hdbview
+2026-06-07 10:10:10.542 [main (deployment)] info › [CDS UP]:    ... 356 more. Run with DEBUG=build to show all files.
+2026-06-07 10:10:10.542 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:10.542 [main (deployment)] info › [CDS UP]: build completed in 6024 ms
+2026-06-07 10:10:10.566 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO executing the "mkdir -p gen/srv/app/project_ui gen/srv/app/consultant_ui gen/srv/app/timesheet_ui gen/srv/app/users_ui" command...
+2026-06-07 10:10:10.571 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO executing the "cp -r app/launchpad.html gen/srv/app/" command...
+2026-06-07 10:10:10.578 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO executing the "cp -r app/project_ui/webapp gen/srv/app/project_ui/" command...
+2026-06-07 10:10:10.599 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO executing the "cp -r app/consultant_ui/webapp gen/srv/app/consultant_ui/" command...
+2026-06-07 10:10:10.610 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO executing the "cp -r app/timesheet_ui/webapp gen/srv/app/timesheet_ui/" command...
+2026-06-07 10:10:10.628 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO executing the "cp -r app/users_ui/webapp gen/srv/app/users_ui/" command...
+2026-06-07 10:10:10.653 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO validating the MTA project
+2026-06-07 10:10:10.667 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO building the "ContractManagement-srv" module...
+2026-06-07 10:10:10.669 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:10]  INFO executing the "npm clean-install --production" command...
+2026-06-07 10:10:10.875 [main (deployment)] error › [CDS UP]: npm warn config production Use `--omit=dev` instead.
+2026-06-07 10:10:13.329 [main (deployment)] info › [CDS UP]: ..
+2026-06-07 10:10:13.329 [main (deployment)] info › [CDS UP]: added 80 packages, and audited 87 packages in 3s
+2026-06-07 10:10:13.331 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:13.332 [main (deployment)] info › [CDS UP]: 27 packages are looking for funding
+2026-06-07 10:10:13.332 [main (deployment)] info › [CDS UP]:   run `npm fund` for details
+2026-06-07 10:10:13.333 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:13.333 [main (deployment)] info › [CDS UP]: found 0 vulnerabilities
+2026-06-07 10:10:13.360 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:13]  INFO the build results of the "ContractManagement-srv" module will be packaged and saved in the "gen/.ContractManagement_mta_build_tmp/ContractManagement-srv" folder
+2026-06-07 10:10:14.249 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:14]  INFO finished building the "ContractManagement-srv" module
+2026-06-07 10:10:14.261 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:14]  INFO building the "ContractManagement-db-deployer" module...
+2026-06-07 10:10:14.262 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:14]  INFO executing the "npm install --production" command...
+2026-06-07 10:10:14.402 [main (deployment)] error › [CDS UP]: npm warn config production Use `--omit=dev` instead.
+2026-06-07 10:10:18.545 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:10:18.546 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/xsenv@6.2.1',
+2026-06-07 10:10:18.546 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0  || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:10:18.546 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:10:18.546 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:10:18.899 [main (deployment)] info › [CDS UP]: ....
+2026-06-07 10:10:18.900 [main (deployment)] info › [CDS UP]: added 29 packages, and audited 30 packages in 5s
+2026-06-07 10:10:18.900 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:18.900 [main (deployment)] info › [CDS UP]: 4 packages are looking for funding
+2026-06-07 10:10:18.912 [main (deployment)] info › [CDS UP]:   run `npm fund` for details
+2026-06-07 10:10:18.912 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:18.912 [main (deployment)] info › [CDS UP]: found 0 vulnerabilities
+2026-06-07 10:10:18.937 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:18]  INFO the build results of the "ContractManagement-db-deployer" module will be packaged and saved in the "gen/.ContractManagement_mta_build_tmp/ContractManagement-db-deployer" folder
+2026-06-07 10:10:19.801 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:19]  INFO finished building the "ContractManagement-db-deployer" module
+2026-06-07 10:10:19.827 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:19]  INFO building the "ContractManagement" module...
+2026-06-07 10:10:19.828 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:19]  INFO executing the "npm install --production" command...
+2026-06-07 10:10:20.101 [main (deployment)] error › [CDS UP]: npm warn config production Use `--omit=dev` instead.
+2026-06-07 10:10:20.619 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:10:20.619 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/approuter@22.0.1',
+2026-06-07 10:10:20.619 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^22.0.0 || ^24.0.0' },
+2026-06-07 10:10:20.619 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:10:20.619 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/audit-logging@7.0.0',
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.20.0 || ^22.x || ^24.x' },
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/e2e-trace@6.0.0',
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0 || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:10:20.620 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:10:20.621 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:10:20.621 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/logging@9.2.0',
+2026-06-07 10:10:20.621 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0 || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:10:20.621 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:10:20.621 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:10:20.621 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:10:20.621 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/e2e-trace@6.2.1',
+2026-06-07 10:10:20.621 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0 || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:10:20.622 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:10:20.622 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:10:20.622 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE Unsupported engine {
+2026-06-07 10:10:20.622 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   package: '@sap/xsenv@6.0.0',
+2026-06-07 10:10:20.622 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   required: { node: '^20.0.0  || ^22.0.0 || ^24.0.0' },
+2026-06-07 10:10:20.622 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE   current: { node: 'v26.0.0', npm: '11.12.1' }
+2026-06-07 10:10:20.622 [main (deployment)] error › [CDS UP]: npm warn EBADENGINE }
+2026-06-07 10:10:21.912 [main (deployment)] info › [CDS UP]: ..
+2026-06-07 10:10:21.913 [main (deployment)] info › [CDS UP]: up to date, audited 1323 packages in 2s
+2026-06-07 10:10:21.913 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:21.913 [main (deployment)] info › [CDS UP]: 162 packages are looking for funding
+2026-06-07 10:10:21.913 [main (deployment)] info › [CDS UP]:   run `npm fund` for details
+2026-06-07 10:10:21.914 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:21.914 [main (deployment)] info › [CDS UP]: found 0 vulnerabilities
+2026-06-07 10:10:21.924 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:21]  INFO the build results of the "ContractManagement" module will be packaged and saved in the "gen/.ContractManagement_mta_build_tmp/ContractManagement" folder
+2026-06-07 10:10:21.926 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:21]  INFO finished building the "ContractManagement" module
+2026-06-07 10:10:21.954 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:21]  INFO running the "after-all" build...
+2026-06-07 10:10:21.967 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:21]  INFO generating the metadata...
+2026-06-07 10:10:21.969 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:21]  INFO generating the "/Users/sandeep/projects/CAP/ContractManagement/gen/.ContractManagement_mta_build_tmp/META-INF/mtad.yaml" file...
+2026-06-07 10:10:21.989 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:21]  INFO generating the MTA archive...
+2026-06-07 10:10:22.173 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:22]  INFO the MTA archive generated at: gen/mta.tar
+2026-06-07 10:10:22.217 [main (deployment)] info › [CDS UP]: [2026-06-07 10:10:22]  INFO cleaning temporary files...
+2026-06-07 10:10:22.225 [main (deployment)] info › [CDS UP]: cf deploy gen/mta.tar -f --retries 0
+2026-06-07 10:10:22.465 [main (deployment)] info › [CDS UP]: Deploying multi-target app archive gen/mta.tar in org fa866e81trial / space dev as sandeep.bnvh@gmail.com...
+2026-06-07 10:10:22.466 [main (deployment)] info › [CDS UP]: 
+2026-06-07 10:10:23.086 [main (deployment)] info › [CDS UP]: Uploading 1 files...
+2026-06-07 10:10:23.086 [main (deployment)] info › [CDS UP]:   /Users/sandeep/projects/CAP/ContractManagement/gen/mta.tar
+2026-06-07 10:10:23.087 [main (deployment)] info › [CDS UP]:  0s  0 B / 6.30 MiB    0.00%
+2026-06-07 10:10:23.288 [main (deployment)] info › [CDS UP]:  0s  192.00 KiB / 6.30 MiB    2.98%
+2026-06-07 10:10:23.488 [main (deployment)] info › [CDS UP]:  0s  448.00 KiB / 6.30 MiB    6.95%
+2026-06-07 10:10:23.689 [main (deployment)] info › [CDS UP]:  0s  1.69 MiB / 6.30 MiB   26.80%
+2026-06-07 10:10:23.890 [main (deployment)] info › [CDS UP]:  0s  3.78 MiB / 6.30 MiB   60.05%
+2026-06-07 10:10:24.091 [main (deployment)] info › [CDS UP]:  1s  4.34 MiB / 6.30 MiB   68.99%
+2026-06-07 10:10:24.292 [main (deployment)] info › [CDS UP]:  1s  4.91 MiB / 6.30 MiB   77.92%
+2026-06-07 10:10:24.492 [main (deployment)] info › [CDS UP]:  1s  4.91 MiB / 6.30 MiB   77.92%
+2026-06-07 10:10:24.693 [main (deployment)] info › [CDS UP]:  1s  4.91 MiB / 6.30 MiB   77.92%
+2026-06-07 10:10:24.894 [main (deployment)] info › [CDS UP]:  1s  4.91 MiB / 6.30 MiB   77.92%
+2026-06-07 10:10:25.095 [main (deployment)] info › [CDS UP]:  2s  6.30 MiB / 6.30 MiB  100.00%
+2026-06-07 10:10:25.296 [main (deployment)] info › [CDS UP]:  2s  6.30 MiB / 6.30 MiB  100.00%
+2026-06-07 10:10:25.497 [main (deployment)] info › [CDS UP]:  2s  6.30 MiB / 6.30 MiB  100.00%
+2026-06-07 10:10:25.697 [main (deployment)] info › [CDS UP]:  2s  6.30 MiB / 6.30 MiB  100.00%
+2026-06-07 10:10:25.898 [main (deployment)] info › [CDS UP]:  2s  6.30 MiB / 6.30 MiB  100.00%
+2026-06-07 10:10:26.100 [main (deployment)] info › [CDS UP]:  3s  6.30 MiB / 6.30 MiB  100.00%
+2026-06-07 10:10:26.121 [main (deployment)] info › [CDS UP]:  3s  6.30 MiB / 6.30 MiB  100.00% 3s
+2026-06-07 10:10:26.121 [main (deployment)] info › [CDS UP]: OK
+2026-06-07 10:10:26.455 [main (deployment)] info › [CDS UP]: Operation ID: 00ef89f1-622b-11f1-b514-eeee0a8ce59a
+2026-06-07 10:10:29.536 [main (deployment)] info › [CDS UP]: Deploying in org "fa866e81trial" and space "dev"
+2026-06-07 10:10:29.538 [main (deployment)] info › [CDS UP]: Detected MTA schema version: "3"
+2026-06-07 10:10:29.538 [main (deployment)] info › [CDS UP]: Detected deployed MTA with ID "ContractManagement" and version "1.0.0"
+2026-06-07 10:10:29.538 [main (deployment)] info › [CDS UP]: Detected new MTA version: "1.0.0"
+2026-06-07 10:10:29.539 [main (deployment)] info › [CDS UP]: Deployed MTA version: "1.0.0"
+2026-06-07 10:10:29.539 [main (deployment)] info › [CDS UP]: Processing service "ContractManagement-auth"...
+2026-06-07 10:10:29.539 [main (deployment)] info › [CDS UP]: Processing service "ContractManagement-connectivity"...
+2026-06-07 10:10:29.539 [main (deployment)] info › [CDS UP]: Setting service "ContractManagement-auth" parameters from "xs-security.json"
+2026-06-07 10:10:29.539 [main (deployment)] info › [CDS UP]: Processing service "ContractManagement-db"...
+2026-06-07 10:10:29.540 [main (deployment)] info › [CDS UP]: Updating service "ContractManagement-auth"...
+2026-06-07 10:10:32.615 [main (deployment)] info › [CDS UP]: Processing service "ContractManagement-destination"...
+2026-06-07 10:10:38.771 [main (deployment)] info › [CDS UP]: 1 of 1 done
+2026-06-07 10:10:38.772 [main (deployment)] info › [CDS UP]: Updating application "ContractManagement"...
+2026-06-07 10:10:38.772 [main (deployment)] info › [CDS UP]: Updating application "ContractManagement-db-deployer"...
+2026-06-07 10:10:38.773 [main (deployment)] info › [CDS UP]: Updating application "ContractManagement-srv"...
+2026-06-07 10:10:38.773 [main (deployment)] info › [CDS UP]: Unbinding service instance "ContractManagement-auth" from application "ContractManagement"...
+2026-06-07 10:10:41.847 [main (deployment)] info › [CDS UP]: Service instance "ContractManagement-db" will not be rebound to application "ContractManagement-db-deployer" because the binding parameters are not modified
+2026-06-07 10:10:41.848 [main (deployment)] info › [CDS UP]: Unbinding service instance "ContractManagement-auth" from application "ContractManagement-srv"...
+2026-06-07 10:10:41.849 [main (deployment)] info › [CDS UP]: Uploading application "ContractManagement-db-deployer"...
+2026-06-07 10:10:41.849 [main (deployment)] info › [CDS UP]: Unbinding service instance "ContractManagement-destination" from application "ContractManagement"...
+2026-06-07 10:10:41.849 [main (deployment)] info › [CDS UP]: Unbinding service instance "ContractManagement-destination" from application "ContractManagement-srv"...
+2026-06-07 10:10:41.849 [main (deployment)] info › [CDS UP]: Service instance "ContractManagement-db" will not be rebound to application "ContractManagement-srv" because the binding parameters are not modified
+2026-06-07 10:10:41.849 [main (deployment)] info › [CDS UP]: Unbinding service instance "ContractManagement-connectivity" from application "ContractManagement-srv"...
+2026-06-07 10:10:47.995 [main (deployment)] info › [CDS UP]: Binding service instance "ContractManagement-auth" to application "ContractManagement-srv"...
+2026-06-07 10:10:48.012 [main (deployment)] info › [CDS UP]: Binding service instance "ContractManagement-auth" to application "ContractManagement"...
+2026-06-07 10:10:48.013 [main (deployment)] info › [CDS UP]: Started async upload of application "ContractManagement-db-deployer"
+2026-06-07 10:10:57.238 [main (deployment)] info › [CDS UP]: Binding service instance "ContractManagement-destination" to application "ContractManagement"...
+2026-06-07 10:10:57.240 [main (deployment)] info › [CDS UP]: Binding service instance "ContractManagement-destination" to application "ContractManagement-srv"...
+2026-06-07 10:10:57.240 [main (deployment)] info › [CDS UP]: Binding service instance "ContractManagement-connectivity" to application "ContractManagement-srv"...
+2026-06-07 10:10:57.241 [main (deployment)] info › [CDS UP]: Staging application "ContractManagement-db-deployer"...
+2026-06-07 10:11:06.589 [main (deployment)] info › [CDS UP]: Uploading application "ContractManagement"...
+2026-06-07 10:11:09.666 [main (deployment)] info › [CDS UP]: Content of application "ContractManagement" is not changed - upload will be skipped.
+2026-06-07 10:11:09.667 [main (deployment)] info › [CDS UP]: Stopping application "ContractManagement"...
+2026-06-07 10:11:09.668 [main (deployment)] info › [CDS UP]: Starting application "ContractManagement"...
+2026-06-07 10:11:09.668 [main (deployment)] info › [CDS UP]: Uploading application "ContractManagement-srv"...
+2026-06-07 10:11:19.078 [main (deployment)] info › [CDS UP]: Started async upload of application "ContractManagement-srv"
+2026-06-07 10:11:28.322 [main (deployment)] info › [CDS UP]: Application "ContractManagement" started and available at "fa866e81trial-dev-contractmanagement.cfapps.ap21.hana.ondemand.com"
+2026-06-07 10:11:28.323 [main (deployment)] info › [CDS UP]: Stopping application "ContractManagement-srv"...
+2026-06-07 10:11:28.323 [main (deployment)] info › [CDS UP]: Staging application "ContractManagement-srv"...
+2026-06-07 10:11:37.670 [main (deployment)] info › [CDS UP]: Application "ContractManagement-db-deployer" staged
+2026-06-07 10:11:37.671 [main (deployment)] info › [CDS UP]: Executing task "deploy" on application "ContractManagement-db-deployer"...
+2026-06-07 10:11:59.336 [main (deployment)] info › [CDS UP]: Application "ContractManagement-srv" staged
+2026-06-07 10:11:59.337 [main (deployment)] info › [CDS UP]: Starting application "ContractManagement-srv"...
+2026-06-07 10:12:17.878 [main (deployment)] info › [CDS UP]: Application "ContractManagement-srv" started and available at "fa866e81trial-dev-contractmanagement-srv.cfapps.ap21.hana.ondemand.com"
+2026-06-07 10:12:27.337 [main (deployment)] info › [CDS UP]: Skipping deletion of services, because the command line option "--delete-services" is not specified.
+2026-06-07 10:12:30.412 [main (deployment)] info › [CDS UP]: Process finished.
+2026-06-07 10:12:30.413 [main (deployment)] info › [CDS UP]: Use "cf dmol -i 00ef89f1-622b-11f1-b514-eeee0a8ce59a" to download the logs of the process.

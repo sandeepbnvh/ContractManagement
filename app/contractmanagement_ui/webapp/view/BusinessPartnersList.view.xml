@@ -1,0 +1,21 @@
+<mvc:View xmlns:table="sap.fe.macros.table" controllerName="contractmanagementui.controller.BusinessPartnersList"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:macros="sap.fe.macros"
+    xmlns:c="sap.ui.core">
+    <App>
+        <pages>
+            <Page title="Business Partners Management" titleAlignment="Center" showNavButton="false">
+                <content>
+                    <VBox class="sapUiMediumMargin">
+                        <macros:Table id="businessPartnersTable" metaPath="/BusinessPartners/@com.sap.vocabularies.UI.v1.LineItem" >
+                            <macros:actions>
+                                <table:Action id="createBP" text="Create" press=".onPressCreate" requiresSelection="false"/>
+                            </macros:actions>
+                        </macros:Table>
+                    </VBox>
+                </content>
+            </Page>
+        </pages>
+    </App>
+</mvc:View>

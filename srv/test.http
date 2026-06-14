@@ -118,7 +118,7 @@ GET {{baseUrl}}/Timesheets
 
 ### 10. Read Consultant (Alice) - Anonymous/Unauthorized request
 # Expected result: bankName, bankAccountNumber, bankRoutingNumber, and swiftCode should be null (redacted)
-GET {{baseUrl}}/Consultants(11111111-1111-1111-1111-111111111111)
+GET {{baseUrl}}/Consultants
 
 ### 11. Read Consultant (Alice) - Simulating Authorized Admin Login
 # Expected result: payment details are visible because logged-in user is "admin_user"
@@ -219,6 +219,18 @@ Content-Type: image/png
 Authorization: Basic admin_user:adminpassword
 
 PNG ... raw picture data stream ...
+
+### 23a. Update User Profile Picture via Custom Action (Base64)
+POST {{baseUrl}}/updateProfilePic
+Content-Type: application/json
+Authorization: Basic admin_user:adminpassword
+
+{
+  "userId": "99999999-9999-9999-9999-999999999999",
+  "fileName": "test_profile.png",
+  "mimeType": "image/png",
+  "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+}
 
 ### 24. Read User Profile Picture
 GET {{baseUrl}}/Users(99999999-9999-9999-9999-999999999999)/profilePic

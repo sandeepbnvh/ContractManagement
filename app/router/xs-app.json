@@ -1,4 +1,5 @@
 {
+  "welcomeFile": "/contractmanagementui/index.html",
   "routes": [
     {
       "source": "^/(.*)$",

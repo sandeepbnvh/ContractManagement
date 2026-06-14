@@ -26,26 +26,33 @@ service ContractService {
 
     @odata.draft.enabled
     entity CustomerContracts  as projection on my.CustomerContracts;
+    entity CustomerContractItems as projection on my.CustomerContractItems;
 
     entity CustomerPOs        as projection on my.CustomerPOs;
+    entity CustomerPOItems    as projection on my.CustomerPOItems;
 
     // ─── Vendor / Buy-Side Contracts ─────────────────────────────────────────
 
     @odata.draft.enabled
     entity VendorContracts    as projection on my.VendorContracts;
+    entity VendorContractItems as projection on my.VendorContractItems;
 
     entity VendorPOs          as projection on my.VendorPOs;
+    entity VendorPOItems      as projection on my.VendorPOItems;
 
     // ─── Invoices ────────────────────────────────────────────────────────────
 
     @odata.draft.enabled
     entity CustomerInvoices   as projection on my.CustomerInvoices;
+    entity CustomerInvoiceItems as projection on my.CustomerInvoiceItems;
 
     @odata.draft.enabled
     entity VendorInvoices     as projection on my.VendorInvoices;
+    entity VendorInvoiceItems as projection on my.VendorInvoiceItems;
 
     // ─── Notes & Attachments ─────────────────────────────────────────────────
 
+    @odata.draft.enabled
     entity Users              as projection on my.Users;
     entity Notes              as projection on my.Notes;
     entity Attachments        as projection on my.Attachments;
@@ -95,9 +102,35 @@ service ContractService {
         businessPartnerId : UUID;
     };
 
+    @(requires: 'any')
+    action googleAuth(
+        idToken           : String,
+        userType          : String,          // Optional (if registering)
+        firstName         : String,          // Optional (if registering)
+        lastName          : String,          // Optional (if registering)
+        businessPartnerId : UUID             // Optional (if registering)
+    ) returns {
+        token             : String;
+        userType          : String;
+        username          : String;
+        consultantId      : UUID;
+        businessPartnerId : UUID;
+        requiresSignUp    : Boolean;
+        email             : String;
+        firstName         : String;
+        lastName          : String;
+    };
+
     action resetPassword(
         userId      : UUID,
         newPassword : String
+    ) returns String;
+
+    action updateProfilePic(
+        userId   : UUID,
+        fileName : String,
+        mimeType : String,
+        content  : String // Base64 encoded string
     ) returns String;
 }
 

@@ -14,7 +14,6 @@ using from './projects';
 
 /**
  * Legal agreement between your company and the customer.
- * FK associations are defined here for CDS compile-time visibility.
  */
 entity CustomerContracts : cuid, managed {
     contractNumber : String(100);
@@ -27,20 +26,42 @@ entity CustomerContracts : cuid, managed {
     currency       : Currency @mandatory;
     status_code    : String(20) default 'DRAFT';
     status         : Association to ContractStatuses on status.code = status_code;
+    items          : Composition of many CustomerContractItems on items.contract = $self;
+}
+
+/**
+ * Specific scope line items of the Customer Contract.
+ */
+entity CustomerContractItems : cuid, managed {
+    itemNumber   : String(10); // e.g. '10', '20'
+    description  : String(255);
+    billingModel : String(20) @mandatory; // TIME_MATERIAL / FIXED_PRICE / MILESTONE
+    targetValue  : Decimal(15, 2);
+    currency     : Currency;
+    contract     : Association to CustomerContracts;
 }
 
 /**
  * Purchase Order issued BY the customer TO your company.
- * poNumber is provided by the customer (not auto-generated).
  */
 entity CustomerPOs : cuid, managed {
     poNumber             : String(100) @mandatory; // Customer-issued PO reference
     date                 : Date @mandatory;
-    allocatedAmount      : Decimal(15, 2) @mandatory;
-    currency             : Currency @mandatory;
-    customerContract     : Association to CustomerContracts @mandatory;
     status_code          : String(20) default 'ACTIVE';
     status               : Association to POStatuses on status.code = status_code;
+    customerContract     : Association to CustomerContracts @mandatory;
+    items                : Composition of many CustomerPOItems on items.po = $self;
+}
+
+/**
+ * Specific funding line item allocated against a CustomerContractItem.
+ */
+entity CustomerPOItems : cuid, managed {
+    itemNumber      : String(10);
+    allocatedAmount : Decimal(15, 2) @mandatory;
+    currency        : Currency @mandatory;
+    contractItem    : Association to CustomerContractItems @mandatory;
+    po              : Association to CustomerPOs;
 }
 
 // ─── Buy-Side (Vendor) ───────────────────────────────────────────────────────
@@ -59,20 +80,42 @@ entity VendorContracts : cuid, managed {
     currency       : Currency @mandatory;
     status_code    : String(20) default 'DRAFT';
     status         : Association to ContractStatuses on status.code = status_code;
+    items          : Composition of many VendorContractItems on items.contract = $self;
+}
+
+/**
+ * Specific scope line items of the Vendor Contract.
+ */
+entity VendorContractItems : cuid, managed {
+    itemNumber  : String(10);
+    description : String(255);
+    targetValue : Decimal(15, 2);
+    currency    : Currency;
+    contract    : Association to VendorContracts;
 }
 
 /**
  * Purchase Order issued BY your company TO the vendor.
- * poNumber is auto-generated internally.
  */
 entity VendorPOs : cuid, managed {
     poNumber       : String(100); // Auto-generated (VPO prefix)
     date           : Date;
-    orderedAmount  : Decimal(15, 2) @mandatory;
-    currency       : Currency @mandatory;
     vendorContract : Association to VendorContracts @mandatory;
-    poType_code    : String(20) @mandatory;
-    poType         : Association to POTypes on poType.code = poType_code;
     status_code    : String(20) default 'DRAFT';
     status         : Association to POStatuses on status.code = status_code;
+    items          : Composition of many VendorPOItems on items.po = $self;
+}
+
+/**
+ * Specific line item issued against a VendorContractItem for a project.
+ */
+entity VendorPOItems : cuid, managed {
+    itemNumber         : String(10);
+    orderedAmount      : Decimal(15, 2) @mandatory;
+    currency           : Currency @mandatory;
+    poType_code        : String(20) @mandatory;
+    poType             : Association to POTypes on poType.code = poType_code;
+    project            : Association to contractmanagement.Projects @mandatory;
+    vendorContractItem : Association to VendorContractItems @mandatory;
+    po                 : Association to VendorPOs;
 }

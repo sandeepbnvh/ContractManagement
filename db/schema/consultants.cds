@@ -14,7 +14,7 @@ using from './attachments';
 
 entity Users : cuid, managed {
     username           : String(100);
-    password           : String(100);
+    password           : String(100) @Common : { Masked:true };
     email              : String(255);
     userType_code      : String(20);
     userType           : Association to UserTypes on userType.code = userType_code;
