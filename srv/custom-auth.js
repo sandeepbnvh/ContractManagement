@@ -77,18 +77,16 @@ module.exports = (req, res, next) => {
                     }
                 });
             } else {
-                // Public paths check to allow register, login, static HTML files, and OData metadata
+                // Public paths check to allow register, login, static HTML files
                 const path = req.originalUrl || req.path || req.url || '';
-                const isPublicPath = path.includes('/$metadata') || 
-                                     path.includes('/$batch') || 
-                                     path.includes('/login') || 
+                const isPublicPath = path.includes('/login') || 
                                      path.includes('/register') || 
                                      path.includes('/googleAuth') || 
                                      path === '/' || 
                                      !path.startsWith('/odata/v4/');
                 
                 if (!isPublicPath) {
-                    return res.status(401).send('Unauthorized: Invalid or missing session token.');
+                    return res.status(401).send('Unauthorized: User account not found or invalid session.');
                 }
             }
             next();

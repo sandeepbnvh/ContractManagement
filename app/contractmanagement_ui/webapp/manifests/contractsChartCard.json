@@ -1,0 +1,63 @@
+{
+  "sap.app": {
+    "id": "contractmanagementui.cards.contractschart",
+    "type": "card"
+  },
+  "sap.card": {
+    "type": "Analytical",
+    "header": {
+      "type": "Numeric",
+      "title": "Customer Contracts Status Breakdown",
+      "subTitle": "Contract Lifecycle Distribution",
+      "unitOfMeasurement": "Contracts",
+      "mainIndicator": {
+        "number": "3",
+        "unit": "Total",
+        "state": "Success"
+      },
+      "status": {
+        "text": "Live Analytics",
+        "state": "Success"
+      }
+    },
+    "content": {
+      "chartType": "Donut",
+      "legend": {
+        "visible": true,
+        "position": "Bottom",
+        "alignment": "Center"
+      },
+      "plotArea": {
+        "dataLabel": {
+          "visible": true,
+          "showTotal": true
+        }
+      },
+      "title": {
+        "text": "Contract Lifecycle",
+        "visible": true
+      },
+      "measureAxis": "valueAxis",
+      "dimensionAxis": "categoryAxis",
+      "data": {
+        "json": [
+          { "Status": "Active Contracts", "Count": 1 },
+          { "Status": "Draft Contracts", "Count": 1 },
+          { "Status": "Completed Contracts", "Count": 1 }
+        ]
+      },
+      "dimensions": [
+        {
+          "label": "Status",
+          "value": "{Status}"
+        }
+      ],
+      "measures": [
+        {
+          "label": "Contract Count",
+          "value": "{Count}"
+        }
+      ]
+    }
+  }
+}

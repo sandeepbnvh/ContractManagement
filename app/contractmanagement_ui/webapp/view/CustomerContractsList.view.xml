@@ -1,21 +1,30 @@
 <mvc:View xmlns:table="sap.fe.macros.table" controllerName="contractmanagementui.controller.CustomerContractsList"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
-    xmlns:macros="sap.fe.macros"
-    xmlns:c="sap.ui.core">
-    <App>
-        <pages>
-            <Page title="Customer Contracts Management" titleAlignment="Center" showNavButton="false">
-                <content>
-                    <VBox class="sapUiMediumMargin">
-                        <macros:Table id="customerContractsTable" metaPath="/CustomerContracts/@com.sap.vocabularies.UI.v1.LineItem" >
-                            <macros:actions>
-                                <table:Action id="createCustContract" text="Create" press=".onPressCreate" requiresSelection="false"/>
-                            </macros:actions>
-                        </macros:Table>
-                    </VBox>
-                </content>
-            </Page>
-        </pages>
-    </App>
+    xmlns:f="sap.f"
+    xmlns:macros="sap.fe.macros">
+    <f:DynamicPage id="customerContractsDynamicPage" headerExpanded="true">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="Customer Contracts Management" level="H2"/>
+                </f:heading>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <macros:FilterBar id="customerContractsFilterBar" metaPath="/CustomerContracts/@com.sap.vocabularies.UI.v1.SelectionFields"/>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <macros:Table id="customerContractsTable" metaPath="/CustomerContracts/@com.sap.vocabularies.UI.v1.LineItem" filterBar="customerContractsFilterBar" readOnly="true">
+                    <macros:actions>
+                        <table:Action id="createCustContractBtn" text="Create Customer Contract" press=".onPressCreate" requiresSelection="false"/>
+                        <table:Action id="deleteCustContractBtn" text="Delete" press=".onPressDelete" requiresSelection="true"/>
+                    </macros:actions>
+                </macros:Table>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
 </mvc:View>

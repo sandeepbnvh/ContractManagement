@@ -71,6 +71,24 @@ service ContractService {
     @readonly entity TimesheetTypes          as projection on my.TimesheetTypes;
     @readonly entity ContractStatuses        as projection on my.ContractStatuses;
 
+    // ─── Analytics & Overview ──────────────────────────────────────────────────
+
+    @readonly
+    entity DashboardOverview {
+        key ID                      : String;
+            totalProjects           : Integer;
+            activeProjects          : Integer;
+            totalConsultants        : Integer;
+            totalCustomerValue      : Decimal(15, 2);
+            totalVendorLimit        : Decimal(15, 2);
+            totalCustomerInvoices   : Decimal(15, 2);
+            totalVendorInvoices     : Decimal(15, 2);
+            totalTimesheetHours     : Decimal(10, 2);
+            activeContractsCount    : Integer;
+            draftContractsCount     : Integer;
+            completedContractsCount : Integer;
+    };
+
     // ─── Custom Actions ───────────────────────────────────────────────────────
 
     /**
@@ -134,20 +152,14 @@ service ContractService {
     ) returns String;
 }
 
-// ─── Role-Based Access Annotations ───────────────────────────────────────────
-
-// annotate ContractService.BusinessPartners  with @(requires: ['Admin', 'Partner']);
-// annotate ContractService.CustomerContracts with @(requires: ['Admin', 'Partner']);
-// annotate ContractService.CustomerPOs       with @(requires: ['Admin', 'Partner']);
-// annotate ContractService.VendorContracts   with @(requires: ['Admin', 'Partner']);
-// annotate ContractService.VendorPOs         with @(requires: ['Admin', 'Partner']);
-// annotate ContractService.CustomerInvoices  with @(requires: ['Admin', 'Partner']);
-// annotate ContractService.VendorInvoices    with @(requires: ['Admin', 'Partner']);
-// annotate ContractService.Consultants       with @(requires: ['Admin', 'Consultant']);
-// annotate ContractService.TimesheetHeaders  with @(requires: ['Admin', 'Consultant']);
-// annotate ContractService.Timesheets        with @(requires: ['Admin', 'Consultant']);
-// annotate ContractService.Projects          with @(requires: ['Admin', 'Consultant', 'Partner']);
-// annotate ContractService.Users with @(restrict: [
-//     { grant: ['READ', 'UPDATE'], to: ['Consultant', 'Partner'], where: 'username = $user' },
-//     { grant: ['*'], to: 'Admin' }
-// ]);
+annotate ContractService.BusinessPartners  with @(requires: ['Admin', 'Partner']);
+annotate ContractService.CustomerContracts with @(requires: ['Admin', 'Partner']);
+annotate ContractService.CustomerPOs       with @(requires: ['Admin', 'Partner']);
+annotate ContractService.VendorContracts   with @(requires: ['Admin', 'Partner']);
+annotate ContractService.VendorPOs         with @(requires: ['Admin', 'Partner']);
+annotate ContractService.CustomerInvoices  with @(requires: ['Admin', 'Partner']);
+annotate ContractService.VendorInvoices    with @(requires: ['Admin', 'Partner']);
+annotate ContractService.Consultants       with @(requires: ['Admin', 'Consultant']);
+annotate ContractService.TimesheetHeaders  with @(requires: ['Admin', 'Consultant']);
+annotate ContractService.Timesheets        with @(requires: ['Admin', 'Consultant']);
+annotate ContractService.Projects          with @(requires: ['Admin', 'Consultant', 'Partner']);

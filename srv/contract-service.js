@@ -7,6 +7,7 @@ const { registerTimesheetsHandlers }      = require('./handlers/timesheets-handl
 const { registerInvoicesHandlers }        = require('./handlers/invoices-handler');
 const { registerUsersHandlers }           = require('./handlers/users-handler');
 const { registerAttachmentsHandlers }     = require('./handlers/attachments-handler');
+const { registerDashboardHandlers }       = require('./handlers/dashboard-handler');
 
 module.exports = cds.service.impl(async function () {
     // 1. Auto-sequence number generation
@@ -19,4 +20,5 @@ module.exports = cds.service.impl(async function () {
     registerInvoicesHandlers(this);
     registerUsersHandlers(this);
     registerAttachmentsHandlers(this);
+    registerDashboardHandlers(this);
 });

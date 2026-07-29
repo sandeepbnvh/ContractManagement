@@ -7,21 +7,7 @@ const cds = require('@sap/cds');
 async function getCurrentUser(srv, currentUsername) {
     const { Users } = srv.entities;
     if (!currentUsername) return null;
-    let user = await SELECT.one.from(Users).where({ username: currentUsername });
-    if (!user && process.env.NODE_ENV !== 'production' &&
-        (currentUsername === 'alice' || currentUsername === 'mock' || currentUsername === 'authenticated')) {
-        const userId = cds.utils.uuid();
-        await INSERT.into(Users).entries({
-            ID: userId,
-            username: currentUsername,
-            password: 'password',
-            email: `${currentUsername}@example.com`,
-            userType_code: currentUsername === 'alice' ? 'ADMIN' : 'CONSULTANT',
-            consultant_ID: currentUsername !== 'alice' ? '11111111-1111-1111-1111-111111111111' : null
-        });
-        user = await SELECT.one.from(Users).where({ username: currentUsername });
-    }
-    return user;
+    return await SELECT.one.from(Users).where({ username: currentUsername });
 }
 
 function registerUsersHandlers(srv) {

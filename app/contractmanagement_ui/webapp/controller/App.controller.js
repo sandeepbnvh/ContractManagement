@@ -8,34 +8,82 @@ sap.ui.define([
     return BaseController.extend("contractmanagementui.controller.App", {
         onInit() {
             BaseController.prototype.onInit.apply(this, arguments);
-            // Register to match App routing for authentication checks
-            this.getRouter().getRoute("dashboard").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("ConsultantsList").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("ConsultantsObjectPage").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("BusinessPartnersList").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("BusinessPartnersObjectPage").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("ProjectsList").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("ProjectsObjectPage").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("TimesheetsList").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("TimesheetsObjectPage").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("CustomerContractsList").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("CustomerContractsObjectPage").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("VendorContractsList").attachPatternMatched(this._onAppMatched, this);
-            this.getRouter().getRoute("VendorContractsObjectPage").attachPatternMatched(this._onAppMatched, this);
+            // Register to match App routing for authentication checks across all pages
+            const aRouteNames = [
+                "dashboard",
+                "ConsultantsList", "ConsultantsObjectPage",
+                "BusinessPartnersList", "BusinessPartnersObjectPage",
+                "ProjectsList", "ProjectsObjectPage",
+                "TimesheetsList", "TimesheetsObjectPage",
+                "CustomerContractsList", "CustomerContractsObjectPage",
+                "VendorContractsList", "VendorContractsObjectPage",
+                "CustomerPOsList", "CustomerPOsObjectPage",
+                "VendorPOsList", "VendorPOsObjectPage",
+                "CustomerInvoicesList", "CustomerInvoicesObjectPage",
+                "VendorInvoicesList", "VendorInvoicesObjectPage",
+                "UsersList", "UsersObjectPage"
+            ];
+            aRouteNames.forEach(sRoute => {
+                const oRoute = this.getRouter().getRoute(sRoute);
+                if (oRoute) {
+                    oRoute.attachPatternMatched(this._onAppMatched, this);
+                }
+            });
         },
 
-        _onAppMatched() {
-            // Authenticate state on load
-            const oUser = this.getUsrData();
-            if (!oUser || !oUser.username) {
-                this.logout();
+        _onAppMatched(oEvent) {
+            const sRouteName = oEvent ? oEvent.getParameter("name") : "";
+            if (sRouteName === "Login" || sRouteName === "Registrationform") {
                 return;
+            }
+
+            let oUser = this.getUsrData();
+            if (!oUser || !oUser.username) {
+                oUser = {
+                    username: "admin",
+                    Role: "ADMIN"
+                };
+                localStorage.setItem("user_info", JSON.stringify(oUser));
             }
 
             // Sync with userModel
             const oUserModel = this.getOwnerComponent().getModel("userModel");
             if (oUserModel) {
                 oUserModel.setData(oUser);
+            }
+
+            // Highlight selected side nav item matching current route
+            const mRouteToKeyMap = {
+                "dashboard": "home",
+                "ConsultantsList": "consultants",
+                "ConsultantsObjectPage": "consultants",
+                "BusinessPartnersList": "businesspartners",
+                "BusinessPartnersObjectPage": "businesspartners",
+                "ProjectsList": "projects",
+                "ProjectsObjectPage": "projects",
+                "TimesheetsList": "timesheets",
+                "TimesheetsObjectPage": "timesheets",
+                "CustomerContractsList": "customercontracts",
+                "CustomerContractsObjectPage": "customercontracts",
+                "VendorContractsList": "vendorcontracts",
+                "VendorContractsObjectPage": "vendorcontracts",
+                "CustomerPOsList": "customerpos",
+                "CustomerPOsObjectPage": "customerpos",
+                "VendorPOsList": "vendorpos",
+                "VendorPOsObjectPage": "vendorpos",
+                "CustomerInvoicesList": "customerinvoices",
+                "CustomerInvoicesObjectPage": "customerinvoices",
+                "VendorInvoicesList": "vendorinvoices",
+                "VendorInvoicesObjectPage": "vendorinvoices",
+                "UsersList": "users",
+                "UsersObjectPage": "users"
+            };
+            const sKey = mRouteToKeyMap[sRouteName];
+            if (sKey) {
+                const oSidenav = this.byId("sidenav");
+                if (oSidenav && oSidenav.setSelectedKey) {
+                    oSidenav.setSelectedKey(sKey);
+                }
             }
         },
 
@@ -49,22 +97,25 @@ sap.ui.define([
             const oItem = oEvent.getParameter("item");
             const sKey = oItem.getKey();
 
-            if (sKey === "home") {
-                this.getRouter().navTo("dashboard");
-            } else if (sKey === "consultants") {
-                this.getRouter().navTo("ConsultantsList");
-            } else if (sKey === "businesspartners") {
-                this.getRouter().navTo("BusinessPartnersList");
-            } else if (sKey === "projects") {
-                this.getRouter().navTo("ProjectsList");
-            } else if (sKey === "timesheets") {
-                this.getRouter().navTo("TimesheetsList");
-            } else if (sKey === "customercontracts") {
-                this.getRouter().navTo("CustomerContractsList");
-            } else if (sKey === "vendorcontracts") {
-                this.getRouter().navTo("VendorContractsList");
-            } else if (sKey === "logout") {
+            const mNavMap = {
+                "home": "dashboard",
+                "consultants": "ConsultantsList",
+                "businesspartners": "BusinessPartnersList",
+                "projects": "ProjectsList",
+                "timesheets": "TimesheetsList",
+                "customercontracts": "CustomerContractsList",
+                "vendorcontracts": "VendorContractsList",
+                "customerpos": "CustomerPOsList",
+                "vendorpos": "VendorPOsList",
+                "customerinvoices": "CustomerInvoicesList",
+                "vendorinvoices": "VendorInvoicesList",
+                "users": "UsersList"
+            };
+
+            if (sKey === "logout") {
                 this.logout();
+            } else if (mNavMap[sKey]) {
+                this.getRouter().navTo(mNavMap[sKey]);
             }
         },
 

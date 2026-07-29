@@ -9,9 +9,11 @@ sap.ui.define([
         },
 
         onPressCreate() {
-            this.editFlow.createDocument(this.getModel().bindList("/TimesheetHeaders"), {
-                creationMode: "NewPage"
-            });
+            this.createEntityDocument("/TimesheetHeaders", "TimesheetsObjectPage", "timesheetsTable");
+        },
+
+        onPressDelete() {
+            this.deleteSelectedDocument("timesheetsTable");
         }
     });
 });

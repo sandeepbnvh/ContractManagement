@@ -1,0 +1,38 @@
+{
+  "sap.app": {
+    "id": "contractmanagementui.cards.consultants",
+    "type": "card"
+  },
+  "sap.card": {
+    "type": "List",
+    "header": {
+      "title": "Consultants Workforce",
+      "subTitle": "Workforce Allocation & Billing",
+      "icon": {
+        "src": "sap-icon://employee"
+      },
+      "status": {
+        "text": "Staffed",
+        "state": "Warning"
+      }
+    },
+    "content": {
+      "data": {
+        "request": {
+          "url": "/odata/v4/contract/Consultants?$top=5"
+        },
+        "path": "/value"
+      },
+      "item": {
+        "icon": {
+          "src": "sap-icon://person-placeholder",
+          "shape": "Circle"
+        },
+        "title": "{fullName}",
+        "description": "Email: {email}",
+        "info": "{billingType}",
+        "infoState": "Warning"
+      }
+    }
+  }
+}

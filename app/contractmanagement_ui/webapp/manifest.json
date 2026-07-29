@@ -52,6 +52,9 @@
         "sap.ui.layout": {},
         "sap.ui.unified": {},
         "sap.tnt": {},
+        "sap.f": {},
+        "sap.suite.ui.microchart": {},
+        "sap.ui.integration": {},
         "sap.fe.templates": {},
         "sap.fe.macros": {}
       }
@@ -185,6 +188,66 @@
           "pattern": "VendorContracts({key}):?query:",
           "greedy": false,
           "target": "VendorContractsObjectPage"
+        },
+        {
+          "name": "CustomerPOsList",
+          "pattern": "CustomerPOs",
+          "greedy": false,
+          "target": "CustomerPOsList"
+        },
+        {
+          "name": "CustomerPOsObjectPage",
+          "pattern": "CustomerPOs({key}):?query:",
+          "greedy": false,
+          "target": "CustomerPOsObjectPage"
+        },
+        {
+          "name": "VendorPOsList",
+          "pattern": "VendorPOs",
+          "greedy": false,
+          "target": "VendorPOsList"
+        },
+        {
+          "name": "VendorPOsObjectPage",
+          "pattern": "VendorPOs({key}):?query:",
+          "greedy": false,
+          "target": "VendorPOsObjectPage"
+        },
+        {
+          "name": "CustomerInvoicesList",
+          "pattern": "CustomerInvoices",
+          "greedy": false,
+          "target": "CustomerInvoicesList"
+        },
+        {
+          "name": "CustomerInvoicesObjectPage",
+          "pattern": "CustomerInvoices({key}):?query:",
+          "greedy": false,
+          "target": "CustomerInvoicesObjectPage"
+        },
+        {
+          "name": "VendorInvoicesList",
+          "pattern": "VendorInvoices",
+          "greedy": false,
+          "target": "VendorInvoicesList"
+        },
+        {
+          "name": "VendorInvoicesObjectPage",
+          "pattern": "VendorInvoices({key}):?query:",
+          "greedy": false,
+          "target": "VendorInvoicesObjectPage"
+        },
+        {
+          "name": "UsersList",
+          "pattern": "Users",
+          "greedy": false,
+          "target": "UsersList"
+        },
+        {
+          "name": "UsersObjectPage",
+          "pattern": "Users({key}):?query:",
+          "greedy": false,
+          "target": "UsersObjectPage"
         }
       ],
       "targets": {
@@ -267,7 +330,16 @@
           "options": {
             "settings": {
               "editableHeaderContent": false,
-              "contextPath": "/Consultants"
+              "contextPath": "/Consultants",
+              "controlConfiguration": {
+                "assignments/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -337,7 +409,16 @@
           "options": {
             "settings": {
               "editableHeaderContent": false,
-              "contextPath": "/Projects"
+              "contextPath": "/Projects",
+              "controlConfiguration": {
+                "assignments/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -372,7 +453,16 @@
           "options": {
             "settings": {
               "editableHeaderContent": false,
-              "contextPath": "/TimesheetHeaders"
+              "contextPath": "/TimesheetHeaders",
+              "controlConfiguration": {
+                "items/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -407,7 +497,23 @@
           "options": {
             "settings": {
               "editableHeaderContent": false,
-              "contextPath": "/CustomerContracts"
+              "contextPath": "/CustomerContracts",
+              "controlConfiguration": {
+                "items/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                },
+                "customerPOs/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -442,11 +548,242 @@
           "options": {
             "settings": {
               "editableHeaderContent": false,
-              "contextPath": "/VendorContracts"
+              "contextPath": "/VendorContracts",
+              "controlConfiguration": {
+                "items/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                },
+                "vendorPOs/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "CustomerPOsList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "CustomerPOsList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.CustomerPOsList",
+              "entitySet": "CustomerPOs",
+              "navigation": {
+                "CustomerPOs": {
+                  "detail": {
+                    "route": "CustomerPOsObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "CustomerPOsObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "CustomerPOsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/CustomerPOs",
+              "controlConfiguration": {
+                "items/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "VendorPOsList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "VendorPOsList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.VendorPOsList",
+              "entitySet": "VendorPOs",
+              "navigation": {
+                "VendorPOs": {
+                  "detail": {
+                    "route": "VendorPOsObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "VendorPOsObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "VendorPOsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/VendorPOs",
+              "controlConfiguration": {
+                "items/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "CustomerInvoicesList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "CustomerInvoicesList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.CustomerInvoicesList",
+              "entitySet": "CustomerInvoices",
+              "navigation": {
+                "CustomerInvoices": {
+                  "detail": {
+                    "route": "CustomerInvoicesObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "CustomerInvoicesObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "CustomerInvoicesObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/CustomerInvoices",
+              "controlConfiguration": {
+                "items/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "VendorInvoicesList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "VendorInvoicesList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.VendorInvoicesList",
+              "entitySet": "VendorInvoices",
+              "navigation": {
+                "VendorInvoices": {
+                  "detail": {
+                    "route": "VendorInvoicesObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "VendorInvoicesObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "VendorInvoicesObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/VendorInvoices",
+              "controlConfiguration": {
+                "items/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "creationMode": {
+                      "name": "InlineCreationRows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "UsersList": {
+          "parent": "App",
+          "type": "Component",
+          "id": "UsersList",
+          "name": "sap.fe.core.fpm",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "viewName": "contractmanagementui.view.UsersList",
+              "entitySet": "Users",
+              "navigation": {
+                "Users": {
+                  "detail": {
+                    "route": "UsersObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "UsersObjectPage": {
+          "parent": "App",
+          "type": "Component",
+          "id": "UsersObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "controlId": "app",
+          "controlAggregation": "pages",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "contextPath": "/Users"
             }
           }
         }
       }
     }
+  },
+  "sap.fiori": {
+    "registrationIds": [],
+    "archeType": "transactional"
   }
 }

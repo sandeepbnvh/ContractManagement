@@ -1,0 +1,61 @@
+{
+  "sap.app": {
+    "id": "contractmanagementui.cards.financialschart",
+    "type": "card"
+  },
+  "sap.card": {
+    "type": "Analytical",
+    "header": {
+      "type": "Numeric",
+      "title": "Financial AR vs AP Cash Flow",
+      "subTitle": "Billed Revenue vs Supplier Liabilities ($)",
+      "unitOfMeasurement": "USD",
+      "mainIndicator": {
+        "number": "$15,000",
+        "unit": "Net AR",
+        "state": "Success"
+      },
+      "status": {
+        "text": "Active AR/AP",
+        "state": "Success"
+      }
+    },
+    "content": {
+      "chartType": "Bar",
+      "legend": {
+        "visible": true,
+        "position": "Bottom",
+        "alignment": "Center"
+      },
+      "plotArea": {
+        "dataLabel": {
+          "visible": true
+        }
+      },
+      "title": {
+        "text": "Cash Flow Comparison ($)",
+        "visible": true
+      },
+      "measureAxis": "valueAxis",
+      "dimensionAxis": "categoryAxis",
+      "data": {
+        "json": [
+          { "Category": "Customer Invoices (AR)", "Amount": 15000 },
+          { "Category": "Vendor Liabilities (AP)", "Amount": 4500 }
+        ]
+      },
+      "dimensions": [
+        {
+          "label": "Category",
+          "value": "{Category}"
+        }
+      ],
+      "measures": [
+        {
+          "label": "Amount ($)",
+          "value": "{Amount}"
+        }
+      ]
+    }
+  }
+}

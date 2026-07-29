@@ -426,17 +426,7 @@ annotate service.TimesheetHeaders with {
 annotate service.TimesheetHeaders with @(
     Common.SideEffects #ConsultantChanged : {
         SourceProperties : [ consultant_ID ],
-        TargetProperties : [ billingType, week, month ],
-        TargetEntities   : [ items ]
-    },
-    Common.SideEffects #BillingTypeChanged : {
-        SourceProperties : [ billingType ],
-        TargetProperties : [ week, month ],
-        TargetEntities   : [ items ]
-    },
-    Common.SideEffects #DateChanged : {
-        SourceProperties : [ week, month ],
-        TargetEntities   : [ items ]
+        TargetProperties : [ billingType ]
     }
 );
 
@@ -1010,3 +1000,85 @@ annotate service.VendorInvoiceItems with {
     };
     vendorPOItem @Common.Text : vendorPOItem.itemNumber @Common.TextArrangement : #TextOnly;
 };
+
+// =============================================================================
+// USERS
+// =============================================================================
+
+annotate service.Users with @(
+    UI.HeaderInfo : {
+        TypeName       : 'User',
+        TypeNamePlural : 'Users',
+        Title          : { Value : username },
+        Description    : { Value : email }
+    },
+    UI.SelectionFields : [ username, userType_code, email ],
+    UI.LineItem : [
+        { Value : username,          Label : 'Username'       },
+        { Value : email,             Label : 'Email'          },
+        { Value : userType_code,     Label : 'User Role'      },
+        { Value : consultant.fullName, Label : 'Consultant'   },
+        { Value : businessPartner.name, Label : 'Business Partner' }
+    ],
+    UI.Facets : [
+        { $Type : 'UI.ReferenceFacet', Label : 'User Details', Target : '@UI.FieldGroup#UserDetails' }
+    ],
+    UI.FieldGroup #UserDetails : {
+        Data : [
+            { Value : username,           Label : 'Username'         },
+            { Value : email,              Label : 'Email'            },
+            { Value : userType_code,      Label : 'User Role'        },
+            { Value : consultant_ID,      Label : 'Consultant'       },
+            { Value : businessPartner_ID, Label : 'Business Partner' }
+        ]
+    }
+);
+
+annotate service.Users with {
+    ID @UI.Hidden;
+    userType @Common.Text : userType.name @Common.TextArrangement : #TextOnly
+             @Common.ValueListWithFixedValues : true
+             @Common.ValueList : {
+                 CollectionPath : 'UserTypes',
+                 Parameters     : [
+                     { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : userType_code, ValueListProperty : 'code' },
+                     { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+                 ]
+             };
+    consultant @Common.ValueList : {
+        CollectionPath : 'Consultants',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : consultant_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'fullName' }
+        ]
+    };
+    businessPartner @Common.ValueList : {
+        CollectionPath : 'BusinessPartners',
+        Parameters     : [
+            { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : businessPartner_ID, ValueListProperty : 'ID' },
+            { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+    };
+};
+
+// =============================================================================
+// DASHBOARD OVERVIEW
+// =============================================================================
+
+annotate service.DashboardOverview with @(
+    UI.HeaderInfo : {
+        TypeName       : 'Business Overview',
+        TypeNamePlural : 'Business Overview',
+        Title          : { Value : 'Executive Overview & Analytics' }
+    },
+    UI.LineItem : [
+        { Value : totalProjects,         Label : 'Total Projects' },
+        { Value : activeProjects,        Label : 'Active Projects' },
+        { Value : totalConsultants,      Label : 'Total Consultants' },
+        { Value : totalCustomerValue,    Label : 'Customer Contracts Total Value ($)' },
+        { Value : totalVendorLimit,      Label : 'Vendor Contracts Total Limit ($)' },
+        { Value : totalCustomerInvoices, Label : 'AR Invoices Billed ($)' },
+        { Value : totalVendorInvoices,   Label : 'AP Liabilities ($)' },
+        { Value : totalTimesheetHours,   Label : 'Logged Hours' }
+    ]
+);

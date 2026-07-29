@@ -22,37 +22,6 @@ sap.ui.define([
                 Password: ""
             });
             this.getView().setModel(oModel, "loginData");
-            this.getRouter().getRoute("Login").attachPatternMatched(this._onLoginMatched, this);
-        },
-
-        _onLoginMatched() {
-            const oUser = this.getUsrData();
-            if (oUser && oUser.username) {
-                const oHistory = History.getInstance();
-                const sPreviousHash = oHistory.getPreviousHash();
-                if (sPreviousHash) {
-                    if (sPreviousHash.indexOf("Consultants") !== -1) {
-                        this.getRouter().navTo("ConsultantsList");
-                        return;
-                    } else if (sPreviousHash.indexOf("BusinessPartners") !== -1) {
-                        this.getRouter().navTo("BusinessPartnersList");
-                        return;
-                    } else if (sPreviousHash.indexOf("Projects") !== -1) {
-                        this.getRouter().navTo("ProjectsList");
-                        return;
-                    } else if (sPreviousHash.indexOf("Timesheets") !== -1 || sPreviousHash.indexOf("TimesheetHeaders") !== -1) {
-                        this.getRouter().navTo("TimesheetsList");
-                        return;
-                    } else if (sPreviousHash.indexOf("CustomerContracts") !== -1) {
-                        this.getRouter().navTo("CustomerContractsList");
-                        return;
-                    } else if (sPreviousHash.indexOf("VendorContracts") !== -1) {
-                        this.getRouter().navTo("VendorContractsList");
-                        return;
-                    }
-                }
-                this.getRouter().navTo("dashboard");
-            }
         },
 
         onAfterRendering() {

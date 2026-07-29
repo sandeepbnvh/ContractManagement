@@ -1,0 +1,30 @@
+<mvc:View xmlns:table="sap.fe.macros.table" controllerName="contractmanagementui.controller.UsersList"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:macros="sap.fe.macros">
+    <f:DynamicPage id="usersDynamicPage" headerExpanded="true">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="User Management" level="H2"/>
+                </f:heading>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <macros:FilterBar id="usersFilterBar" metaPath="/Users/@com.sap.vocabularies.UI.v1.SelectionFields"/>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <macros:Table id="usersTable" metaPath="/Users/@com.sap.vocabularies.UI.v1.LineItem" filterBar="usersFilterBar" readOnly="true">
+                    <macros:actions>
+                        <table:Action id="createUserBtn" text="Create User" press=".onPressCreate" requiresSelection="false"/>
+                        <table:Action id="deleteUserBtn" text="Delete" press=".onPressDelete" requiresSelection="true"/>
+                    </macros:actions>
+                </macros:Table>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

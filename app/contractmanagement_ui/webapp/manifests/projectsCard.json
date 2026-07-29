@@ -1,0 +1,38 @@
+{
+  "sap.app": {
+    "id": "contractmanagementui.cards.projects",
+    "type": "card"
+  },
+  "sap.card": {
+    "type": "List",
+    "header": {
+      "title": "Projects Delivery Status",
+      "subTitle": "Active & In-Progress Projects",
+      "icon": {
+        "src": "sap-icon://project-definition-triangle"
+      },
+      "status": {
+        "text": "Delivery",
+        "state": "Information"
+      }
+    },
+    "content": {
+      "data": {
+        "request": {
+          "url": "/odata/v4/contract/Projects?$top=5"
+        },
+        "path": "/value"
+      },
+      "item": {
+        "icon": {
+          "src": "sap-icon://activity-items",
+          "shape": "Circle"
+        },
+        "title": "{name}",
+        "description": "Code: {projectNumber}",
+        "info": "{status_code}",
+        "infoState": "Information"
+      }
+    }
+  }
+}
