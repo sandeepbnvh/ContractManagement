@@ -1,4 +1,0 @@
-ID;header_ID;date;startTime;endTime;hoursWorked;description;taskDetails;status_code;type_code;consultant_ID;project_ID;customerInvoice_ID;vendorInvoice_ID
-aaaaaaaa-0000-0000-0000-000000000001;bbbbbbbb-0000-0000-0000-000000000001;2025-05-05;09:00:00;17:00:00;8.00;Initial system design;Requirements gathering and architecture design for ERP modules;APPROVED;HOURLY;33333333-0000-0000-0000-000000000001;44444444-0000-0000-0000-000000000001;;
-aaaaaaaa-0000-0000-0000-000000000002;bbbbbbbb-0000-0000-0000-000000000001;2025-05-06;09:00:00;17:00:00;8.00;Data migration planning;Database schema design and migration scripts;APPROVED;HOURLY;33333333-0000-0000-0000-000000000001;44444444-0000-0000-0000-000000000001;;
-aaaaaaaa-0000-0000-0000-000000000003;bbbbbbbb-0000-0000-0000-000000000002;2025-05-07;;; 1.00;Cloud infra review;AWS architecture review and cost optimization;APPROVED;DAILY;33333333-0000-0000-0000-000000000002;44444444-0000-0000-0000-000000000002;;

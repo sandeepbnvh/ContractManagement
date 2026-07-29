@@ -1,4 +1,0 @@
-ID;firstName;lastName;fullName;email;phone;dateOfJoining;employeeId;billingType;designation;status_code;source_code;vendor_ID;buyRate;sellRate;currency_code;country_code
-33333333-0000-0000-0000-000000000001;Alice;Johnson;CONS101 - Alice Johnson;alice.johnson@company.example.com;+1-555-1001;2023-01-15;CONS101;HOURLY;Senior Consultant;ACTIVE;INTERNAL;;75.00;120.00;USD;US
-33333333-0000-0000-0000-000000000002;Bob;Smith;CONS102 - Bob Smith;bob.smith@staffpro.example.com;+1-555-1002;2023-03-01;CONS102;DAILY;Cloud Architect;ACTIVE;EXTERNAL_VENDOR;22222222-0000-0000-0000-000000000001;400.00;650.00;USD;US
-33333333-0000-0000-0000-000000000003;Carol;Williams;CONS103 - Carol Williams;carol.williams@company.example.com;+1-555-1003;2022-06-01;CONS103;MONTHLY;Project Manager;ACTIVE;INTERNAL;;8000.00;13000.00;USD;US

@@ -71,22 +71,7 @@ function registerAuthMiddleware(srv) {
 
         if (username) {
             const { Users } = srv.entities;
-            let user = await SELECT.one.from(Users).where({ username });
-
-            // Auto-register standard mock users if they don't exist in dev mode
-            if (!user && process.env.NODE_ENV !== 'production' &&
-                (username === 'alice' || username === 'mock' || username === 'authenticated')) {
-                const userId = cds.utils.uuid();
-                await INSERT.into(Users).entries({
-                    ID: userId,
-                    username: username,
-                    password: 'password',
-                    email: `${username}@example.com`,
-                    userType_code: username === 'alice' ? 'ADMIN' : 'CONSULTANT',
-                    consultant_ID: username !== 'alice' ? '11111111-1111-1111-1111-111111111111' : null
-                });
-                user = await SELECT.one.from(Users).where({ username });
-            }
+            const user = await SELECT.one.from(Users).where({ username });
 
             if (user) {
                 let mappedRole = user.userType_code;
@@ -102,6 +87,8 @@ function registerAuthMiddleware(srv) {
                         businessPartnerId: user.businessPartner_ID || null
                     }
                 });
+            } else {
+                return req.error(401, 'Unauthorized: User account has been deleted or does not exist.');
             }
         }
     });

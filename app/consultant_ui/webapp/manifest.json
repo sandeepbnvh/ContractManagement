@@ -113,7 +113,8 @@
               "controlConfiguration": {
                 "@com.sap.vocabularies.UI.v1.LineItem": {
                   "tableSettings": {
-                    "type": "ResponsiveTable"
+                    "type": "ResponsiveTable",
+                    "enableMassEdit": false
                   }
                 }
               }
@@ -127,7 +128,16 @@
           "options": {
             "settings": {
               "editableHeaderContent": false,
-              "contextPath": "/Consultants"
+              "contextPath": "/Consultants",
+              "controlConfiguration": {
+                "assignments/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "enableMassEdit": {
+                      "operationGroupingMode": "ChangeSet"
+                    }
+                  }
+                }
+              }
             }
           }
         }

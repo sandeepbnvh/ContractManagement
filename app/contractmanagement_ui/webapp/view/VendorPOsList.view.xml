@@ -1,0 +1,30 @@
+<mvc:View xmlns:table="sap.fe.macros.table" controllerName="contractmanagementui.controller.VendorPOsList"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:macros="sap.fe.macros">
+    <f:DynamicPage id="vendorPOsDynamicPage" headerExpanded="true">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="Vendor Purchase Orders" level="H2"/>
+                </f:heading>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <macros:FilterBar id="vendorPOsFilterBar" metaPath="/VendorPOs/@com.sap.vocabularies.UI.v1.SelectionFields"/>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <macros:Table id="vendorPOsTable" metaPath="/VendorPOs/@com.sap.vocabularies.UI.v1.LineItem" filterBar="vendorPOsFilterBar" readOnly="true">
+                    <macros:actions>
+                        <table:Action id="createVendPOBtn" text="Create Vendor PO" press=".onPressCreate" requiresSelection="false"/>
+                        <table:Action id="deleteVendPOBtn" text="Delete" press=".onPressDelete" requiresSelection="true"/>
+                    </macros:actions>
+                </macros:Table>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

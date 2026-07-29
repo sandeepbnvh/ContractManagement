@@ -1,5 +1,0 @@
-ID;bpNumber;name;legalName;roleType_code;taxId;email;phone;website;status_code
-11111111-0000-0000-0000-000000000001;CUST101;TechCorp Inc;TechCorp Incorporated;CUSTOMER;GST-TC-001;contact@techcorp.example.com;+1-555-0101;https://techcorp.example.com;ACTIVE
-11111111-0000-0000-0000-000000000002;CUST102;Innovate Solutions Ltd;Innovate Solutions Limited;CUSTOMER;GST-IS-002;info@innovate.example.com;+1-555-0202;https://innovate.example.com;ACTIVE
-22222222-0000-0000-0000-000000000001;VEND101;StaffPro Agency;StaffPro Recruitment Agency Ltd;VENDOR;VAT-SP-001;staffpro@agency.example.com;+1-555-0301;https://staffpro.example.com;ACTIVE
-22222222-0000-0000-0000-000000000002;VEND102;TalentBridge Ltd;TalentBridge Workforce Solutions Ltd;VENDOR;VAT-TB-002;hello@talentbridge.example.com;+1-555-0401;;ACTIVE

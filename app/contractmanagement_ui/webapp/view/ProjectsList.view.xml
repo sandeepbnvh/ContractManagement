@@ -1,21 +1,30 @@
 <mvc:View xmlns:table="sap.fe.macros.table" controllerName="contractmanagementui.controller.ProjectsList"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
-    xmlns:macros="sap.fe.macros"
-    xmlns:c="sap.ui.core">
-    <App>
-        <pages>
-            <Page title="Projects Management" titleAlignment="Center" showNavButton="false">
-                <content>
-                    <VBox class="sapUiMediumMargin">
-                        <macros:Table id="projectsTable" metaPath="/Projects/@com.sap.vocabularies.UI.v1.LineItem" >
-                            <macros:actions>
-                                <table:Action id="createProject" text="Create" press=".onPressCreate" requiresSelection="false"/>
-                            </macros:actions>
-                        </macros:Table>
-                    </VBox>
-                </content>
-            </Page>
-        </pages>
-    </App>
+    xmlns:f="sap.f"
+    xmlns:macros="sap.fe.macros">
+    <f:DynamicPage id="projectsDynamicPage" headerExpanded="true">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="Projects Management" level="H2"/>
+                </f:heading>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <macros:FilterBar id="projectsFilterBar" metaPath="/Projects/@com.sap.vocabularies.UI.v1.SelectionFields"/>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <macros:Table id="projectsTable" metaPath="/Projects/@com.sap.vocabularies.UI.v1.LineItem" filterBar="projectsFilterBar" readOnly="true">
+                    <macros:actions>
+                        <table:Action id="createProjectBtn" text="Create Project" press=".onPressCreate" requiresSelection="false"/>
+                        <table:Action id="deleteProjectBtn" text="Delete" press=".onPressDelete" requiresSelection="true"/>
+                    </macros:actions>
+                </macros:Table>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
 </mvc:View>

@@ -9,9 +9,11 @@ sap.ui.define([
         },
 
         onPressCreate() {
-            this.editFlow.createDocument(this.getModel().bindList("/CustomerContracts"), {
-                creationMode: "NewPage"
-            });
+            this.createEntityDocument("/CustomerContracts", "CustomerContractsObjectPage", "customerContractsTable");
+        },
+
+        onPressDelete() {
+            this.deleteSelectedDocument("customerContractsTable");
         }
     });
 });

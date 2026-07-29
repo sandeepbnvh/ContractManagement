@@ -1,30 +1,104 @@
 <mvc:View controllerName="contractmanagementui.controller.dashboard"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:l="sap.ui.layout"
+    xmlns:w="sap.ui.integration.widgets"
     xmlns:macros="sap.fe.macros">
-    <App>
-        <pages>
-            <Page title="Business Overview" titleAlignment="Center">
-                <content>
-                   
-                    <!-- Tabs Container with FPM Macro Tables -->
-                    <IconTabBar id="idDashboardTabs" class="sapUiMediumMargin" expandable="false">
-                        <items>
-                            <IconTabFilter icon="sap-icon://sales-contract" key="custContracts" text="Customer Contracts">
-                                <VBox class="sapUiSmallMargin">
-                                    <macros:Table id="custContractsTable" contextPath="/CustomerContracts" metaPath="@com.sap.vocabularies.UI.v1.LineItem" readOnly="true"/>
-                                </VBox>
-                            </IconTabFilter>
-                            
-                            <IconTabFilter icon="sap-icon://purchase-connector" key="vendContracts" text="Vendor Contracts">
-                                <VBox class="sapUiSmallMargin">
-                                    <macros:Table id="vendContractsTable" contextPath="/VendorContracts" metaPath="@com.sap.vocabularies.UI.v1.LineItem" readOnly="true"/>
-                                </VBox>
-                            </IconTabFilter>
-                        </items>
-                    </IconTabBar>
-                </content>
-            </Page>
-        </pages>
-    </App>
+    <f:DynamicPage id="overviewPage" headerExpanded="true" toggleHeaderOnTitleClick="true">
+        <!-- Dynamic Page Header: Fiori Elements Vibrant Executive Header -->
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <Avatar src="sap-icon://bupd" displaySize="M" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
+                        <VBox>
+                            <Title text="Executive Overview &amp; Analytics Dashboard" level="H2"/>
+                            <Label text="Contract Management Analytics powered by Analytical Chart &amp; Integration Cards"/>
+                        </VBox>
+                    </HBox>
+                </f:heading>
+                <f:actions>
+                    <ObjectStatus text="OData Engine: Active" state="Success" icon="sap-icon://sys-enter-2" class="sapUiTinyMarginEnd"/>
+                    <ObjectStatus text="Role: Administrator" state="Information" icon="sap-icon://user-settings"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <VBox>
+                    <MessageStrip text="Real-time CAP CDS backend system connected. Displaying live analytical charts across sell-side contracts, cash flows, project allocations, and workforce." type="Success" showIcon="true" class="sapUiSmallMarginBottom"/>
+
+                    <HBox wrap="Wrap" justifyContent="SpaceBetween" alignItems="Center">
+                        <HBox class="sapUiMediumMarginEnd" wrap="Wrap">
+                            <GenericTile header="Customer Contracts" subheader="Total Value ($)" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                <TileContent footer="Revenue Cap">
+                                    <NumericContent value="{dashboardModel>/totalCustomerValue}" valueColor="Good" icon="sap-icon://customer-and-contacts"/>
+                                </TileContent>
+                            </GenericTile>
+
+                            <GenericTile header="Vendor Contracts" subheader="Total Limit ($)" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                <TileContent footer="Cost Limit">
+                                    <NumericContent value="{dashboardModel>/totalVendorLimit}" valueColor="Neutral" icon="sap-icon://customer-financial-agreement"/>
+                                </TileContent>
+                            </GenericTile>
+
+                            <GenericTile header="Active Projects" subheader="Delivery Status" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                <TileContent footer="Active Delivery">
+                                    <NumericContent value="{dashboardModel>/activeProjects}" valueColor="Good" icon="sap-icon://project-definition-triangle"/>
+                                </TileContent>
+                            </GenericTile>
+
+                            <GenericTile header="Consultants" subheader="Workforce Pool" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                <TileContent footer="Staffing Count">
+                                    <NumericContent value="{dashboardModel>/totalConsultants}" valueColor="Critical" icon="sap-icon://employee"/>
+                                </TileContent>
+                            </GenericTile>
+
+                            <GenericTile header="Logged Hours" subheader="Timesheets" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                <TileContent footer="Total Hours">
+                                    <NumericContent value="{dashboardModel>/totalTimesheetHours}" valueColor="Good" icon="sap-icon://timesheet"/>
+                                </TileContent>
+                            </GenericTile>
+                        </HBox>
+                    </HBox>
+                </VBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <!-- Dynamic Page Content: Analytical Charts & Integration Cards Grid -->
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <!-- Row 1: Analytical Chart Cards -->
+                <Title text="Analytical Chart Cards" level="H3" class="sapUiSmallMarginBottom"/>
+                <l:Grid defaultSpan="XL6 L6 M12 S12" class="sapUiSmallMarginBottom">
+                    <l:content>
+                        <!-- Analytical Donut Chart Card: Customer Contracts Status -->
+                        <w:Card id="cardContractsChart" manifest="manifests/contractsChartCard.json"/>
+
+                        <!-- Analytical Bar Chart Card: AR vs AP Financial Cash Flow -->
+                        <w:Card id="cardFinancialsChart" manifest="manifests/financialsChartCard.json"/>
+                    </l:content>
+                </l:Grid>
+
+                <!-- Row 2: Operational List & Table Cards -->
+                <Title text="Operational Lists &amp; Workforce" level="H3" class="sapUiSmallMarginBottom"/>
+                <l:Grid defaultSpan="XL6 L6 M12 S12" class="sapUiSmallMarginBottom">
+                    <l:content>
+                        <!-- Integration Card: Customer Contracts Table Card -->
+                        <w:Card id="cardCustContracts" manifest="manifests/contractsCard.json"/>
+
+                        <!-- Integration Card: Active Projects Card -->
+                        <w:Card id="cardProjects" manifest="manifests/projectsCard.json"/>
+                    </l:content>
+                </l:Grid>
+
+                <!-- Fiori Elements Macro Overview Table -->
+                <Panel headerText="Customer Contracts Fiori Elements Macro Table" class="sapUiTinyMarginBottom">
+                    <macros:Table id="ovpCustContracts" metaPath="/CustomerContracts/@com.sap.vocabularies.UI.v1.LineItem" readOnly="true"/>
+                </Panel>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
 </mvc:View>

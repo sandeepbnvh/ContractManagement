@@ -1,0 +1,30 @@
+<mvc:View xmlns:table="sap.fe.macros.table" controllerName="contractmanagementui.controller.VendorInvoicesList"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:macros="sap.fe.macros">
+    <f:DynamicPage id="vendorInvoicesDynamicPage" headerExpanded="true">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="Vendor Invoices (AP)" level="H2"/>
+                </f:heading>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <macros:FilterBar id="vendorInvoicesFilterBar" metaPath="/VendorInvoices/@com.sap.vocabularies.UI.v1.SelectionFields"/>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <macros:Table id="vendorInvoicesTable" metaPath="/VendorInvoices/@com.sap.vocabularies.UI.v1.LineItem" filterBar="vendorInvoicesFilterBar" readOnly="true">
+                    <macros:actions>
+                        <table:Action id="createVendInvoiceBtn" text="Create Vendor Invoice" press=".onPressCreate" requiresSelection="false"/>
+                        <table:Action id="deleteVendInvoiceBtn" text="Delete" press=".onPressDelete" requiresSelection="true"/>
+                    </macros:actions>
+                </macros:Table>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>
