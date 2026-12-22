@@ -7,9 +7,90 @@
     background: #ffffff !important;
 }
 
+.ciqOuterRow {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+}
+
+.ciqHistoryPane {
+    flex: 0 0 250px;
+    width: 250px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--sapList_HeaderBackground, #f8fafc);
+    border-right: 1px solid var(--sapList_BorderColor, #e2e8f0);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.ciqHistoryHeader {
+    flex: 0 0 auto;
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--sapList_BorderColor, #e2e8f0);
+}
+
+.ciqHistoryTitle {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--sapTextColor, #0f172a);
+}
+
+.ciqHistoryScroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.4rem;
+}
+
+.ciqHistoryList .sapMLIB {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 0.15rem 0 !important;
+}
+
+.ciqHistoryItem {
+    width: 100%;
+    padding: 0.45rem 0.55rem;
+    border-radius: 8px;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.ciqHistoryItem:hover {
+    background: rgba(15, 23, 42, 0.05);
+}
+
+.ciqHistoryItemActive {
+    background: rgba(0, 112, 242, 0.12) !important;
+}
+
+.ciqHistoryItemText {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 0.25rem;
+}
+
+.ciqHistoryItemTitle {
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--sapTextColor, #0f172a);
+}
+
+.ciqHistoryItemMeta {
+    font-size: 0.7rem;
+    color: var(--sapContent_LabelColor, #64748b);
+}
+
 .ciqShell {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
     height: 100%;
     width: 100%;
     overflow: hidden;
@@ -128,6 +209,16 @@
     color: #1d2d3e;
 }
 
+.ciqBotAvatar {
+    flex: 0 0 2rem !important;
+    width: 2rem !important;
+    height: 2rem !important;
+    min-width: 2rem !important;
+    border-radius: 50% !important;
+    background: #eef4ff !important;
+    border: 1px solid #d0e2ff !important;
+}
+
 .ciqAssistantBody {
     font-size: 0.95rem;
     line-height: 1.65;
@@ -138,6 +229,61 @@
 .ciqAssistantBody strong {
     font-weight: 700;
     color: #0f172a;
+}
+
+.ciqAssistantBody h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0.75rem 0 0.35rem 0;
+    color: var(--sapTextColor, #0f172a);
+}
+
+.ciqAssistantBody p {
+    margin: 0.35rem 0;
+}
+
+.ciqAssistantBody ul,
+.ciqAssistantBody ol {
+    margin: 0.35rem 0 0.5rem 1.25rem;
+    padding: 0;
+}
+
+.ciqAssistantBody li {
+    margin: 0.2rem 0;
+}
+
+.ciqAssistantBody code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85em;
+    background: var(--sapContent_LabelColorBackground, rgba(15, 23, 42, 0.06));
+    padding: 0.1rem 0.35rem;
+    border-radius: 5px;
+}
+
+.ciqMdTable,
+.ciqAssistantBody table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.6rem 0;
+    font-size: 0.87rem;
+    border: 1px solid var(--sapList_BorderColor, #e2e8f0);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.ciqMdTable th,
+.ciqMdTable td,
+.ciqAssistantBody table th,
+.ciqAssistantBody table td {
+    padding: 0.45rem 0.65rem;
+    text-align: left;
+    border-bottom: 1px solid var(--sapList_BorderColor, #e2e8f0);
+}
+
+.ciqMdTable th,
+.ciqAssistantBody table th {
+    font-weight: 700;
+    background: var(--sapList_HeaderBackground, #f8fafc);
 }
 
 /* User pill bubble (right-aligned) */
@@ -241,6 +387,17 @@
     text-align: center;
     font-size: 0.72rem;
     color: #94a3b8;
+}
+
+@keyframes ciqPulse {
+    0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+    70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+.ciqMicActive {
+    border-radius: 50%;
+    animation: ciqPulse 1.4s infinite;
 }
 
 @media (max-width: 640px) {
@@ -356,4 +513,48 @@
 
 .dashCardGrid {
     margin-bottom: 0.75rem;
+}
+
+/* ─── Adaptive Theme Variables for Dark / High-Contrast Modes ───────────── */
+.sapUiTheme-sap_horizon_dark .ciqPage,
+.sapUiTheme-sap_horizon_dark .ciqPage > section,
+.sapUiTheme-sap_horizon_dark .ciqShell,
+.sapUiTheme-sap_horizon_dark .ciqTopBar,
+.sapUiTheme-sap_horizon_dark .ciqComposerWrap,
+.sapUiTheme-sap_horizon_hcb .ciqPage,
+.sapUiTheme-sap_horizon_hcb .ciqPage > section,
+.sapUiTheme-sap_horizon_hcb .ciqShell,
+.sapUiTheme-sap_horizon_hcb .ciqTopBar,
+.sapUiTheme-sap_horizon_hcb .ciqComposerWrap,
+.sapUiTheme-sap_horizon_dark .dashPage,
+.sapUiTheme-sap_horizon_dark .dashPage > section,
+.sapUiTheme-sap_horizon_hcb .dashPage,
+.sapUiTheme-sap_horizon_hcb .dashPage > section {
+    background: var(--sapBackgroundColor) !important;
+}
+
+.sapUiTheme-sap_horizon_dark .ciqBrandTitle,
+.sapUiTheme-sap_horizon_dark .ciqWelcomeHeading,
+.sapUiTheme-sap_horizon_dark .ciqAssistantMsg,
+.sapUiTheme-sap_horizon_dark .ciqAssistantBody,
+.sapUiTheme-sap_horizon_dark .ciqAssistantBody strong,
+.sapUiTheme-sap_horizon_hcb .ciqBrandTitle,
+.sapUiTheme-sap_horizon_hcb .ciqWelcomeHeading,
+.sapUiTheme-sap_horizon_hcb .ciqAssistantBody {
+    color: var(--sapTextColor) !important;
+}
+
+.sapUiTheme-sap_horizon_dark .ciqUserBubble,
+.sapUiTheme-sap_horizon_dark .ciqUserBubble .sapMFT,
+.sapUiTheme-sap_horizon_dark .ciqComposerBox,
+.sapUiTheme-sap_horizon_hcb .ciqUserBubble,
+.sapUiTheme-sap_horizon_hcb .ciqComposerBox {
+    background: var(--sapList_Background) !important;
+    color: var(--sapTextColor) !important;
+    border-color: var(--sapField_BorderColor) !important;
+}
+
+.sapUiTheme-sap_horizon_dark .ciqTopBar,
+.sapUiTheme-sap_horizon_hcb .ciqTopBar {
+    border-bottom-color: var(--sapList_BorderColor) !important;
 }

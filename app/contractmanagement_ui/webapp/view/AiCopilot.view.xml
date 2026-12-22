@@ -5,89 +5,147 @@
     height="100%">
     <Page id="aiCopilotPage" showHeader="false" enableScrolling="false" class="ciqPage">
         <content>
-            <VBox class="ciqShell" height="100%" renderType="Bare">
-                <!-- Minimal slim top strip -->
-                <HBox alignItems="Center" justifyContent="SpaceBetween" class="ciqTopBar" renderType="Bare">
-                    <HBox alignItems="Center" renderType="Bare">
-                        <Avatar src="sap-icon://da-2" displaySize="XS" backgroundColor="Accent6" class="sapUiTinyMarginEnd"/>
-                        <Text text="ContractIQ Assistant" class="ciqBrandTitle sapUiTinyMarginEnd"/>
-                        <Text text="{aiModel>/lastMode}" class="ciqModeBadge"/>
+            <HBox class="ciqOuterRow" height="100%" width="100%" renderType="Bare">
+                <!-- Collapsible Chat History Sidebar -->
+                <VBox visible="{aiModel>/historyOpen}" class="ciqHistoryPane" renderType="Bare">
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" class="ciqHistoryHeader" renderType="Bare">
+                        <Text text="Chats" class="ciqHistoryTitle"/>
+                        <Button icon="sap-icon://add" text="New" type="Transparent" press="onClearChat"/>
                     </HBox>
-                    <HBox alignItems="Center" renderType="Bare">
-                        <Button icon="sap-icon://download" tooltip="Export chat" type="Transparent" press="onExportChat" class="sapUiTinyMarginEnd"/>
-                        <Button icon="sap-icon://add" tooltip="New chat" text="New Chat" type="Transparent" press="onClearChat"/>
-                    </HBox>
-                </HBox>
-
-                <!-- Independently scrollable message area -->
-                <VBox id="ciqScrollArea" class="ciqScrollArea" renderType="Bare">
-                    <VBox class="ciqThread" renderType="Bare">
-                        <!-- Welcome state shown until user sends first message -->
-                        <VBox visible="{= ${aiModel>/messages}.length === 0 }" alignItems="Center" class="ciqWelcomeBox" renderType="Bare">
-                            <Avatar src="sap-icon://da-2" displaySize="L" backgroundColor="Accent6"/>
-                            <Text text="How can I help with your contracts today?" class="ciqWelcomeHeading"/>
-                            <Text text="Ask about active contracts, expiring agreements, unbilled approved timesheets, or AR vs. AP invoices." class="ciqWelcomeSub"/>
-                            <HBox wrap="Wrap" justifyContent="Center" class="ciqStarterGrid" renderType="Bare">
-                                <Button text="Executive Summary" icon="sap-icon://business-objects-experience" press="onPromptChipPress" type="Ghost"/>
-                                <Button text="Expiring Contracts (90d)" icon="sap-icon://alert" press="onPromptChipPress" type="Ghost"/>
-                                <Button text="Unbilled Approved Timesheets" icon="sap-icon://timesheet" press="onPromptChipPress" type="Ghost"/>
-                                <Button text="AR vs AP Invoice Spread" icon="sap-icon://money-bills" press="onPromptChipPress" type="Ghost"/>
-                            </HBox>
-                        </VBox>
-
-                        <!-- Chat messages -->
-                        <List id="aiChatList" items="{aiModel>/messages}" showSeparators="None" backgroundDesign="Transparent" class="ciqChatList" visible="{= ${aiModel>/messages}.length > 0 }">
-                            <CustomListItem>
-                                <HBox width="100%" justifyContent="{= ${aiModel>isUser} ? 'End' : 'Start' }" class="ciqMessageRow" renderType="Bare">
-                                    <!-- Assistant message (ChatGPT style) -->
-                                    <HBox alignItems="Start" visible="{= !${aiModel>isUser} }" class="ciqAssistantMsg" renderType="Bare">
-                                        <Avatar src="sap-icon://da-2" displaySize="XS" backgroundColor="Accent6" class="sapUiSmallMarginEnd sapUiTinyMarginTop"/>
-                                        <VBox renderType="Bare">
-                                            <FormattedText htmlText="{aiModel>htmlText}" class="ciqAssistantBody"/>
-                                            <HBox alignItems="Center" class="ciqMsgActions" renderType="Bare">
-                                                <Button icon="sap-icon://copy" type="Transparent" tooltip="Copy response" press="onCopyMessage"/>
-                                            </HBox>
-                                        </VBox>
-                                    </HBox>
-
-                                    <!-- User message pill -->
-                                    <VBox visible="{= !!${aiModel>isUser} }" class="ciqUserBubble" renderType="Bare">
-                                        <FormattedText htmlText="{aiModel>htmlText}"/>
+                    <VBox class="ciqHistoryScroll" renderType="Bare">
+                        <List
+                            items="{aiModel>/sessions}"
+                            showSeparators="None"
+                            backgroundDesign="Transparent"
+                            noDataText="No saved chats yet."
+                            class="ciqHistoryList">
+                            <CustomListItem type="Active" press="onSelectSession">
+                                <HBox alignItems="Center" justifyContent="SpaceBetween" width="100%"
+                                    class="{= ${aiModel>id} === ${aiModel>/activeSessionId} ? 'ciqHistoryItem ciqHistoryItemActive' : 'ciqHistoryItem' }"
+                                    renderType="Bare">
+                                    <VBox class="ciqHistoryItemText" renderType="Bare">
+                                        <Text text="{aiModel>title}" maxLines="1" class="ciqHistoryItemTitle"/>
+                                        <Text text="{aiModel>updatedLabel}" class="ciqHistoryItemMeta"/>
                                     </VBox>
+                                    <Button icon="sap-icon://delete" type="Transparent" tooltip="Delete chat" press="onDeleteSession"/>
                                 </HBox>
                             </CustomListItem>
                         </List>
-
-                        <!-- Thinking pill -->
-                        <HBox alignItems="Center" visible="{aiModel>/thinking}" class="ciqThinkingPill" renderType="Bare">
-                            <BusyIndicator size="0.9rem"/>
-                            <Text text="Analyzing live contract &amp; financial data..."/>
-                        </HBox>
-
-                        <core:HTML id="aiBottomAnchor" content='&lt;div id="ciq-scroll-anchor"&gt;&lt;/div&gt;'/>
                     </VBox>
                 </VBox>
 
-                <!-- Pinned bottom ChatGPT-style composer -->
-                <VBox class="ciqComposerWrap" renderType="Bare">
-                    <HBox alignItems="Center" class="ciqComposerBox" renderType="Bare">
-                        <Input
-                            id="aiPromptInput"
-                            value="{aiModel>/draftPrompt}"
-                            placeholder="Message ContractIQ Assistant..."
-                            submit="onSendInput"
-                            width="100%"
-                            class="ciqComposerInput"/>
-                        <Button
-                            icon="sap-icon://paper-plane"
-                            tooltip="Send"
-                            type="Emphasized"
-                            enabled="{= !${aiModel>/thinking} }"
-                            press="onSendInput"/>
+                <!-- Main Chat Column -->
+                <VBox class="ciqShell" height="100%" renderType="Bare">
+                    <!-- Minimal slim top strip -->
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" class="ciqTopBar" renderType="Bare">
+                        <HBox alignItems="Center" renderType="Bare">
+                            <Button
+                                icon="{= ${aiModel>/historyOpen} ? 'sap-icon://close-command-field' : 'sap-icon://history' }"
+                                tooltip="{= ${aiModel>/historyOpen} ? 'Hide chat history' : 'Show chat history' }"
+                                type="Transparent"
+                                press="onToggleHistory"
+                                class="sapUiTinyMarginEnd"/>
+                            <Avatar src="sap-icon://da-2" displaySize="XS" backgroundColor="Accent6" class="sapUiTinyMarginEnd"/>
+                            <Text text="ContractIQ Assistant" class="ciqBrandTitle sapUiTinyMarginEnd"/>
+                            <Text text="{aiModel>/lastMode}" class="ciqModeBadge"/>
+                        </HBox>
+                        <HBox alignItems="Center" renderType="Bare">
+                            <Button icon="sap-icon://download" tooltip="Export chat" type="Transparent" press="onExportChat" class="sapUiTinyMarginEnd"/>
+                            <Button icon="sap-icon://add" tooltip="New chat" text="New Chat" type="Transparent" press="onClearChat"/>
+                        </HBox>
                     </HBox>
-                    <Text text="Answers are grounded in your live contract, project, timesheet, and invoice data." class="ciqDisclaimer"/>
+
+                    <!-- Independently scrollable message area -->
+                    <VBox id="ciqScrollArea" class="ciqScrollArea" renderType="Bare">
+                        <VBox class="ciqThread" renderType="Bare">
+                            <!-- Welcome state shown until user sends first message -->
+                            <VBox visible="{= ${aiModel>/messages}.length === 0 }" alignItems="Center" class="ciqWelcomeBox" renderType="Bare">
+                                <Avatar src="sap-icon://da-2" displaySize="L" backgroundColor="Accent6"/>
+                                <Text text="How can I help with your contracts today?" class="ciqWelcomeHeading"/>
+                                <Text text="Ask about active contracts, expiring agreements, unbilled approved timesheets, or AR vs. AP invoices." class="ciqWelcomeSub"/>
+                                <HBox wrap="Wrap" justifyContent="Center" class="ciqStarterGrid" renderType="Bare">
+                                    <Button text="Executive Summary" icon="sap-icon://business-objects-experience" press="onPromptChipPress" type="Ghost"/>
+                                    <Button text="Expiring Contracts (90d)" icon="sap-icon://alert" press="onPromptChipPress" type="Ghost"/>
+                                    <Button text="Unbilled Approved Timesheets" icon="sap-icon://timesheet" press="onPromptChipPress" type="Ghost"/>
+                                    <Button text="AR vs AP Invoice Spread" icon="sap-icon://money-bills" press="onPromptChipPress" type="Ghost"/>
+                                </HBox>
+                            </VBox>
+
+                            <!-- Chat messages -->
+                            <List id="aiChatList" items="{aiModel>/messages}" showSeparators="None" backgroundDesign="Transparent" class="ciqChatList" visible="{= ${aiModel>/messages}.length > 0 }">
+                                <CustomListItem>
+                                    <HBox width="100%" justifyContent="{= ${aiModel>isUser} ? 'End' : 'Start' }" class="ciqMessageRow" renderType="Bare">
+                                        <!-- Assistant message -->
+                                        <HBox alignItems="Start" visible="{= !${aiModel>isUser} }" class="ciqAssistantMsg" renderType="Bare">
+                                            <Avatar src="sap-icon://da-2" displaySize="XS" displayShape="Circle" backgroundColor="Accent6" class="ciqBotAvatar sapUiSmallMarginEnd sapUiTinyMarginTop"/>
+                                            <VBox renderType="Bare">
+                                                <core:HTML content="{aiModel>htmlText}"/>
+                                                <HBox alignItems="Center" class="ciqMsgActions" renderType="Bare">
+                                                    <Button icon="sap-icon://copy" type="Transparent" tooltip="Copy response" press="onCopyMessage"/>
+                                                </HBox>
+                                            </VBox>
+                                        </HBox>
+
+                                        <!-- User message pill -->
+                                        <VBox visible="{= !!${aiModel>isUser} }" class="ciqUserBubble" renderType="Bare">
+                                            <Text text="{aiModel>rawText}"/>
+                                        </VBox>
+                                    </HBox>
+                                </CustomListItem>
+                            </List>
+
+                            <!-- Thinking pill -->
+                            <HBox alignItems="Center" visible="{aiModel>/thinking}" class="ciqThinkingPill" renderType="Bare">
+                                <BusyIndicator size="0.9rem"/>
+                                <Text text="Analyzing live contract &amp; financial data..."/>
+                            </HBox>
+
+                            <core:HTML id="aiBottomAnchor" content='&lt;div id="ciq-scroll-anchor"&gt;&lt;/div&gt;'/>
+                        </VBox>
+                    </VBox>
+
+                    <!-- Pinned bottom ChatGPT-style composer -->
+                    <VBox class="ciqComposerWrap" renderType="Bare">
+                        <HBox alignItems="Center" class="ciqComposerBox" renderType="Bare">
+                            <Input
+                                id="aiPromptInput"
+                                value="{aiModel>/draftPrompt}"
+                                placeholder="{= ${aiModel>/listening} ? 'Listening... speak now' : 'Message ContractIQ Assistant...' }"
+                                submit="onSendInput"
+                                width="100%"
+                                class="ciqComposerInput"/>
+                            <Select
+                                id="aiVoiceLangSelect"
+                                selectedKey="{aiModel>/voiceLang}"
+                                change="onVoiceLangChange"
+                                width="6.2rem"
+                                tooltip="Voice input language"
+                                class="ciqVoiceLangSelect">
+                                <core:Item key="en-US" text="EN (US)"/>
+                                <core:Item key="en-IN" text="EN (IN)"/>
+                                <core:Item key="kn-IN" text="ಕನ್ನಡ"/>
+                                <core:Item key="hi-IN" text="हिन्दी"/>
+                                <core:Item key="te-IN" text="తెలుగు"/>
+                                <core:Item key="ta-IN" text="தமிழ்"/>
+                            </Select>
+                            <Button
+                                id="aiMicBtn"
+                                icon="sap-icon://microphone"
+                                tooltip="{= ${aiModel>/listening} ? 'Stop listening' : 'Voice input (speech to text)' }"
+                                type="{= ${aiModel>/listening} ? 'Reject' : 'Transparent' }"
+                                press="onToggleVoiceInput"
+                                class="{= ${aiModel>/listening} ? 'ciqMicActive' : '' }"/>
+                            <Button
+                                icon="sap-icon://paper-plane"
+                                tooltip="Send"
+                                type="Emphasized"
+                                enabled="{= !${aiModel>/thinking} }"
+                                press="onSendInput"/>
+                        </HBox>
+                        <Text text="Answers are grounded in your live contract, project, timesheet, and invoice data." class="ciqDisclaimer"/>
+                    </VBox>
                 </VBox>
-            </VBox>
+            </HBox>
         </content>
     </Page>
 </mvc:View>

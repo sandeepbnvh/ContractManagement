@@ -7,25 +7,223 @@ sap.ui.define([
 
     function toHtml(sMarkdown) {
         if (!sMarkdown) return "";
-        return String(sMarkdown)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-            .replace(/\n- /g, "<br/>• ")
-            .replace(/\n/g, "<br/>");
+        const sRaw = String(sMarkdown);
+        const sParsed = (window.marked && typeof window.marked.parse === "function")
+            ? window.marked.parse(sRaw, { gfm: true, breaks: true })
+            : sRaw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>");
+        const sSafe = (window.DOMPurify && typeof window.DOMPurify.sanitize === "function")
+            ? window.DOMPurify.sanitize(sParsed)
+            : sParsed;
+        return `<div class="ciqAssistantBody">${sSafe}</div>`;
+    }
+
+    function fmtUpdated(nTs) {
+        try {
+            const d = new Date(nTs);
+            return d.toLocaleDateString([], { month: "short", day: "numeric" }) + " · " +
+                d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        } catch {
+            return "";
+        }
     }
 
     return BaseController.extend("contractmanagementui.controller.AiCopilot", {
         onInit() {
             BaseController.prototype.onInit.apply(this, arguments);
+            const sSavedLang = localStorage.getItem("ciq_voice_lang") || navigator.language || "en-IN";
             const oModel = new JSONModel({
                 lastMode: "Live",
                 thinking: false,
+                listening: false,
+                voiceLang: sSavedLang,
+                historyOpen: true,
+                activeSessionId: null,
                 draftPrompt: "",
+                sessions: [],
                 messages: []
             });
             this.getView().setModel(oModel, "aiModel");
+
+            const oRoute = this.getRouter().getRoute("AiCopilot");
+            if (oRoute) {
+                oRoute.attachPatternMatched(this._loadSessions, this);
+            }
+        },
+
+        onExit() {
+            this._stopVoiceInput();
+        },
+
+        _storageKey() {
+            const oUser = this.getUsrData();
+            return `ciq_chats_${(oUser && oUser.username) || "guest"}`;
+        },
+
+        _loadSessions() {
+            const oModel = this.getView().getModel("aiModel");
+            let aSessions = [];
+            try {
+                aSessions = JSON.parse(localStorage.getItem(this._storageKey()) || "[]");
+                if (!Array.isArray(aSessions)) aSessions = [];
+            } catch {
+                aSessions = [];
+            }
+            aSessions.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            oModel.setProperty("/sessions", aSessions);
+
+            const sCurId = oModel.getProperty("/activeSessionId");
+            if (sCurId) {
+                const oFound = aSessions.find(s => s.id === sCurId);
+                if (oFound) {
+                    oModel.setProperty("/messages", (oFound.messages || []).map(m => Object.assign({}, m, { htmlText: toHtml(m.rawText) })));
+                }
+            }
+        },
+
+        _persistCurrentSession(aMsgs, sLastMode) {
+            const oModel = this.getView().getModel("aiModel");
+            if (!aMsgs.length) return;
+
+            let sId = oModel.getProperty("/activeSessionId");
+            let aSessions = [...(oModel.getProperty("/sessions") || [])];
+            const nNow = Date.now();
+            const oFirstUser = aMsgs.find(m => m.isUser);
+            const sTitle = ((oFirstUser && oFirstUser.rawText) || "New Chat").slice(0, 48);
+
+            const aCleanMsgs = aMsgs.map(m => ({
+                isUser: !!m.isUser,
+                sender: m.sender,
+                mode: m.mode,
+                rawText: m.rawText
+            }));
+
+            let oSession = sId ? aSessions.find(s => s.id === sId) : null;
+            if (!oSession) {
+                sId = "chat_" + nNow + "_" + Math.random().toString(36).slice(2, 6);
+                oSession = { id: sId, title: sTitle, updatedAt: nNow, updatedLabel: fmtUpdated(nNow), mode: sLastMode || "Live", messages: aCleanMsgs };
+                aSessions.unshift(oSession);
+                oModel.setProperty("/activeSessionId", sId);
+            } else {
+                oSession.title = sTitle;
+                oSession.updatedAt = nNow;
+                oSession.updatedLabel = fmtUpdated(nNow);
+                oSession.mode = sLastMode || oSession.mode;
+                oSession.messages = aCleanMsgs;
+                aSessions.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            }
+
+            // Keep last 40 conversations
+            aSessions = aSessions.slice(0, 40);
+            oModel.setProperty("/sessions", aSessions);
+            try {
+                localStorage.setItem(this._storageKey(), JSON.stringify(aSessions));
+            } catch {
+                // Storage quota guard
+            }
+        },
+
+        onToggleHistory() {
+            const oModel = this.getView().getModel("aiModel");
+            oModel.setProperty("/historyOpen", !oModel.getProperty("/historyOpen"));
+        },
+
+        onSelectSession(oEvent) {
+            const oCtx = oEvent.getSource().getBindingContext("aiModel");
+            const oSession = oCtx && oCtx.getObject();
+            if (!oSession) return;
+            const oModel = this.getView().getModel("aiModel");
+            oModel.setProperty("/activeSessionId", oSession.id);
+            oModel.setProperty("/lastMode", oSession.mode || "Live");
+            oModel.setProperty("/messages", (oSession.messages || []).map(m => Object.assign({}, m, { htmlText: toHtml(m.rawText) })));
+            this._scrollToBottom();
+        },
+
+        onDeleteSession(oEvent) {
+            oEvent.stopPropagation && oEvent.stopPropagation();
+            const oCtx = oEvent.getSource().getBindingContext("aiModel");
+            const oSession = oCtx && oCtx.getObject();
+            if (!oSession) return;
+            const oModel = this.getView().getModel("aiModel");
+            const aNext = (oModel.getProperty("/sessions") || []).filter(s => s.id !== oSession.id);
+            oModel.setProperty("/sessions", aNext);
+            try {
+                localStorage.setItem(this._storageKey(), JSON.stringify(aNext));
+            } catch {}
+            if (oModel.getProperty("/activeSessionId") === oSession.id) {
+                oModel.setProperty("/activeSessionId", null);
+                oModel.setProperty("/messages", []);
+            }
+            MessageToast.show("Chat deleted.");
+        },
+
+        _stopVoiceInput() {
+            if (this._oRecognition) {
+                try { this._oRecognition.stop(); } catch {}
+            }
+            const oModel = this.getView().getModel("aiModel");
+            if (oModel) oModel.setProperty("/listening", false);
+        },
+
+        onVoiceLangChange(oEvent) {
+            const sLang = oEvent.getParameter("selectedItem").getKey();
+            localStorage.setItem("ciq_voice_lang", sLang);
+            this.getView().getModel("aiModel").setProperty("/voiceLang", sLang);
+            if (this._oRecognition) {
+                this._oRecognition.lang = sLang;
+            }
+            MessageToast.show(`Voice language set to ${oEvent.getParameter("selectedItem").getText()}.`);
+        },
+
+        onToggleVoiceInput() {
+            const oAiModel = this.getView().getModel("aiModel");
+            if (oAiModel.getProperty("/listening")) {
+                this._stopVoiceInput();
+                return;
+            }
+
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                MessageToast.show("Speech-to-text is not supported in this browser. Try Chrome or Edge.");
+                return;
+            }
+
+            const sLang = oAiModel.getProperty("/voiceLang") || navigator.language || "en-IN";
+            if (!this._oRecognition) {
+                const oRec = new SpeechRec();
+                oRec.lang = sLang;
+                oRec.interimResults = true;
+                oRec.continuous = false;
+
+                oRec.onstart = () => {
+                    this._sVoiceBase = (oAiModel.getProperty("/draftPrompt") || "").trim();
+                    oAiModel.setProperty("/listening", true);
+                };
+                oRec.onresult = (event) => {
+                    let sTranscript = "";
+                    for (let i = 0; i < event.results.length; i++) {
+                        sTranscript += event.results[i][0].transcript;
+                    }
+                    const sCombined = (this._sVoiceBase ? this._sVoiceBase + " " : "") + sTranscript.trim();
+                    oAiModel.setProperty("/draftPrompt", sCombined);
+                };
+                oRec.onerror = (event) => {
+                    oAiModel.setProperty("/listening", false);
+                    if (event.error !== "aborted" && event.error !== "no-speech") {
+                        MessageToast.show(`Voice input error: ${event.error}`);
+                    }
+                };
+                oRec.onend = () => {
+                    oAiModel.setProperty("/listening", false);
+                };
+                this._oRecognition = oRec;
+            }
+
+            this._oRecognition.lang = sLang;
+            try {
+                this._oRecognition.start();
+            } catch {
+                oAiModel.setProperty("/listening", false);
+            }
         },
 
         _scrollToBottom() {
@@ -63,7 +261,9 @@ sap.ui.define([
         },
 
         onClearChat() {
-            this.getView().getModel("aiModel").setProperty("/messages", []);
+            const oModel = this.getView().getModel("aiModel");
+            oModel.setProperty("/activeSessionId", null);
+            oModel.setProperty("/messages", []);
             MessageToast.show("Started new chat.");
         },
 
@@ -90,6 +290,11 @@ sap.ui.define([
             const aMsgs = [...(oAiModel.getProperty("/messages") || [])];
             const oUser = this.getUsrData();
 
+            const aHistory = aMsgs
+                .slice(-10)
+                .map(m => ({ role: m.isUser ? "user" : "assistant", content: m.rawText || "" }))
+                .filter(m => m.content.trim());
+
             aMsgs.push({
                 isUser: true,
                 sender: (oUser && oUser.username) || "You",
@@ -99,28 +304,31 @@ sap.ui.define([
             });
             oAiModel.setProperty("/messages", aMsgs);
             oAiModel.setProperty("/thinking", true);
+            this._persistCurrentSession(aMsgs, oAiModel.getProperty("/lastMode"));
             this._scrollToBottom();
 
             try {
                 const oRes = await fetch("/odata/v4/analytics/askAssistant", {
                     method: "POST",
                     headers: this.getAuthHeaders(),
-                    body: JSON.stringify({ prompt: sPrompt })
+                    body: JSON.stringify({ prompt: sPrompt, history: aHistory })
                 });
                 const oData = await oRes.json();
                 if (!oRes.ok) {
                     throw new Error((oData && oData.error && oData.error.message) || "AI request failed");
                 }
 
+                const sMode = oData.mode || "Live";
                 aMsgs.push({
                     isUser: false,
                     sender: "ContractIQ Assistant",
-                    mode: oData.mode || "Live",
+                    mode: sMode,
                     rawText: oData.answer || "",
                     htmlText: toHtml(oData.answer || "")
                 });
                 oAiModel.setProperty("/messages", aMsgs);
-                if (oData.mode) oAiModel.setProperty("/lastMode", oData.mode);
+                oAiModel.setProperty("/lastMode", sMode);
+                this._persistCurrentSession(aMsgs, sMode);
             } catch (err) {
                 MessageToast.show(err.message || "Failed to query ContractIQ Assistant");
             } finally {

@@ -11,6 +11,8 @@
         }
     </style>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="lib/marked.umd.js"></script>
+    <script src="lib/purify.min.js"></script>
     <script
         id="sap-ui-bootstrap"
         src="https://sapui5.hana.ondemand.com/1.148.1/resources/sap-ui-core.js"
@@ -23,6 +25,21 @@
         data-sap-ui-async="true"
         data-sap-ui-frame-options="trusted"
     ></script>
+    <script>
+        (function () {
+            var pref = localStorage.getItem("app_theme") || "system";
+            var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            var map = {
+                system: dark ? "sap_horizon_dark" : "sap_horizon",
+                light: "sap_horizon",
+                dark: "sap_horizon_dark",
+                hcb: "sap_horizon_hcb",
+                hcw: "sap_horizon_hcw"
+            };
+            var el = document.getElementById("sap-ui-bootstrap");
+            if (el) el.setAttribute("data-sap-ui-theme", map[pref] || map.system);
+        })();
+    </script>
 </head>
 <body class="sapUiBody sapUiSizeCompact" id="content">
     <div

@@ -11,11 +11,15 @@ sap.ui.define([
     "sap/m/MessageItem",
     "sap/m/Dialog",
     "sap/m/Button",
+    "sap/m/Input",
+    "sap/m/TextArea",
+    "sap/m/Label",
+    "sap/m/VBox",
     "sap/ui/comp/smartform/SmartForm",
     "sap/ui/comp/smartform/Group",
     "sap/ui/comp/smartform/GroupElement",
     "sap/ui/comp/smartfield/SmartField"
-], function (Controller, History, Messaging, Message, coreLibrary, JSONModel, MessageBox, MessageToast, MessagePopover, MessageItem, Dialog, Button, SmartForm, Group, GroupElement, SmartField) {
+], function (Controller, History, Messaging, Message, coreLibrary, JSONModel, MessageBox, MessageToast, MessagePopover, MessageItem, Dialog, Button, Input, TextArea, Label, VBox, SmartForm, Group, GroupElement, SmartField) {
     "use strict";
 
     const MessageType = coreLibrary.MessageType;
@@ -344,7 +348,14 @@ sap.ui.define([
 
                 if (rNotes.ok) {
                     const d = await rNotes.json();
-                    oCollab.setProperty("/notes", d.value || []);
+                    const aNotes = (d.value || []).map(n => {
+                        const dt = n.createdAt ? new Date(n.createdAt) : null;
+                        return Object.assign({}, n, {
+                            createdAtDate: dt,
+                            createdAtLabel: dt ? dt.toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""
+                        });
+                    });
+                    oCollab.setProperty("/notes", aNotes);
                 }
                 if (rAttach.ok) {
                     const d = await rAttach.json();
@@ -363,6 +374,157 @@ sap.ui.define([
             } finally {
                 oCollab.setProperty("/loading", false);
             }
+        },
+
+        getNoteDateGroup(oContext) {
+            const sIso = oContext && oContext.getProperty("createdAt");
+            const sKey = sIso ? new Date(sIso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Recent";
+            return { key: sKey, text: sKey };
+        },
+
+        async onPostNote(oEvent) {
+            const sContent = (oEvent.getParameter("value") || "").trim();
+            if (!sContent) return;
+            const oUser = this.getUsrData() || {};
+            const oRes = await fetch("/odata/v4/collaboration/Notes", {
+                method: "POST",
+                headers: this.getAuthHeaders(),
+                body: JSON.stringify({
+                    refId: this._sCurrentRefId,
+                    refType: this._sCollabRefType,
+                    title: "Note",
+                    content: sContent,
+                    author: oUser.fullName || oUser.username || "User"
+                })
+            });
+            if (oRes.ok) {
+                MessageToast.show("Note posted.");
+                this.loadCollaborationData(this._sCurrentRefId);
+            } else {
+                MessageBox.error("Could not post note.");
+            }
+        },
+
+        onTimelineCustomAction(oEvent) {
+            const sKey = oEvent.getParameter("key");
+            if (sKey === "Edit") {
+                this.onEditNote(oEvent);
+            } else if (sKey === "Delete") {
+                this.onDeleteNote(oEvent);
+            }
+        },
+
+        async onReplyNote(oEvent) {
+            const sText = (oEvent.getParameter("value") || "").trim();
+            if (!sText) return;
+            const oCtx = oEvent.getSource().getBindingContext("collab");
+            const sOrigAuthor = (oCtx && oCtx.getProperty("author")) || "";
+            const oUser = this.getUsrData() || {};
+            const oRes = await fetch("/odata/v4/collaboration/Notes", {
+                method: "POST",
+                headers: this.getAuthHeaders(),
+                body: JSON.stringify({
+                    refId: this._sCurrentRefId,
+                    refType: this._sCollabRefType,
+                    title: "Reply",
+                    content: sOrigAuthor ? `@${sOrigAuthor}: ${sText}` : sText,
+                    author: oUser.fullName || oUser.username || "User"
+                })
+            });
+            if (oRes.ok) {
+                MessageToast.show("Reply posted.");
+                this.loadCollaborationData(this._sCurrentRefId);
+            } else {
+                MessageBox.error("Could not post reply.");
+            }
+        },
+
+        onEditNote(oEvent) {
+            const oCtx = oEvent.getSource().getBindingContext("collab");
+            const oNote = oCtx && oCtx.getObject();
+            if (!oNote || !oNote.ID) return;
+
+            const oContentArea = new TextArea({ value: oNote.content || "", rows: 4, width: "100%", growing: true });
+
+            const oDialog = new Dialog({
+                title: "Edit Note",
+                contentWidth: "30rem",
+                content: [
+                    new VBox({
+                        items: [
+                            new Label({ text: "Note", labelFor: oContentArea }),
+                            oContentArea
+                        ]
+                    }).addStyleClass("sapUiSmallMargin")
+                ],
+                beginButton: new Button({
+                    text: "Save",
+                    type: "Emphasized",
+                    press: async () => {
+                        const sContent = (oContentArea.getValue() || "").trim();
+                        if (!sContent) {
+                            MessageToast.show("Note text cannot be empty.");
+                            return;
+                        }
+                        oDialog.setBusy(true);
+                        try {
+                            const oRes = await fetch(`/odata/v4/collaboration/Notes(${oNote.ID})`, {
+                                method: "PATCH",
+                                headers: this.getAuthHeaders(),
+                                body: JSON.stringify({ content: sContent })
+                            });
+                            if (oRes.ok) {
+                                MessageToast.show("Note updated.");
+                                oDialog.close();
+                                this.loadCollaborationData(this._sCurrentRefId);
+                            } else {
+                                MessageBox.error("Could not update note.");
+                            }
+                        } catch (err) {
+                            MessageBox.error(err.message || "Could not update note.");
+                        } finally {
+                            oDialog.setBusy(false);
+                        }
+                    }
+                }),
+                endButton: new Button({
+                    text: "Cancel",
+                    press: () => oDialog.close()
+                }),
+                afterClose: () => oDialog.destroy()
+            });
+
+            this.getView().addDependent(oDialog);
+            oDialog.open();
+        },
+
+        onDeleteNote(oEvent) {
+            const oCtx = oEvent.getSource().getBindingContext("collab");
+            const oNote = oCtx && oCtx.getObject();
+            if (!oNote || !oNote.ID) return;
+
+            MessageBox.confirm("Delete this note?", {
+                title: "Confirm Delete",
+                actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL],
+                emphasizedAction: MessageBox.Action.CANCEL,
+                onClose: async (sAction) => {
+                    if (sAction !== MessageBox.Action.DELETE) return;
+                    try {
+                        const oRes = await fetch(`/odata/v4/collaboration/Notes(${oNote.ID})`, {
+                            method: "DELETE",
+                            headers: this.getAuthHeaders(false)
+                        });
+                        if (oRes.ok) {
+                            MessageToast.show("Note deleted.");
+                            this.loadCollaborationData(this._sCurrentRefId);
+                        } else {
+                            MessageBox.error("Could not delete note.");
+                        }
+                    } catch (err) {
+                        MessageBox.error(err.message || "Could not delete note.");
+                    }
+                }
+            });
         },
 
         async onAddNote() {

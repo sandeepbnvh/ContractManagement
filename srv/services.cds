@@ -179,7 +179,11 @@ service AnalyticsService {
     @readonly entity AuditLogs as projection on changelog.Changes;
 
     action askAssistant(
-        prompt : String
+        prompt  : String,
+        history : array of {
+            role    : String;
+            content : String;
+        }
     ) returns {
         answer    : String;
         mode      : String;
