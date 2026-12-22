@@ -1,0 +1,2 @@
+sap.ui.define(["./BaseController"],function(e){"use strict";return e.extend("contractmanagementui.controller.VendorPOsList",{onCreatePress(){this.getRouter().navTo("VendorPOsObjectPage",{key:"new"})},onRowPress(e){const t=e.getParameter("listItem")||e.getSource();const n=t&&t.getBindingContext()&&t.getBindingContext().getObject();if(n&&n.ID)this.getRouter().navTo("VendorPOsObjectPage",{key:n.ID})}})});
+//# sourceMappingURL=VendorPOsList.controller.js.map

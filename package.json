@@ -26,6 +26,7 @@
     "cds-plugin-ui5": "^0.17.5"
   },
   "scripts": {
+    "build:ui": "npm --prefix app/contractmanagement_ui run build",
     "start": "cds-serve",
     "test": "node --test test/*.test.js",
     "watch-contractmanagement_ui": "cds watch --open contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false"

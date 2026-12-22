@@ -1,0 +1,39 @@
+<mvc:View controllerName="contractmanagementui.controller.ConsultantsList"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:smartFilterBar="sap.ui.comp.smartfilterbar"
+    xmlns:smartTable="sap.ui.comp.smarttable"
+    xmlns:core="sap.ui.core">
+    <f:DynamicPage headerExpanded="true">
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <smartFilterBar:SmartFilterBar id="consFilterBar" entitySet="Consultants" enableBasicSearch="true" persistencyKey="SFB_Consultants"/>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox class="sapUiSmallMargin">
+                <smartTable:SmartTable id="consSmartTable" entitySet="Consultants" smartFilterId="consFilterBar"
+                    tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                    showRowCount="true" enableAutoBinding="true" requestAtLeastFields="ID,statusCriticality"
+                    initiallyVisibleFields="employeeId,fullName,designation,source_code,sellRate,currency_code,status_code"
+                    header="Consultants">
+                    
+                    <smartTable:customToolbar>
+                        <OverflowToolbar>
+                            <ToolbarSpacer/>
+                            <Button text="Create" icon="sap-icon://add" type="Emphasized" press="onCreatePress"/>
+                            <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDeleteSelected"/>
+                        </OverflowToolbar>
+                    </smartTable:customToolbar>
+                    <Table mode="MultiSelect" itemPress="onRowPress">
+                        <noData>
+                            <IllustratedMessage illustrationType="sapIllus-NoData" title="No records found" description="Try adjusting your filters or create a new record."/>
+                        </noData>
+                        <items><ColumnListItem type="Navigation"/></items>
+                    </Table>
+                </smartTable:SmartTable>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

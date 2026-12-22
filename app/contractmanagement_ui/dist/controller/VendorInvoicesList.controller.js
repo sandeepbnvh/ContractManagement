@@ -1,0 +1,2 @@
+sap.ui.define(["./BaseController"],function(e){"use strict";return e.extend("contractmanagementui.controller.VendorInvoicesList",{onInit(){const e=this.getOwnerComponent().getModel("billingModel");if(e)this.getView().setModel(e)},onCreatePress(){this.getRouter().navTo("VendorInvoicesObjectPage",{key:"new"})},onRowPress(e){const t=e.getParameter("listItem")||e.getSource();const n=t&&t.getBindingContext()&&t.getBindingContext().getObject();if(n&&n.ID)this.getRouter().navTo("VendorInvoicesObjectPage",{key:n.ID})}})});
+//# sourceMappingURL=VendorInvoicesList.controller.js.map

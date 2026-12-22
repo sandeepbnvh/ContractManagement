@@ -1,0 +1,79 @@
+<mvc:View controllerName="contractmanagementui.controller.CustomerInvoicesObjectPage"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:uxap="sap.uxap"
+    xmlns:smartForm="sap.ui.comp.smartform"
+    xmlns:smartField="sap.ui.comp.smartfield"
+    xmlns:smartTable="sap.ui.comp.smarttable">
+    <uxap:ObjectPageLayout upperCaseAnchorBar="false" id="ciObjectPage" enableLazyLoading="false" showTitleInHeaderContent="true">
+        <uxap:headerTitle>
+            <uxap:ObjectPageDynamicHeaderTitle>
+                <uxap:breadcrumbs><Breadcrumbs><Link text="Customer Invoices" press="onBackToList"/><Link text="{invoiceNumber}"/></Breadcrumbs></uxap:breadcrumbs>
+                <uxap:expandedHeading><Title text="{= ${invoiceNumber} || 'New Customer Invoice' }" wrapping="true"/></uxap:expandedHeading>
+                <uxap:snappedHeading><Title text="{= ${invoiceNumber} || 'New Customer Invoice' }" wrapping="true"/></uxap:snappedHeading>
+                <uxap:actions>
+                    <Button id="msgPopoverBtn" icon="sap-icon://message-popup" type="Negative" text="{= ${message>/}.length }" visible="{= ${message>/}.length > 0 }" press="onOpenMessagePopover"/>
+                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
+                    <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
+                    <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
+                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} }"/>
+                </uxap:actions>
+            </uxap:ObjectPageDynamicHeaderTitle>
+        </uxap:headerTitle>
+        <uxap:headerContent>
+            <HBox wrap="Wrap">
+                <ObjectStatus title="Total" text="{totalAmount} {currency_code}" state="Success" class="sapUiMediumMarginEnd"/>
+                <ObjectStatus title="Status" text="{status_code}" state="{path: 'status_code', formatter: '.formatStatusState'}"/>
+            </HBox>
+        </uxap:headerContent>
+        <uxap:sections>
+            <uxap:ObjectPageSection titleUppercase="false" title="Getting Started" visible="{ui>/isNew}" showTitle="false">
+                <uxap:subSections><uxap:ObjectPageSubSection>
+                    <MessageStrip text="Fill in the required fields below and click Save to unlock line items, notes, attachments, and change history." type="Information" showIcon="true"/>
+                </uxap:ObjectPageSubSection></uxap:subSections>
+            </uxap:ObjectPageSection>
+            <uxap:ObjectPageSection titleUppercase="false" title="General Information">
+                <uxap:subSections><uxap:ObjectPageSubSection>
+                    <smartForm:SmartForm id="ciSmartForm" editable="{ui>/editable}">
+                        <smartForm:Group label="Invoice Details">
+                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{invoiceNumber}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{customer_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{project_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{customerContract_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{customerPO_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{billingPeriodStart}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{billingPeriodEnd}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{totalAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{taxAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{currency_code}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{dueDate}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}"/></smartForm:GroupElement>
+                        </smartForm:Group>
+                    </smartForm:SmartForm>
+                </uxap:ObjectPageSubSection></uxap:subSections>
+            </uxap:ObjectPageSection>
+            <uxap:ObjectPageSection titleUppercase="false" title="Invoice Line Items" visible="{= !${ui>/isNew} }">
+                <uxap:subSections><uxap:ObjectPageSubSection>
+                    <smartTable:SmartTable id="ciItemsTable" entitySet="CustomerInvoiceItems" tableBindingPath="items"
+                        tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                        showRowCount="true" enableAutoBinding="true"
+                        initiallyVisibleFields="itemNumber,description,quantity,rate,amount"
+                        header="Invoice Items">
+                        <smartTable:customToolbar>
+                            <OverflowToolbar>
+                                <ToolbarSpacer/>
+                                <Button text="Add Line Item" icon="sap-icon://add" type="Emphasized" press="onAddCustomerInvoiceItem"/>
+                                <Button text="Remove" icon="sap-icon://delete" type="Reject" press="onDeleteChildTableRow">
+                                    <customData><core:CustomData key="tableId" value="ciItemsTable"/></customData>
+                                </Button>
+                            </OverflowToolbar>
+                        </smartTable:customToolbar>
+                        <Table mode="SingleSelectLeft"/>
+                    </smartTable:SmartTable>
+                </uxap:ObjectPageSubSection></uxap:subSections>
+            </uxap:ObjectPageSection>
+                    <core:Fragment fragmentName="contractmanagementui.view.fragment.CollaborationSection" type="XML"/>
+        </uxap:sections>
+    </uxap:ObjectPageLayout>
+</mvc:View>
