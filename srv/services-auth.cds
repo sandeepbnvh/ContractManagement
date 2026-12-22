@@ -8,6 +8,12 @@ using {
 } from './services';
 
 // ─── AuthService ─────────────────────────────────────────────────────────────
+// Allow anonymous access at the service gate so login / register / googleAuth
+// (annotated @(requires: 'any')) work in NODE_ENV=production where CAP defaults
+// unannotated services to ['authenticated-user']. Every entity and other action
+// in AuthService keeps its own explicit @restrict / @requires below.
+annotate AuthService with @(requires: 'any');
+
 annotate AuthService.Users with @restrict: [
     { grant: '*', to: 'Admin' },
     { grant: ['READ', 'UPDATE'], to: ['Consultant', 'Partner'], where: 'username = $user' }
