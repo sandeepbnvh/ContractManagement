@@ -10,6 +10,7 @@ const { registerAttachmentsHandlers }      = require('./handlers/attachments-han
 const { registerDashboardHandlers }        = require('./handlers/dashboard-handler');
 const { registerAiAssistantHandlers }      = require('./handlers/ai-assistant-handler');
 const { registerStatusCriticalityHandlers } = require('./handlers/status-criticality-handler');
+const { registerAuditLogHandlers }          = require('./handlers/audit-log-handler');
 
 module.exports = cds.service.impl(async function () {
     const name = this.name;
@@ -22,15 +23,18 @@ module.exports = cds.service.impl(async function () {
         registerBusinessPartnersHandlers(this);
         registerConsultantsHandlers(this);
         registerStatusCriticalityHandlers(this);
+        registerAuditLogHandlers(this);
     } else if (name === 'ContractingService') {
         registerSequenceHandlers(this);
         registerInvoicesHandlers(this);
         registerStatusCriticalityHandlers(this);
+        registerAuditLogHandlers(this);
     } else if (name === 'BillingService') {
         registerSequenceHandlers(this);
         registerTimesheetsHandlers(this);
         registerInvoicesHandlers(this);
         registerStatusCriticalityHandlers(this);
+        registerAuditLogHandlers(this);
     } else if (name === 'AnalyticsService') {
         registerDashboardHandlers(this);
         registerAiAssistantHandlers(this);

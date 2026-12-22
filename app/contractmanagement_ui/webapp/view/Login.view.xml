@@ -1,43 +1,110 @@
 <mvc:View controllerName="contractmanagementui.controller.Login"
     xmlns:core="sap.ui.core"
     xmlns:mvc="sap.ui.core.mvc"
-    xmlns:f="sap.f"
-    xmlns:tnt="sap.tnt"
-    xmlns="sap.m">
-    <App id="app" autoFocus="false">
-        <pages>
-            <Page backgroundDesign="Transparent" showHeader="false">
-                <content>
-                    <tnt:ToolHeader design="Auto">
-                        <Image width="65px" height="40px" src="Images/handshake.png"/>
-                        <ToolbarSpacer/>
-                        <Title text="Contract Management"/>
-                        <ToolbarSpacer/>
-                        <Image width="50px" height="50px" src="Images/buiding.png"/>
-                    </tnt:ToolHeader>
+    xmlns="sap.m"
+    height="100%">
+    <Page showHeader="false" enableScrolling="true" class="authPage">
+        <content>
+            <HBox class="authShell" renderType="Bare">
+                <!-- Left Brand Showcase Panel -->
+                <VBox class="authHero" justifyContent="SpaceBetween" renderType="Bare">
+                    <VBox renderType="Bare">
+                        <HBox alignItems="Center" class="authBrandRow" renderType="Bare">
+                            <core:Icon src="sap-icon://signature" class="authBrandIcon"/>
+                            <Text text="ContractIQ" class="authBrandName"/>
+                            <Text text="Enterprise" class="authBrandTag"/>
+                        </HBox>
 
-                    <FlexBox class="sapUiMediumMarginTop" renderType="Div" direction="Row" alignItems="Center" justifyContent="Center" wrap="Wrap">
-                        <!-- Login Card -->
-                        <f:Card class="sapUiMediumMargin" width="350px">
-                            <f:content>
-                                <VBox class="sapUiMediumMargin" width="100%" justifyContent="Center">
-                                    <Title text="Sign In" titleAlignment="Center" class="sapUiSmallMarginBottom"/>
-                                    <Input class="sapUiTinyMarginTop" placeholder="Enter your User ID*" showClearIcon="true" valueLiveUpdate="true" id="idUname" value="{loginData>/UserID}"/>
-                                    <Input class="sapUiTinyMarginTop" placeholder="Password*" showClearIcon="true" valueLiveUpdate="true" type="Password" id="idPass" value="{loginData>/Password}" submit="onPressLogin"/>
-                                    
-                                    <Button icon="sap-icon://visits" class="sapUiSmallMarginTop" press="onPressLogin" text="Login" type="Emphasized" width="100%"/>
-                                    <Button icon="sap-icon://account" class="sapUiTinyMarginTop" press="onPressRegistration" id="idRegisterBtn" text="Register" type="Accept" width="100%"/>
-                                    
-                                    <!-- Google Sign In Button Container -->
-                                    <VBox id="googleSignInButtonContainer" class="sapUiSmallMarginTop" alignItems="Center" justifyContent="Center" width="100%"/>
-                                    
-                                    <Text class="sapUiSmallMarginTop" textAlign="Center" text="Version: 1.0.0"/>
+                        <Text text="Intelligent Contract &amp; Billing Operations" class="authHeroTitle"/>
+                        <Text text="Manage customer &amp; vendor agreements, purchase orders, consultant staffing, timesheets, and AR/AP invoicing in one unified workspace." class="authHeroSub"/>
+
+                        <VBox class="authFeatureList" renderType="Bare">
+                            <HBox alignItems="Center" class="authFeatureItem" renderType="Bare">
+                                <core:Icon src="sap-icon://customer-financial-agreement" class="authFeatureIcon"/>
+                                <VBox renderType="Bare">
+                                    <Text text="End-to-End Lifecycle" class="authFeatureTitle"/>
+                                    <Text text="Contracts, POs, timesheets, invoices &amp; immutable audit logs." class="authFeatureDesc"/>
                                 </VBox>
-                            </f:content>
-                        </f:Card>
-                    </FlexBox>
-                </content>
-            </Page>
-        </pages>
-    </App>
+                            </HBox>
+                            <HBox alignItems="Center" class="authFeatureItem" renderType="Bare">
+                                <core:Icon src="sap-icon://da-2" class="authFeatureIcon"/>
+                                <VBox renderType="Bare">
+                                    <Text text="ContractIQ AI Assistant" class="authFeatureTitle"/>
+                                    <Text text="Live portfolio Q&amp;A, Markdown tables &amp; multilingual voice input." class="authFeatureDesc"/>
+                                </VBox>
+                            </HBox>
+                            <HBox alignItems="Center" class="authFeatureItem" renderType="Bare">
+                                <core:Icon src="sap-icon://shield" class="authFeatureIcon"/>
+                                <VBox renderType="Bare">
+                                    <Text text="Enterprise Security &amp; Controls" class="authFeatureTitle"/>
+                                    <Text text="Role/attribute scoping, PO headroom guards &amp; billing locks." class="authFeatureDesc"/>
+                                </VBox>
+                            </HBox>
+                            <HBox alignItems="Center" class="authFeatureItem" renderType="Bare">
+                                <core:Icon src="sap-icon://bar-chart" class="authFeatureIcon"/>
+                                <VBox renderType="Bare">
+                                    <Text text="Real-Time Analytics" class="authFeatureTitle"/>
+                                    <Text text="Live executive cards, AR/AP margin tracking &amp; Excel exports." class="authFeatureDesc"/>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" class="authHeroFooter" renderType="Bare">
+                        <Text text="© 2026 ContractIQ Platform" class="authHeroFooterText"/>
+                        <Text text="v1.0.0" class="authHeroFooterText"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Right Sign-In Form Panel -->
+                <VBox class="authFormPanel" alignItems="Center" justifyContent="Center" renderType="Bare">
+                    <VBox class="authCard" renderType="Bare">
+                        <VBox class="authCardHeader" renderType="Bare">
+                            <Text text="Welcome back" class="authCardTitle"/>
+                            <Text text="Sign in to your account to continue" class="authCardSubtitle"/>
+                        </VBox>
+
+                        <VBox class="authField" renderType="Bare">
+                            <Label text="Username" labelFor="idUname" required="true" class="authLabel"/>
+                            <Input
+                                id="idUname"
+                                value="{loginData>/UserID}"
+                                placeholder="Enter your username"
+                                showClearIcon="true"
+                                valueLiveUpdate="true"
+                                width="100%"
+                                class="authInput"/>
+                        </VBox>
+
+                        <VBox class="authField" renderType="Bare">
+                            <Label text="Password" labelFor="idPass" required="true" class="authLabel"/>
+                            <Input
+                                id="idPass"
+                                type="Password"
+                                value="{loginData>/Password}"
+                                placeholder="Enter your password"
+                                showClearIcon="true"
+                                valueLiveUpdate="true"
+                                submit="onPressLogin"
+                                width="100%"
+                                class="authInput"/>
+                        </VBox>
+
+                        <Button
+                            text="Sign In"
+                            type="Emphasized"
+                            icon="sap-icon://visits"
+                            press="onPressLogin"
+                            width="100%"
+                            class="authPrimaryBtn"/>
+
+                        <HBox alignItems="Center" justifyContent="Center" class="authSwitchRow" renderType="Bare">
+                            <Text text="Don't have an account?" class="authSwitchText"/>
+                            <Link id="idRegisterBtn" text="Create account" press="onPressRegistration" class="authSwitchLink"/>
+                        </HBox>
+                    </VBox>
+                </VBox>
+            </HBox>
+        </content>
+    </Page>
 </mvc:View>

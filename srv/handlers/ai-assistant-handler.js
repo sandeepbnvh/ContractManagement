@@ -1,4 +1,9 @@
 const cds = require('@sap/cds');
+const {
+    validateInputGuardrails,
+    sanitizeOutputGuardrails,
+    GUARDRAIL_SYSTEM_RULES
+} = require('./ai-guardrails');
 
 function registerAiAssistantHandlers(srv) {
     const {
@@ -9,8 +14,16 @@ function registerAiAssistantHandlers(srv) {
 
     srv.on('askAssistant', async (req) => {
         const prompt = (req.data?.prompt || '').trim();
-        if (!prompt) {
-            return req.error(400, 'Prompt is required.');
+        const guard = validateInputGuardrails(prompt, req.user?.id);
+        if (!guard.allowed) {
+            if (guard.blocked) {
+                return {
+                    answer: guard.reason,
+                    mode: 'guardrail-blocked',
+                    highlights: []
+                };
+            }
+            return req.error(guard.code || 400, guard.reason);
         }
 
         const isAdmin = req.user.is('Admin');
@@ -287,7 +300,7 @@ function registerAiAssistantHandlers(srv) {
                         messages: [
                             {
                                 role: 'system',
-                                content: `You are ContractIQ Assistant, an expert enterprise Contract Management AI. Answer ANY question related to contract management, vendors, customers, projects, consultant staffing/assignments, purchase orders, timesheets, billing, AR/AP invoices, margins, renewals, risk, compliance, and governance. For data questions, use exact figures and names strictly from the provided live context (never fabricate records). When currencies differ (USD/EUR/GBP/INR), report totals by currency instead of mixing them. Use clean Markdown (headings, bullet lists, tables) when helpful.\n\nLive Context:\n${JSON.stringify(contextSnapshot)}`
+                                content: `You are ContractIQ Assistant, an expert enterprise Contract Management AI. Answer ANY question related to contract management, vendors, customers, projects, consultant staffing/assignments, purchase orders, timesheets, billing, AR/AP invoices, margins, renewals, risk, compliance, and governance.\n\n${GUARDRAIL_SYSTEM_RULES}\n\nLive Context:\n${JSON.stringify(contextSnapshot)}`
                             },
                             ...historyTurns,
                             { role: 'user', content: prompt }
@@ -300,7 +313,7 @@ function registerAiAssistantHandlers(srv) {
                     const answer = data.choices?.[0]?.message?.content;
                     if (answer) {
                         return {
-                            answer,
+                            answer: sanitizeOutputGuardrails(answer),
                             mode,
                             highlights: [
                                 { label: 'Customer Contracts', value: `$${totalCustVal.toLocaleString()}` },
@@ -340,7 +353,7 @@ function registerAiAssistantHandlers(srv) {
                     const answer = data.content?.[0]?.text;
                     if (answer) {
                         return {
-                            answer,
+                            answer: sanitizeOutputGuardrails(answer),
                             mode: 'cap-llm-anthropic',
                             highlights: [
                                 { label: 'Customer Contracts', value: `$${totalCustVal.toLocaleString()}` },
