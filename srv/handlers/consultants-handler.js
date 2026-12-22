@@ -23,7 +23,7 @@ function registerConsultantsHandlers(srv) {
      *                Creates User linked to BusinessPartner (no consultant record).
      */
     srv.on('register', async (req) => {
-        const { username, password, email, userType, firstName, lastName, businessPartnerId } = req.data;
+        const { username, password, email, userType, firstName, lastName, phone, companyName, businessPartnerId } = req.data;
 
         // Basic field validation
         if (!username || !password || !email || !userType) {
@@ -34,8 +34,10 @@ function registerConsultantsHandlers(srv) {
             return req.error(400, `Invalid User Type. Must be 'CONSULTANT' or 'PARTNER'.`);
         }
 
+        const isAdminCaller = Boolean(req.user && req.user.is('Admin'));
+
         // Prevent public privilege escalation: only existing Admins may create ADMIN accounts
-        if (userType === 'ADMIN' && !(req.user && req.user.is('Admin'))) {
+        if (userType === 'ADMIN' && !isAdminCaller) {
             return req.reject(403, 'Administrator accounts cannot be created via public registration.');
         }
 
@@ -45,9 +47,10 @@ function registerConsultantsHandlers(srv) {
             return req.error(400, `Username '${username}' is already taken.`);
         }
 
-        // Validate BusinessPartner if provided (accepts human-readable bpNumber or UUID)
+        // Only allow linking a BusinessPartner directly when invoked by an authenticated Admin.
+        // Public self-registration creates PARTNER accounts unlinked (pending Admin approval).
         let bp = null;
-        if (businessPartnerId) {
+        if (businessPartnerId && isAdminCaller) {
             const bpRef = String(businessPartnerId).trim();
             bp = await SELECT.one.from(dbBusinessPartners).where({ bpNumber: bpRef });
             if (!bp) {
@@ -58,24 +61,24 @@ function registerConsultantsHandlers(srv) {
             }
         }
 
-        // PARTNER requires a BusinessPartner link
-        if (userType === 'PARTNER' && !bp) {
-            return req.error(400, `User Type 'PARTNER' requires a valid businessPartnerId.`);
-        }
+        const cleanFirstName = (firstName || '').trim();
+        const cleanLastName = (lastName || '').trim();
+        const cleanPhone = (phone || '').trim() || null;
+        const cleanCompanyName = (companyName || '').trim() || null;
 
         const userId = cds.utils.uuid();
         let consultantId = null;
 
         // ── CONSULTANT path ──────────────────────────────────────────────────
         if (userType === 'CONSULTANT') {
-            if (!firstName || !lastName) {
+            if (!cleanFirstName || !cleanLastName) {
                 return req.error(400, 'First Name and Last Name are required for Consultant registration.');
             }
 
             const nextEmpId = await getNextSequenceValue(dbConsultants, 'employeeId', 'EMP');
             consultantId = cds.utils.uuid();
 
-            // Determine source: EXTERNAL_VENDOR if linked to a VENDOR BP
+            // Determine source: EXTERNAL_VENDOR if linked to a VENDOR BP (by Admin)
             let source_code = 'INTERNAL';
             let vendor_ID = null;
             if (bp && (bp.roleType_code === 'VENDOR' || bp.roleType_code === 'BOTH')) {
@@ -85,10 +88,11 @@ function registerConsultantsHandlers(srv) {
 
             await INSERT.into(dbConsultants).entries({
                 ID: consultantId,
-                firstName,
-                lastName,
-                fullName: `${nextEmpId} - ${firstName} ${lastName}`.trim(),
+                firstName: cleanFirstName,
+                lastName: cleanLastName,
+                fullName: `${nextEmpId} - ${cleanFirstName} ${cleanLastName}`.trim(),
                 email,
+                phone: cleanPhone,
                 status_code: 'ACTIVE',
                 employeeId: nextEmpId,
                 billingType: 'HOURLY',
@@ -103,6 +107,10 @@ function registerConsultantsHandlers(srv) {
             username,
             password: hashPassword(password),
             email,
+            firstName: cleanFirstName || null,
+            lastName: cleanLastName || null,
+            phone: cleanPhone,
+            companyName: cleanCompanyName,
             userType_code: userType,
             consultant_ID: consultantId,
             businessPartner_ID: bp ? bp.ID : null
@@ -122,6 +130,10 @@ function registerConsultantsHandlers(srv) {
         const user = await SELECT.one.from(dbUsers).where({ username });
         if (!user || !verifyPassword(password, user.password)) {
             return req.error(401, 'Invalid username or password.');
+        }
+
+        if (user.userType_code === 'PARTNER' && !user.businessPartner_ID) {
+            return req.reject(403, 'Your Partner account is pending Administrator approval and company assignment.');
         }
 
         const token = generateJWT({

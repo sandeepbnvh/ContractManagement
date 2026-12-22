@@ -16,6 +16,10 @@ entity Users : cuid, managed {
     username           : String(100);
     password           : String(100) @Common : { Masked:true };
     email              : String(255);
+    firstName          : String(100);
+    lastName           : String(100);
+    phone              : String(30);
+    companyName        : String(150);
     userType_code      : String(20);
     userType           : Association to UserTypes on userType.code = userType_code;
     consultant         : Association to Consultants;
@@ -33,7 +37,7 @@ entity Consultants : cuid, managed {
     lastName           : String(100) @mandatory;
     fullName           : String(201);
     email              : String(255) @mandatory;
-    phone              : String(20);
+    phone              : String(30);
     dateOfBirth        : Date;
     employeeId         : String(50);
     billingType        : String(20) @mandatory; // 'HOURLY', 'WEEKLY', 'MONTHLY'
