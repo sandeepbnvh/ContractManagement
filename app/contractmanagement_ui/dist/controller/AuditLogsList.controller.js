@@ -1,2 +1,1 @@
 sap.ui.define(["./BaseController"],function(t){"use strict";return t.extend("contractmanagementui.controller.AuditLogsList",{onInit(){const t=this.getOwnerComponent().getModel("analyticsModel");if(t)this.getView().setModel(t)}})});
-//# sourceMappingURL=AuditLogsList.controller.js.map

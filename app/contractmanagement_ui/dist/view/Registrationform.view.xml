@@ -82,7 +82,6 @@
                         <VBox class="authField" renderType="Bare">
                             <Label text="Account Role" labelFor="idRegUserType" required="true" class="authLabel"/>
                             <Select id="idRegUserType" selectedKey="{register>/userType}" change="onUserTypeChange" width="100%">
-                                <core:Item key="ADMIN" text="Administrator"/>
                                 <core:Item key="CONSULTANT" text="Consultant"/>
                                 <core:Item key="PARTNER" text="Business Partner"/>
                             </Select>

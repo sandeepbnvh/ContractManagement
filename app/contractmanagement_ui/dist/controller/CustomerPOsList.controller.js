@@ -1,2 +1,1 @@
 sap.ui.define(["./BaseController"],function(e){"use strict";return e.extend("contractmanagementui.controller.CustomerPOsList",{onCreatePress(){this.getRouter().navTo("CustomerPOsObjectPage",{key:"new"})},onRowPress(e){const t=e.getParameter("listItem")||e.getSource();const n=t&&t.getBindingContext()&&t.getBindingContext().getObject();if(n&&n.ID)this.getRouter().navTo("CustomerPOsObjectPage",{key:n.ID})}})});
-//# sourceMappingURL=CustomerPOsList.controller.js.map

@@ -31,7 +31,12 @@ function registerConsultantsHandlers(srv) {
         }
 
         if (!['ADMIN', 'CONSULTANT', 'PARTNER'].includes(userType)) {
-            return req.error(400, `Invalid User Type. Must be 'ADMIN', 'CONSULTANT', or 'PARTNER'.`);
+            return req.error(400, `Invalid User Type. Must be 'CONSULTANT' or 'PARTNER'.`);
+        }
+
+        // Prevent public privilege escalation: only existing Admins may create ADMIN accounts
+        if (userType === 'ADMIN' && !(req.user && req.user.is('Admin'))) {
+            return req.reject(403, 'Administrator accounts cannot be created via public registration.');
         }
 
         // Check username uniqueness
@@ -183,8 +188,8 @@ function registerConsultantsHandlers(srv) {
                 };
             }
 
-            if (!['ADMIN', 'CONSULTANT', 'PARTNER'].includes(userType)) {
-                return req.error(400, `Invalid User Type. Must be 'ADMIN', 'CONSULTANT', or 'PARTNER'.`);
+            if (!['CONSULTANT', 'PARTNER'].includes(userType)) {
+                return req.error(403, `Self-registration is only allowed for 'CONSULTANT' or 'PARTNER' accounts.`);
             }
 
             const username = email.split('@')[0] + '_google';

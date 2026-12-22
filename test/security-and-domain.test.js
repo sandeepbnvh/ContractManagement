@@ -2,6 +2,7 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 const cds = require('@sap/cds');
+const { hashPassword } = require('../srv/handlers/auth-helper');
 
 async function reqJson(baseUrl, method, urlPath, body, headers = {}) {
     const res = await fetch(`${baseUrl}${urlPath}`, {
@@ -65,15 +66,24 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         assert.strictEqual(picRes.status, 401);
     });
 
-    it('registers users without exposing password and issues exp-bound JWTs on login', async () => {
-        const regAdmin = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
-            username: 'test_admin',
+    it('blocks public ADMIN registration, registers users without exposing password, and issues exp-bound JWTs on login', async () => {
+        const blockedAdmin = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
+            username: 'evil_admin',
             password: 'AdminPassword123!',
-            email: 'test_admin@example.com',
+            email: 'evil_admin@example.com',
             userType: 'ADMIN'
         });
-        assert.strictEqual(regAdmin.status, 200);
-        assert.strictEqual(regAdmin.data.password, undefined);
+        assert.strictEqual(blockedAdmin.status, 403);
+
+        // Seed test admin directly (as done in initial DB setup)
+        const { Users } = cds.entities('contractmanagement');
+        await INSERT.into(Users).entries({
+            ID: cds.utils.uuid(),
+            username: 'test_admin',
+            password: hashPassword('AdminPassword123!'),
+            email: 'test_admin@example.com',
+            userType_code: 'ADMIN'
+        });
 
         const regCons1 = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
             username: 'test_cons1',

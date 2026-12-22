@@ -18,7 +18,7 @@ sap.ui.define([
                 email: "",
                 password: "",
                 confirmPassword: "",
-                userType: "ADMIN",
+                userType: "CONSULTANT",
                 firstName: "",
                 lastName: "",
                 businessPartnerId: ""
@@ -41,21 +41,14 @@ sap.ui.define([
             const oLblBP = oView.byId("lblBPID");
             const oInpBP = oView.byId("idRegBPID");
 
-            if (sType === "ADMIN") {
-                oLblFN.setVisible(false);
-                oInpFN.setVisible(false);
-                oLblLN.setVisible(false);
-                oInpLN.setVisible(false);
-                oLblBP.setVisible(false);
-                oInpBP.setVisible(false);
-            } else if (sType === "CONSULTANT") {
+            if (sType === "CONSULTANT") {
                 oLblFN.setVisible(true);
                 oInpFN.setVisible(true);
                 oLblLN.setVisible(true);
                 oInpLN.setVisible(true);
-                oLblBP.setVisible(true);
+                oLblBP.setVisible(false);
                 oLblBP.setRequired(false);
-                oInpBP.setVisible(true);
+                oInpBP.setVisible(false);
             } else if (sType === "PARTNER") {
                 oLblFN.setVisible(false);
                 oInpFN.setVisible(false);
@@ -105,9 +98,6 @@ sap.ui.define([
                 }
                 oPayload.firstName = sFN;
                 oPayload.lastName = sLN;
-                if (oData.businessPartnerId.trim()) {
-                    oPayload.businessPartnerId = oData.businessPartnerId.trim();
-                }
             } else if (sUserType === "PARTNER") {
                 const sBP = oData.businessPartnerId.trim();
                 if (!sBP) {
