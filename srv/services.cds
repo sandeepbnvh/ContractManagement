@@ -23,6 +23,8 @@ service AuthService {
         userType          : String,
         firstName         : String,
         lastName          : String,
+        phone             : String,
+        companyName       : String,
         businessPartnerId : String
     ) returns Users;
 

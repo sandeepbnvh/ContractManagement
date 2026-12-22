@@ -14,14 +14,16 @@ sap.ui.define([
 
         _onObjectMatched() {
             const oModel = new JSONModel({
+                firstName: "",
+                lastName: "",
                 username: "",
                 email: "",
+                countryCode: "+91",
+                phone: "",
                 password: "",
                 confirmPassword: "",
                 userType: "CONSULTANT",
-                firstName: "",
-                lastName: "",
-                businessPartnerId: ""
+                companyName: ""
             });
             this.getView().setModel(oModel, "register");
             this.onUserTypeChange(); // Initialize visibility states
@@ -32,31 +34,9 @@ sap.ui.define([
             if (!oModel) return;
 
             const sType = oModel.getProperty("/userType");
-
-            const oView = this.getView();
-            const oLblFN = oView.byId("lblFirstName");
-            const oInpFN = oView.byId("idRegFirstName");
-            const oLblLN = oView.byId("lblLastName");
-            const oInpLN = oView.byId("idRegLastName");
-            const oLblBP = oView.byId("lblBPID");
-            const oInpBP = oView.byId("idRegBPID");
-
-            if (sType === "CONSULTANT") {
-                oLblFN.setVisible(true);
-                oInpFN.setVisible(true);
-                oLblLN.setVisible(true);
-                oInpLN.setVisible(true);
-                oLblBP.setVisible(false);
-                oLblBP.setRequired(false);
-                oInpBP.setVisible(false);
-            } else if (sType === "PARTNER") {
-                oLblFN.setVisible(false);
-                oInpFN.setVisible(false);
-                oLblLN.setVisible(false);
-                oInpLN.setVisible(false);
-                oLblBP.setVisible(true);
-                oLblBP.setRequired(true);
-                oInpBP.setVisible(true);
+            const oPartnerBox = this.getView().byId("vboxPartnerFields");
+            if (oPartnerBox) {
+                oPartnerBox.setVisible(sType === "PARTNER");
             }
         },
 
@@ -64,15 +44,19 @@ sap.ui.define([
             const oModel = this.getView().getModel("register");
             const oData = oModel.getData();
 
-            // Common validations
-            const sUsername = oData.username.trim();
-            const sEmail = oData.email.trim();
-            const sPassword = oData.password.trim();
-            const sConfirmPassword = oData.confirmPassword.trim();
+            const sFirstName = (oData.firstName || "").trim();
+            const sLastName = (oData.lastName || "").trim();
+            const sUsername = (oData.username || "").trim();
+            const sEmail = (oData.email || "").trim();
+            const sCountryCode = (oData.countryCode || "").trim();
+            const sPhoneDigits = (oData.phone || "").trim();
+            const sPassword = (oData.password || "").trim();
+            const sConfirmPassword = (oData.confirmPassword || "").trim();
             const sUserType = oData.userType;
+            const sCompanyName = (oData.companyName || "").trim();
 
-            if (!sUsername || !sEmail || !sPassword || !sConfirmPassword) {
-                MessageBox.error("Please fill in all required fields (Username, Email, and Password).");
+            if (!sFirstName || !sLastName || !sUsername || !sEmail || !sPhoneDigits || !sPassword || !sConfirmPassword) {
+                MessageBox.error("Please fill in all required fields.");
                 return;
             }
 
@@ -82,29 +66,17 @@ sap.ui.define([
             }
 
             const oPayload = {
+                firstName: sFirstName,
+                lastName: sLastName,
                 username: sUsername,
                 email: sEmail,
+                phone: `${sCountryCode} ${sPhoneDigits}`.trim(),
                 password: sPassword,
                 userType: sUserType
             };
 
-            // Conditional validation
-            if (sUserType === "CONSULTANT") {
-                const sFN = oData.firstName.trim();
-                const sLN = oData.lastName.trim();
-                if (!sFN || !sLN) {
-                    MessageBox.error("First Name and Last Name are required for Consultants.");
-                    return;
-                }
-                oPayload.firstName = sFN;
-                oPayload.lastName = sLN;
-            } else if (sUserType === "PARTNER") {
-                const sBP = oData.businessPartnerId.trim();
-                if (!sBP) {
-                    MessageBox.error("Business Partner Number is required for Partners.");
-                    return;
-                }
-                oPayload.businessPartnerId = sBP;
+            if (sUserType === "PARTNER" && sCompanyName) {
+                oPayload.companyName = sCompanyName;
             }
 
             this.getView().setBusy(true);
@@ -119,7 +91,10 @@ sap.ui.define([
                 if (!res.ok) {
                     throw new Error((data && data.error && data.error.message) || "Registration failed.");
                 }
-                MessageBox.success("User account successfully created! You can now log in.", {
+                const sSuccessMsg = sUserType === "PARTNER"
+                    ? "Account created! An Administrator will review and link your account to your company before you can sign in."
+                    : "User account successfully created! You can now log in.";
+                MessageBox.success(sSuccessMsg, {
                     onClose: () => {
                         this.getRouter().navTo("Login");
                     }

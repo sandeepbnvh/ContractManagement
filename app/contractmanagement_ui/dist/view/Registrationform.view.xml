@@ -59,6 +59,17 @@
 
                         <HBox class="authFieldRow" wrap="Wrap" renderType="Bare">
                             <VBox class="authField authFieldHalf" renderType="Bare">
+                                <Label id="lblFirstName" required="true" text="First Name" class="authLabel"/>
+                                <Input id="idRegFirstName" placeholder="John" value="{register>/firstName}" required="true" width="100%"/>
+                            </VBox>
+                            <VBox class="authField authFieldHalf" renderType="Bare">
+                                <Label id="lblLastName" required="true" text="Last Name" class="authLabel"/>
+                                <Input id="idRegLastName" placeholder="Doe" value="{register>/lastName}" required="true" width="100%"/>
+                            </VBox>
+                        </HBox>
+
+                        <HBox class="authFieldRow" wrap="Wrap" renderType="Bare">
+                            <VBox class="authField authFieldHalf" renderType="Bare">
                                 <Label text="Username" labelFor="idRegUsername" required="true" class="authLabel"/>
                                 <Input id="idRegUsername" placeholder="e.g. alex_morgan" value="{register>/username}" required="true" width="100%"/>
                             </VBox>
@@ -67,6 +78,31 @@
                                 <Input id="idRegEmail" placeholder="name@company.com" value="{register>/email}" required="true" type="Email" width="100%"/>
                             </VBox>
                         </HBox>
+
+                        <VBox class="authField" renderType="Bare">
+                            <Label text="Phone Number" labelFor="idRegPhone" required="true" class="authLabel"/>
+                            <HBox width="100%" renderType="Bare">
+                                <Select id="idRegCountryCode" selectedKey="{register>/countryCode}" width="7.5rem" class="sapUiTinyMarginEnd">
+                                    <core:Item key="+1" text="US/CA +1"/>
+                                    <core:Item key="+91" text="IN +91"/>
+                                    <core:Item key="+44" text="UK +44"/>
+                                    <core:Item key="+49" text="DE +49"/>
+                                    <core:Item key="+33" text="FR +33"/>
+                                    <core:Item key="+31" text="NL +31"/>
+                                    <core:Item key="+41" text="CH +41"/>
+                                    <core:Item key="+61" text="AU +61"/>
+                                    <core:Item key="+65" text="SG +65"/>
+                                    <core:Item key="+81" text="JP +81"/>
+                                    <core:Item key="+971" text="AE +971"/>
+                                    <core:Item key="+55" text="BR +55"/>
+                                </Select>
+                                <Input id="idRegPhone" placeholder="9876543210" value="{register>/phone}" type="Tel" required="true" width="100%">
+                                    <layoutData>
+                                        <FlexItemData growFactor="1"/>
+                                    </layoutData>
+                                </Input>
+                            </HBox>
+                        </VBox>
 
                         <HBox class="authFieldRow" wrap="Wrap" renderType="Bare">
                             <VBox class="authField authFieldHalf" renderType="Bare">
@@ -87,22 +123,15 @@
                             </Select>
                         </VBox>
 
-                        <!-- Conditional profile fields for Consultant -->
-                        <HBox class="authFieldRow" wrap="Wrap" renderType="Bare">
-                            <VBox class="authField authFieldHalf" renderType="Bare">
-                                <Label id="lblFirstName" required="true" text="First Name" visible="false" class="authLabel"/>
-                                <Input id="idRegFirstName" placeholder="John" value="{register>/firstName}" visible="false" width="100%"/>
-                            </VBox>
-                            <VBox class="authField authFieldHalf" renderType="Bare">
-                                <Label id="lblLastName" required="true" text="Last Name" visible="false" class="authLabel"/>
-                                <Input id="idRegLastName" placeholder="Doe" value="{register>/lastName}" visible="false" width="100%"/>
-                            </VBox>
-                        </HBox>
-
-                        <!-- Conditional BP field for Partner -->
-                        <VBox class="authField" renderType="Bare">
-                            <Label id="lblBPID" required="false" text="Business Partner Number" visible="false" class="authLabel"/>
-                            <Input id="idRegBPID" placeholder="e.g. CUST0001" value="{register>/businessPartnerId}" visible="false" width="100%"/>
+                        <!-- Optional Company Name + pending-approval notice for Partner -->
+                        <VBox id="vboxPartnerFields" class="authField" visible="false" renderType="Bare">
+                            <Label id="lblCompanyName" text="Company Name (Optional)" labelFor="idRegCompanyName" class="authLabel"/>
+                            <Input id="idRegCompanyName" placeholder="e.g. Acme Global Technologies" value="{register>/companyName}" width="100%"/>
+                            <MessageStrip
+                                text="After signing up, an Administrator will review and link your account to your company before you can sign in."
+                                type="Information"
+                                showIcon="true"
+                                class="sapUiSmallMarginTop"/>
                         </VBox>
 
                         <Button
