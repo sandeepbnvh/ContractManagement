@@ -1,6 +1,8 @@
 'use strict';
 
 const dns = require('node:dns');
+const path = require('node:path');
+const express = require('express');
 const cds = require('@sap/cds');
 
 // Load local .env automatically (Node 22+ built-in) without failing if absent
@@ -41,8 +43,11 @@ if (Array.isArray(mongoDns) && mongoDns.length) {
     dns.setServers(mongoDns);
 }
 
-// Redirect bare root URL (/) directly to the Contract Management UI app
+// Serve Contract Management UI statically (needed in production where cds-plugin-ui5 is not active)
+// and redirect bare root URL (/) directly to the UI app
 cds.on('bootstrap', (app) => {
+    const uiDir = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'webapp');
+    app.use('/contractmanagementui', express.static(uiDir));
     app.get('/', (req, res) => {
         res.redirect('/contractmanagementui/index.html');
     });
