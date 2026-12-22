@@ -1,60 +1,126 @@
 <mvc:View controllerName="contractmanagementui.controller.Registrationform"
     xmlns:core="sap.ui.core"
-    xmlns:f="sap.ui.layout.form"
-    xmlns:l="sap.ui.layout"
     xmlns:mvc="sap.ui.core.mvc"
-    xmlns="sap.m">
-    <App>
-        <pages>
-            <Page backgroundDesign="Transparent" showHeader="false">
-                <content>
-                    <l:VerticalLayout width="100%" class="sapUiMediumMarginTop">
-                        <l:Grid defaultSpan="XL12 L12 M12 S12">
-                            <VBox alignItems="Center" justifyContent="Center" width="100%">
-                                <VBox class="sapUiMediumMargin" width="100%" maxWidth="500px">
-                                    <f:SimpleForm id="idRegistrationForm" editable="true" layout="ResponsiveGridLayout" title="Create a New Account">
-                                        <f:content>
-                                            <Label required="true" text="User ID (Username)"/>
-                                            <Input id="idRegUsername" placeholder="Enter username" value="{register>/username}" required="true"/>
-                                            
-                                            <Label required="true" text="Email Address"/>
-                                            <Input id="idRegEmail" placeholder="name@company.com" value="{register>/email}" required="true" type="Email"/>
-                                            
-                                            <Label required="true" text="Password"/>
-                                            <Input id="idRegPassword" placeholder="Enter password" type="Password" value="{register>/password}" required="true"/>
-                                            
-                                            <Label required="true" text="Confirm Password"/>
-                                            <Input id="idRegConfirmPassword" placeholder="Confirm password" type="Password" value="{register>/confirmPassword}" required="true"/>
-                                            
-                                            <Label required="true" text="User Type"/>
-                                            <Select id="idRegUserType" selectedKey="{register>/userType}" change="onUserTypeChange">
-                                                <core:Item key="ADMIN" text="Administrator"/>
-                                                <core:Item key="CONSULTANT" text="Consultant"/>
-                                                <core:Item key="PARTNER" text="Business Partner"/>
-                                            </Select>
-                                            
-                                            <!-- Conditional profile fields for Consultant -->
-                                            <Label id="lblFirstName" required="true" text="First Name" visible="false"/>
-                                            <Input id="idRegFirstName" placeholder="John" value="{register>/firstName}" visible="false"/>
-                                            
-                                            <Label id="lblLastName" required="true" text="Last Name" visible="false"/>
-                                            <Input id="idRegLastName" placeholder="Doe" value="{register>/lastName}" visible="false"/>
-                                            
-                                            <!-- Conditional BP field for Partner or Consultant -->
-                                            <Label id="lblBPID" required="false" text="Business Partner ID (UUID)" visible="false"/>
-                                            <Input id="idRegBPID" placeholder="e.g. c3d92fb0-8b9f-4db9-8b89-111111111111" value="{register>/businessPartnerId}" visible="false"/>
-                                            
-                                            <Label class="sapUiMediumMarginTop"/>
-                                            <Button icon="sap-icon://account" class="sapUiSmallMarginTop" press="onPressRegister" text="Create Account" type="Accept" width="100%"/>
-                                            <Button icon="sap-icon://visits" class="sapUiTinyMarginTop" press="onPressLoginBack" text="Back to Sign In" type="Reject" width="100%"/>
-                                        </f:content>
-                                    </f:SimpleForm>
+    xmlns="sap.m"
+    height="100%">
+    <Page showHeader="false" enableScrolling="true" class="authPage">
+        <content>
+            <HBox class="authShell" renderType="Bare">
+                <!-- Left Brand Showcase Panel -->
+                <VBox class="authHero" justifyContent="SpaceBetween" renderType="Bare">
+                    <VBox renderType="Bare">
+                        <HBox alignItems="Center" class="authBrandRow" renderType="Bare">
+                            <core:Icon src="sap-icon://signature" class="authBrandIcon"/>
+                            <Text text="ContractIQ" class="authBrandName"/>
+                            <Text text="Enterprise" class="authBrandTag"/>
+                        </HBox>
+
+                        <Text text="Launch your contract workspace in seconds" class="authHeroTitle"/>
+                        <Text text="Get role-tailored access as an Administrator, Consultant, or Business Partner — with instant dashboards and AI-assisted insights." class="authHeroSub"/>
+
+                        <VBox class="authFeatureList" renderType="Bare">
+                            <HBox alignItems="Center" class="authFeatureItem" renderType="Bare">
+                                <core:Icon src="sap-icon://user-settings" class="authFeatureIcon"/>
+                                <VBox renderType="Bare">
+                                    <Text text="Administrator" class="authFeatureTitle"/>
+                                    <Text text="Full visibility across contracts, billing, audit trails &amp; users." class="authFeatureDesc"/>
                                 </VBox>
+                            </HBox>
+                            <HBox alignItems="Center" class="authFeatureItem" renderType="Bare">
+                                <core:Icon src="sap-icon://employee" class="authFeatureIcon"/>
+                                <VBox renderType="Bare">
+                                    <Text text="Consultant" class="authFeatureTitle"/>
+                                    <Text text="Log timesheets, track project assignments &amp; view status." class="authFeatureDesc"/>
+                                </VBox>
+                            </HBox>
+                            <HBox alignItems="Center" class="authFeatureItem" renderType="Bare">
+                                <core:Icon src="sap-icon://group" class="authFeatureIcon"/>
+                                <VBox renderType="Bare">
+                                    <Text text="Business Partner" class="authFeatureTitle"/>
+                                    <Text text="Scoped portal access to your contracts, POs &amp; invoices." class="authFeatureDesc"/>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" class="authHeroFooter" renderType="Bare">
+                        <Text text="© 2026 ContractIQ Platform" class="authHeroFooterText"/>
+                        <Text text="v1.0.0" class="authHeroFooterText"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Right Registration Form Panel -->
+                <VBox class="authFormPanel" alignItems="Center" justifyContent="Center" renderType="Bare">
+                    <VBox class="authCard authCardWide" renderType="Bare">
+                        <VBox class="authCardHeader" renderType="Bare">
+                            <Text text="Create your account" class="authCardTitle"/>
+                            <Text text="Set up your profile to access ContractIQ" class="authCardSubtitle"/>
+                        </VBox>
+
+                        <HBox class="authFieldRow" wrap="Wrap" renderType="Bare">
+                            <VBox class="authField authFieldHalf" renderType="Bare">
+                                <Label text="Username" labelFor="idRegUsername" required="true" class="authLabel"/>
+                                <Input id="idRegUsername" placeholder="e.g. alex_morgan" value="{register>/username}" required="true" width="100%"/>
                             </VBox>
-                        </l:Grid>
-                    </l:VerticalLayout>
-                </content>
-            </Page>
-        </pages>
-    </App>
+                            <VBox class="authField authFieldHalf" renderType="Bare">
+                                <Label text="Email Address" labelFor="idRegEmail" required="true" class="authLabel"/>
+                                <Input id="idRegEmail" placeholder="name@company.com" value="{register>/email}" required="true" type="Email" width="100%"/>
+                            </VBox>
+                        </HBox>
+
+                        <HBox class="authFieldRow" wrap="Wrap" renderType="Bare">
+                            <VBox class="authField authFieldHalf" renderType="Bare">
+                                <Label text="Password" labelFor="idRegPassword" required="true" class="authLabel"/>
+                                <Input id="idRegPassword" placeholder="Create password" type="Password" value="{register>/password}" required="true" width="100%"/>
+                            </VBox>
+                            <VBox class="authField authFieldHalf" renderType="Bare">
+                                <Label text="Confirm Password" labelFor="idRegConfirmPassword" required="true" class="authLabel"/>
+                                <Input id="idRegConfirmPassword" placeholder="Repeat password" type="Password" value="{register>/confirmPassword}" required="true" width="100%"/>
+                            </VBox>
+                        </HBox>
+
+                        <VBox class="authField" renderType="Bare">
+                            <Label text="Account Role" labelFor="idRegUserType" required="true" class="authLabel"/>
+                            <Select id="idRegUserType" selectedKey="{register>/userType}" change="onUserTypeChange" width="100%">
+                                <core:Item key="ADMIN" text="Administrator"/>
+                                <core:Item key="CONSULTANT" text="Consultant"/>
+                                <core:Item key="PARTNER" text="Business Partner"/>
+                            </Select>
+                        </VBox>
+
+                        <!-- Conditional profile fields for Consultant -->
+                        <HBox class="authFieldRow" wrap="Wrap" renderType="Bare">
+                            <VBox class="authField authFieldHalf" renderType="Bare">
+                                <Label id="lblFirstName" required="true" text="First Name" visible="false" class="authLabel"/>
+                                <Input id="idRegFirstName" placeholder="John" value="{register>/firstName}" visible="false" width="100%"/>
+                            </VBox>
+                            <VBox class="authField authFieldHalf" renderType="Bare">
+                                <Label id="lblLastName" required="true" text="Last Name" visible="false" class="authLabel"/>
+                                <Input id="idRegLastName" placeholder="Doe" value="{register>/lastName}" visible="false" width="100%"/>
+                            </VBox>
+                        </HBox>
+
+                        <!-- Conditional BP field for Partner or Consultant -->
+                        <VBox class="authField" renderType="Bare">
+                            <Label id="lblBPID" required="false" text="Business Partner ID (UUID)" visible="false" class="authLabel"/>
+                            <Input id="idRegBPID" placeholder="e.g. c3d92fb0-8b9f-4db9-8b89-111111111111" value="{register>/businessPartnerId}" visible="false" width="100%"/>
+                        </VBox>
+
+                        <Button
+                            text="Create Account"
+                            type="Emphasized"
+                            icon="sap-icon://account"
+                            press="onPressRegister"
+                            width="100%"
+                            class="authPrimaryBtn"/>
+
+                        <HBox alignItems="Center" justifyContent="Center" class="authSwitchRow" renderType="Bare">
+                            <Text text="Already have an account?" class="authSwitchText"/>
+                            <Link text="Back to Sign In" press="onPressLoginBack" class="authSwitchLink"/>
+                        </HBox>
+                    </VBox>
+                </VBox>
+            </HBox>
+        </content>
+    </Page>
 </mvc:View>

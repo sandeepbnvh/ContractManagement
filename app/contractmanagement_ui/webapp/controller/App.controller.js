@@ -42,9 +42,7 @@ sap.ui.define([
             const mThemes = {
                 system: bDark ? "sap_horizon_dark" : "sap_horizon",
                 light: "sap_horizon",
-                dark: "sap_horizon_dark",
-                hcb: "sap_horizon_hcb",
-                hcw: "sap_horizon_hcw"
+                dark: "sap_horizon_dark"
             };
             const sTarget = mThemes[sPref] || mThemes.system;
             Theming.setTheme(sTarget);

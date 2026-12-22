@@ -515,21 +515,14 @@
     margin-bottom: 0.75rem;
 }
 
-/* ─── Adaptive Theme Variables for Dark / High-Contrast Modes ───────────── */
+/* ─── Adaptive Theme Variables for Dark Mode ────────────────────────────── */
 .sapUiTheme-sap_horizon_dark .ciqPage,
 .sapUiTheme-sap_horizon_dark .ciqPage > section,
 .sapUiTheme-sap_horizon_dark .ciqShell,
 .sapUiTheme-sap_horizon_dark .ciqTopBar,
 .sapUiTheme-sap_horizon_dark .ciqComposerWrap,
-.sapUiTheme-sap_horizon_hcb .ciqPage,
-.sapUiTheme-sap_horizon_hcb .ciqPage > section,
-.sapUiTheme-sap_horizon_hcb .ciqShell,
-.sapUiTheme-sap_horizon_hcb .ciqTopBar,
-.sapUiTheme-sap_horizon_hcb .ciqComposerWrap,
 .sapUiTheme-sap_horizon_dark .dashPage,
-.sapUiTheme-sap_horizon_dark .dashPage > section,
-.sapUiTheme-sap_horizon_hcb .dashPage,
-.sapUiTheme-sap_horizon_hcb .dashPage > section {
+.sapUiTheme-sap_horizon_dark .dashPage > section {
     background: var(--sapBackgroundColor) !important;
 }
 
@@ -537,24 +530,301 @@
 .sapUiTheme-sap_horizon_dark .ciqWelcomeHeading,
 .sapUiTheme-sap_horizon_dark .ciqAssistantMsg,
 .sapUiTheme-sap_horizon_dark .ciqAssistantBody,
-.sapUiTheme-sap_horizon_dark .ciqAssistantBody strong,
-.sapUiTheme-sap_horizon_hcb .ciqBrandTitle,
-.sapUiTheme-sap_horizon_hcb .ciqWelcomeHeading,
-.sapUiTheme-sap_horizon_hcb .ciqAssistantBody {
+.sapUiTheme-sap_horizon_dark .ciqAssistantBody strong {
     color: var(--sapTextColor) !important;
 }
 
 .sapUiTheme-sap_horizon_dark .ciqUserBubble,
 .sapUiTheme-sap_horizon_dark .ciqUserBubble .sapMFT,
-.sapUiTheme-sap_horizon_dark .ciqComposerBox,
-.sapUiTheme-sap_horizon_hcb .ciqUserBubble,
-.sapUiTheme-sap_horizon_hcb .ciqComposerBox {
+.sapUiTheme-sap_horizon_dark .ciqComposerBox {
     background: var(--sapList_Background) !important;
     color: var(--sapTextColor) !important;
     border-color: var(--sapField_BorderColor) !important;
 }
 
-.sapUiTheme-sap_horizon_dark .ciqTopBar,
-.sapUiTheme-sap_horizon_hcb .ciqTopBar {
+.sapUiTheme-sap_horizon_dark .ciqTopBar {
     border-bottom-color: var(--sapList_BorderColor) !important;
+}
+
+/* ─── Modern Split-Screen Auth Pages (Login & Registration) ──────────────── */
+
+.authPage,
+.authPage > section {
+    background: var(--sapBackgroundColor, #f4f6fb) !important;
+    min-height: 100%;
+}
+
+.authShell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.authHero {
+    flex: 1 1 46%;
+    min-width: 340px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3rem 3.25rem 2.25rem 3.25rem;
+    box-sizing: border-box;
+    background:
+        radial-gradient(circle at 85% 15%, rgba(99, 102, 241, 0.42) 0%, transparent 45%),
+        radial-gradient(circle at 10% 90%, rgba(14, 165, 233, 0.28) 0%, transparent 45%),
+        linear-gradient(155deg, #0f172a 0%, #1e1b4b 52%, #1d4ed8 100%);
+    color: #ffffff;
+}
+
+.authBrandRow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 2.75rem;
+}
+
+.authBrandIcon {
+    font-size: 1.4rem !important;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.16);
+    padding: 0.55rem;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.authBrandName {
+    font-size: 1.3rem !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    letter-spacing: -0.02em;
+}
+
+.authBrandTag {
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #c7d2fe !important;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+}
+
+.authHeroTitle {
+    font-size: 2.15rem !important;
+    font-weight: 800 !important;
+    line-height: 1.18 !important;
+    color: #ffffff !important;
+    margin-bottom: 0.9rem;
+    letter-spacing: -0.025em;
+}
+
+.authHeroSub {
+    font-size: 0.98rem !important;
+    line-height: 1.6 !important;
+    color: rgba(226, 232, 240, 0.88) !important;
+    margin-bottom: 2.25rem;
+    max-width: 480px;
+}
+
+.authFeatureList {
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+}
+
+.authFeatureItem {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.authFeatureIcon {
+    font-size: 1.1rem !important;
+    color: #93c5fd !important;
+    background: rgba(59, 130, 246, 0.22);
+    padding: 0.55rem;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+.authFeatureTitle {
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+}
+
+.authFeatureDesc {
+    font-size: 0.8rem !important;
+    color: rgba(226, 232, 240, 0.8) !important;
+}
+
+.authHeroFooter {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.authHeroFooterText {
+    font-size: 0.78rem !important;
+    color: rgba(203, 213, 225, 0.75) !important;
+}
+
+.authFormPanel {
+    flex: 1 1 54%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 2rem;
+    box-sizing: border-box;
+    background: var(--sapBackgroundColor, #f4f6fb);
+}
+
+.authCard {
+    width: 100%;
+    max-width: 420px;
+    background: var(--sapBaseColor, #ffffff);
+    border: 1px solid var(--sapList_BorderColor, #e2e8f0);
+    border-radius: 18px;
+    padding: 2.25rem 2.1rem;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+    box-sizing: border-box;
+}
+
+.authCardWide {
+    max-width: 540px;
+}
+
+.authCardHeader {
+    margin-bottom: 1.5rem;
+}
+
+.authCardTitle {
+    font-size: 1.65rem !important;
+    font-weight: 800 !important;
+    color: var(--sapTextColor, #0f172a) !important;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+}
+
+.authCardSubtitle {
+    font-size: 0.9rem !important;
+    color: var(--sapContent_LabelColor, #64748b) !important;
+}
+
+.authField {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+    width: 100%;
+}
+
+.authFieldRow {
+    display: flex;
+    gap: 0.85rem;
+    width: 100%;
+}
+
+.authFieldHalf {
+    flex: 1 1 200px;
+}
+
+.authLabel {
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    margin-bottom: 0.35rem;
+    color: var(--sapTextColor, #334155) !important;
+}
+
+.authPrimaryBtn {
+    margin-top: 0.45rem;
+}
+
+.authPrimaryBtn .sapMBtnInner {
+    height: 2.6rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    border-radius: 10px !important;
+    padding: 0 1rem !important;
+}
+
+.authPrimaryBtn .sapMBtnContent,
+.authPrimaryBtn .sapMBtnIcon {
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    height: auto !important;
+}
+
+.authDivider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.25rem 0 1rem 0;
+}
+
+.authDividerLine {
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--sapList_BorderColor, #e2e8f0);
+}
+
+.authDividerText {
+    font-size: 0.75rem !important;
+    color: var(--sapContent_LabelColor, #64748b) !important;
+    white-space: nowrap;
+}
+
+.authGoogleWrap {
+    min-height: 2.5rem;
+}
+
+.authSwitchRow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin-top: 1.4rem;
+}
+
+.authSwitchText {
+    font-size: 0.86rem !important;
+    color: var(--sapContent_LabelColor, #64748b) !important;
+}
+
+.authSwitchLink {
+    font-size: 0.86rem !important;
+    font-weight: 700 !important;
+}
+
+@media (max-width: 900px) {
+    .authShell {
+        flex-direction: column;
+    }
+    .authHero {
+        padding: 2rem 1.5rem;
+        flex: none;
+    }
+    .authHeroTitle {
+        font-size: 1.6rem !important;
+    }
+    .authFeatureList {
+        display: none;
+    }
+    .authHeroFooter {
+        display: none;
+    }
+    .authFormPanel {
+        padding: 1.5rem 1rem 2.5rem 1rem;
+    }
+    .authCard {
+        padding: 1.75rem 1.4rem;
+    }
 }

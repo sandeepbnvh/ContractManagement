@@ -46,10 +46,8 @@
                 <Label text="Theme" labelFor="themeSelect" class="sapUiTinyMarginBottom"/>
                 <Select id="themeSelect" width="100%" selectedKey="{uiModel>/theme}" change="onThemeChange">
                     <core:Item key="system" text="System Default"/>
-                    <core:Item key="light" text="Light (Horizon)"/>
-                    <core:Item key="dark" text="Dark (Horizon Dark)"/>
-                    <core:Item key="hcb" text="High Contrast Black"/>
-                    <core:Item key="hcw" text="High Contrast White"/>
+                    <core:Item key="light" text="Light"/>
+                    <core:Item key="dark" text="Dark"/>
                 </Select>
             </VBox>
 
