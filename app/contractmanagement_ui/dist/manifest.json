@@ -1,0 +1,455 @@
+{
+	"_version": "1.76.0",
+	"sap.app": {
+		"id": "contractmanagementui",
+		"type": "application",
+		"i18n": {
+			"bundleUrl": "i18n/i18n.properties",
+			"supportedLocales": [
+				""
+			]
+		},
+		"applicationVersion": {
+			"version": "1.0.0"
+		},
+		"title": "{{appTitle}}",
+		"description": "{{appDescription}}",
+		"dataSources": {
+			"mainService": {
+				"uri": "/odata/v2/contracts/",
+				"type": "OData",
+				"settings": {
+					"odataVersion": "2.0"
+				}
+			},
+			"authService": {
+				"uri": "/odata/v2/auth/",
+				"type": "OData",
+				"settings": {
+					"odataVersion": "2.0"
+				}
+			},
+			"masterDataService": {
+				"uri": "/odata/v2/master-data/",
+				"type": "OData",
+				"settings": {
+					"odataVersion": "2.0"
+				}
+			},
+			"billingService": {
+				"uri": "/odata/v2/billing/",
+				"type": "OData",
+				"settings": {
+					"odataVersion": "2.0"
+				}
+			},
+			"analyticsService": {
+				"uri": "/odata/v2/analytics/",
+				"type": "OData",
+				"settings": {
+					"odataVersion": "2.0"
+				}
+			},
+			"collaborationService": {
+				"uri": "/odata/v2/collaboration/",
+				"type": "OData",
+				"settings": {
+					"odataVersion": "2.0"
+				}
+			}
+		}
+	},
+	"sap.ui": {
+		"technology": "UI5",
+		"deviceTypes": {
+			"desktop": true,
+			"tablet": true,
+			"phone": true
+		}
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "contractmanagementui.view.App",
+			"type": "XML",
+			"id": "App",
+			"async": true
+		},
+		"dependencies": {
+			"minUI5Version": "1.148.1",
+			"libs": {
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.ui.layout": {},
+				"sap.ui.unified": {},
+				"sap.tnt": {},
+				"sap.f": {},
+				"sap.uxap": {},
+				"sap.ui.comp": {},
+				"sap.ui.export": {},
+				"sap.suite.ui.microchart": {},
+				"sap.suite.ui.commons": {},
+				"sap.ui.integration": {}
+			}
+		},
+		"contentDensities": {
+			"compact": true,
+			"cozy": true
+		},
+		"models": {
+			"i18n": {
+				"type": "sap.ui.model.resource.ResourceModel",
+				"settings": {
+					"bundleName": "contractmanagementui.i18n.i18n",
+					"supportedLocales": [
+						""
+					]
+				}
+			},
+			"": {
+				"type": "sap.ui.model.odata.v2.ODataModel",
+				"dataSource": "mainService",
+				"preload": false,
+				"settings": {
+					"useBatch": true,
+					"defaultBindingMode": "TwoWay",
+					"defaultCountMode": "Inline"
+				}
+			},
+			"authModel": {
+				"type": "sap.ui.model.odata.v2.ODataModel",
+				"dataSource": "authService",
+				"preload": false,
+				"settings": {
+					"useBatch": true,
+					"defaultBindingMode": "TwoWay",
+					"defaultCountMode": "Inline"
+				}
+			},
+			"masterModel": {
+				"type": "sap.ui.model.odata.v2.ODataModel",
+				"dataSource": "masterDataService",
+				"preload": false,
+				"settings": {
+					"useBatch": true,
+					"defaultBindingMode": "TwoWay",
+					"defaultCountMode": "Inline"
+				}
+			},
+			"billingModel": {
+				"type": "sap.ui.model.odata.v2.ODataModel",
+				"dataSource": "billingService",
+				"preload": false,
+				"settings": {
+					"useBatch": true,
+					"defaultBindingMode": "TwoWay",
+					"defaultCountMode": "Inline"
+				}
+			},
+			"analyticsModel": {
+				"type": "sap.ui.model.odata.v2.ODataModel",
+				"dataSource": "analyticsService",
+				"preload": false,
+				"settings": {
+					"useBatch": true,
+					"defaultBindingMode": "TwoWay",
+					"defaultCountMode": "Inline"
+				}
+			},
+			"collabModel": {
+				"type": "sap.ui.model.odata.v2.ODataModel",
+				"dataSource": "collaborationService",
+				"preload": false,
+				"settings": {
+					"useBatch": true,
+					"defaultBindingMode": "TwoWay",
+					"defaultCountMode": "Inline"
+				}
+			},
+			"userModel": {
+				"type": "sap.ui.model.json.JSONModel"
+			}
+		},
+		"resources": {
+			"css": [
+				{
+					"uri": "css/style.css"
+				}
+			],
+			"js": [
+				{
+					"uri": "lib/marked.umd.js"
+				},
+				{
+					"uri": "lib/purify.min.js"
+				}
+			]
+		},
+		"routing": {
+			"config": {
+				"routerClass": "sap.m.routing.Router",
+				"viewType": "XML",
+				"viewPath": "contractmanagementui.view",
+				"controlId": "app",
+				"controlAggregation": "pages",
+				"async": true
+			},
+			"routes": [
+				{
+					"name": "Login",
+					"pattern": "",
+					"target": "Login"
+				},
+				{
+					"name": "Registrationform",
+					"pattern": "Registration",
+					"target": "Registrationform"
+				},
+				{
+					"name": "dashboard",
+					"pattern": "dashboard",
+					"target": "dashboard"
+				},
+				{
+					"name": "AiCopilot",
+					"pattern": "AiCopilot",
+					"target": "AiCopilot"
+				},
+				{
+					"name": "Reports",
+					"pattern": "Reports",
+					"target": "Reports"
+				},
+				{
+					"name": "AuditLogsList",
+					"pattern": "AuditLogs",
+					"target": "AuditLogsList"
+				},
+				{
+					"name": "ConsultantsList",
+					"pattern": "Consultants",
+					"target": "ConsultantsList"
+				},
+				{
+					"name": "ConsultantsObjectPage",
+					"pattern": "Consultants({key})",
+					"target": "ConsultantsObjectPage"
+				},
+				{
+					"name": "BusinessPartnersList",
+					"pattern": "BusinessPartners",
+					"target": "BusinessPartnersList"
+				},
+				{
+					"name": "BusinessPartnersObjectPage",
+					"pattern": "BusinessPartners({key})",
+					"target": "BusinessPartnersObjectPage"
+				},
+				{
+					"name": "ProjectsList",
+					"pattern": "Projects",
+					"target": "ProjectsList"
+				},
+				{
+					"name": "ProjectsObjectPage",
+					"pattern": "Projects({key})",
+					"target": "ProjectsObjectPage"
+				},
+				{
+					"name": "CustomerContractsList",
+					"pattern": "CustomerContracts",
+					"target": "CustomerContractsList"
+				},
+				{
+					"name": "CustomerContractsObjectPage",
+					"pattern": "CustomerContracts({key})",
+					"target": "CustomerContractsObjectPage"
+				},
+				{
+					"name": "VendorContractsList",
+					"pattern": "VendorContracts",
+					"target": "VendorContractsList"
+				},
+				{
+					"name": "VendorContractsObjectPage",
+					"pattern": "VendorContracts({key})",
+					"target": "VendorContractsObjectPage"
+				},
+				{
+					"name": "CustomerPOsList",
+					"pattern": "CustomerPOs",
+					"target": "CustomerPOsList"
+				},
+				{
+					"name": "CustomerPOsObjectPage",
+					"pattern": "CustomerPOs({key})",
+					"target": "CustomerPOsObjectPage"
+				},
+				{
+					"name": "VendorPOsList",
+					"pattern": "VendorPOs",
+					"target": "VendorPOsList"
+				},
+				{
+					"name": "VendorPOsObjectPage",
+					"pattern": "VendorPOs({key})",
+					"target": "VendorPOsObjectPage"
+				},
+				{
+					"name": "CustomerInvoicesList",
+					"pattern": "CustomerInvoices",
+					"target": "CustomerInvoicesList"
+				},
+				{
+					"name": "CustomerInvoicesObjectPage",
+					"pattern": "CustomerInvoices({key})",
+					"target": "CustomerInvoicesObjectPage"
+				},
+				{
+					"name": "VendorInvoicesList",
+					"pattern": "VendorInvoices",
+					"target": "VendorInvoicesList"
+				},
+				{
+					"name": "VendorInvoicesObjectPage",
+					"pattern": "VendorInvoices({key})",
+					"target": "VendorInvoicesObjectPage"
+				},
+				{
+					"name": "TimesheetsList",
+					"pattern": "Timesheets",
+					"target": "TimesheetsList"
+				},
+				{
+					"name": "TimesheetsObjectPage",
+					"pattern": "Timesheets({key})",
+					"target": "TimesheetsObjectPage"
+				},
+				{
+					"name": "UsersList",
+					"pattern": "Users",
+					"target": "UsersList"
+				},
+				{
+					"name": "UsersObjectPage",
+					"pattern": "Users({key})",
+					"target": "UsersObjectPage"
+				}
+			],
+			"targets": {
+				"Login": {
+					"viewName": "Login",
+					"viewId": "Login"
+				},
+				"Registrationform": {
+					"viewName": "Registrationform",
+					"viewId": "Registrationform"
+				},
+				"dashboard": {
+					"viewName": "dashboard",
+					"viewId": "dashboard"
+				},
+				"AiCopilot": {
+					"viewName": "AiCopilot",
+					"viewId": "AiCopilot"
+				},
+				"Reports": {
+					"viewName": "Reports",
+					"viewId": "Reports"
+				},
+				"AuditLogsList": {
+					"viewName": "AuditLogsList",
+					"viewId": "AuditLogsList"
+				},
+				"ConsultantsList": {
+					"viewName": "ConsultantsList",
+					"viewId": "ConsultantsList"
+				},
+				"ConsultantsObjectPage": {
+					"viewName": "ConsultantsObjectPage",
+					"viewId": "ConsultantsObjectPage"
+				},
+				"BusinessPartnersList": {
+					"viewName": "BusinessPartnersList",
+					"viewId": "BusinessPartnersList"
+				},
+				"BusinessPartnersObjectPage": {
+					"viewName": "BusinessPartnersObjectPage",
+					"viewId": "BusinessPartnersObjectPage"
+				},
+				"ProjectsList": {
+					"viewName": "ProjectsList",
+					"viewId": "ProjectsList"
+				},
+				"ProjectsObjectPage": {
+					"viewName": "ProjectsObjectPage",
+					"viewId": "ProjectsObjectPage"
+				},
+				"CustomerContractsList": {
+					"viewName": "CustomerContractsList",
+					"viewId": "CustomerContractsList"
+				},
+				"CustomerContractsObjectPage": {
+					"viewName": "CustomerContractsObjectPage",
+					"viewId": "CustomerContractsObjectPage"
+				},
+				"VendorContractsList": {
+					"viewName": "VendorContractsList",
+					"viewId": "VendorContractsList"
+				},
+				"VendorContractsObjectPage": {
+					"viewName": "VendorContractsObjectPage",
+					"viewId": "VendorContractsObjectPage"
+				},
+				"CustomerPOsList": {
+					"viewName": "CustomerPOsList",
+					"viewId": "CustomerPOsList"
+				},
+				"CustomerPOsObjectPage": {
+					"viewName": "CustomerPOsObjectPage",
+					"viewId": "CustomerPOsObjectPage"
+				},
+				"VendorPOsList": {
+					"viewName": "VendorPOsList",
+					"viewId": "VendorPOsList"
+				},
+				"VendorPOsObjectPage": {
+					"viewName": "VendorPOsObjectPage",
+					"viewId": "VendorPOsObjectPage"
+				},
+				"CustomerInvoicesList": {
+					"viewName": "CustomerInvoicesList",
+					"viewId": "CustomerInvoicesList"
+				},
+				"CustomerInvoicesObjectPage": {
+					"viewName": "CustomerInvoicesObjectPage",
+					"viewId": "CustomerInvoicesObjectPage"
+				},
+				"VendorInvoicesList": {
+					"viewName": "VendorInvoicesList",
+					"viewId": "VendorInvoicesList"
+				},
+				"VendorInvoicesObjectPage": {
+					"viewName": "VendorInvoicesObjectPage",
+					"viewId": "VendorInvoicesObjectPage"
+				},
+				"TimesheetsList": {
+					"viewName": "TimesheetsList",
+					"viewId": "TimesheetsList"
+				},
+				"TimesheetsObjectPage": {
+					"viewName": "TimesheetsObjectPage",
+					"viewId": "TimesheetsObjectPage"
+				},
+				"UsersList": {
+					"viewName": "UsersList",
+					"viewId": "UsersList"
+				},
+				"UsersObjectPage": {
+					"viewName": "UsersObjectPage",
+					"viewId": "UsersObjectPage"
+				}
+			}
+		},
+		"flexBundle": false
+	}
+}

@@ -1,0 +1,61 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:u="sap.ui.unified">
+    <Popover
+        id="userProfilePopover"
+        showHeader="false"
+        placement="Bottom"
+        contentWidth="19rem"
+        class="sapUiContentPadding">
+        <VBox alignItems="Center" class="sapUiSmallMargin">
+            <Avatar
+                src="{userModel>/profilePicUrl}"
+                initials="{userModel>/initials}"
+                displaySize="L"
+                displayShape="Circle"
+                backgroundColor="Accent6"
+                class="sapUiSmallMarginBottom"/>
+            <Title text="{= ${userModel>/fullName} || ${userModel>/username} || 'User' }" level="H4" textAlign="Center"/>
+            <Text text="{= ${userModel>/email} || '' }" visible="{= !!${userModel>/email} }" class="sapUiTinyMarginBottom"/>
+            <ObjectStatus
+                text="{= ${userModel>/Role} || ${userModel>/userType_code} || 'User' }"
+                state="Information"
+                icon="sap-icon://user-settings"
+                class="sapUiSmallMarginBottom"/>
+
+            <HBox alignItems="Center" justifyContent="Center" wrap="Wrap" class="sapUiTinyMarginBottom">
+                <u:FileUploader
+                    id="profilePicUploader"
+                    buttonOnly="true"
+                    buttonText="{= ${userModel>/profilePicUrl} ? 'Replace Photo' : 'Upload Photo' }"
+                    icon="sap-icon://camera"
+                    fileType="jpg,jpeg,png,webp"
+                    mimeType="image/jpeg,image/png,image/webp"
+                    change="onUploadProfilePic"
+                    class="sapUiTinyMarginEnd"/>
+                <Button
+                    text="Remove"
+                    icon="sap-icon://delete"
+                    type="Transparent"
+                    visible="{= !!${userModel>/profilePicUrl} }"
+                    press="onRemoveProfilePic"/>
+            </HBox>
+
+            <VBox width="100%" class="sapUiTinyMarginTop sapUiTinyMarginBottom">
+                <Label text="Theme" labelFor="themeSelect" class="sapUiTinyMarginBottom"/>
+                <Select id="themeSelect" width="100%" selectedKey="{uiModel>/theme}" change="onThemeChange">
+                    <core:Item key="system" text="System Default"/>
+                    <core:Item key="light" text="Light"/>
+                    <core:Item key="dark" text="Dark"/>
+                </Select>
+            </VBox>
+
+            <Toolbar width="100%" design="Transparent" class="sapUiTinyMarginTop">
+                <ToolbarSpacer/>
+                <Button text="Logout" icon="sap-icon://log" type="Reject" press="onLogoutPress"/>
+                <ToolbarSpacer/>
+            </Toolbar>
+        </VBox>
+    </Popover>
+</core:FragmentDefinition>

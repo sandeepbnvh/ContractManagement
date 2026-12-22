@@ -1,0 +1,73 @@
+<mvc:View controllerName="contractmanagementui.controller.TimesheetsObjectPage"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:uxap="sap.uxap"
+    xmlns:smartForm="sap.ui.comp.smartform"
+    xmlns:smartField="sap.ui.comp.smartfield"
+    xmlns:smartTable="sap.ui.comp.smarttable">
+    <uxap:ObjectPageLayout upperCaseAnchorBar="false" id="tsObjectPage" enableLazyLoading="false" showTitleInHeaderContent="true">
+        <uxap:headerTitle>
+            <uxap:ObjectPageDynamicHeaderTitle>
+                <uxap:breadcrumbs><Breadcrumbs><Link text="Timesheets" press="onBackToList"/><Link text="{timesheetNumber}"/></Breadcrumbs></uxap:breadcrumbs>
+                <uxap:expandedHeading><Title text="{= ${timesheetNumber} || 'New Timesheet' }" wrapping="true"/></uxap:expandedHeading>
+                <uxap:snappedHeading><Title text="{= ${timesheetNumber} || 'New Timesheet' }" wrapping="true"/></uxap:snappedHeading>
+                <uxap:actions>
+                    <Button id="msgPopoverBtn" icon="sap-icon://message-popup" type="Negative" text="{= ${message>/}.length }" visible="{= ${message>/}.length > 0 }" press="onOpenMessagePopover"/>
+                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
+                    <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
+                    <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
+                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} }"/>
+                </uxap:actions>
+            </uxap:ObjectPageDynamicHeaderTitle>
+        </uxap:headerTitle>
+        <uxap:headerContent>
+            <HBox wrap="Wrap">
+                <ObjectStatus title="Billing Type" text="{billingType}" state="Information" class="sapUiMediumMarginEnd"/>
+                <ObjectStatus title="Status" text="{status_code}" state="{path: 'status_code', formatter: '.formatStatusState'}"/>
+            </HBox>
+        </uxap:headerContent>
+        <uxap:sections>
+            <uxap:ObjectPageSection titleUppercase="false" title="Getting Started" visible="{ui>/isNew}" showTitle="false">
+                <uxap:subSections><uxap:ObjectPageSubSection>
+                    <MessageStrip text="Fill in the required fields below and click Save to unlock line items, notes, attachments, and change history." type="Information" showIcon="true"/>
+                </uxap:ObjectPageSubSection></uxap:subSections>
+            </uxap:ObjectPageSection>
+            <uxap:ObjectPageSection titleUppercase="false" title="General Information">
+                <uxap:subSections><uxap:ObjectPageSubSection>
+                    <smartForm:SmartForm id="tsSmartForm" editable="{ui>/editable}">
+                        <smartForm:Group label="Timesheet Header">
+                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{timesheetNumber}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{consultant_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{billingType}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{week}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{month}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}"/></smartForm:GroupElement>
+                        </smartForm:Group>
+                    </smartForm:SmartForm>
+                </uxap:ObjectPageSubSection></uxap:subSections>
+            </uxap:ObjectPageSection>
+            <uxap:ObjectPageSection titleUppercase="false" title="Time Entries" visible="{= !${ui>/isNew} }">
+                <uxap:subSections><uxap:ObjectPageSubSection>
+                    <smartTable:SmartTable id="tsEntriesTable" entitySet="Timesheets" tableBindingPath="items"
+                        tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                        showRowCount="true" enableAutoBinding="true"
+                        initiallyVisibleFields="date,hoursWorked,taskDetails,status_code,project_ID"
+                        header="Timesheet Entries">
+                        <smartTable:customToolbar>
+                            <OverflowToolbar>
+                                <ToolbarSpacer/>
+                                <Button text="Add Time Entry" icon="sap-icon://add" type="Emphasized" press="onAddTimesheetEntry"/>
+                                <Button text="Remove" icon="sap-icon://delete" type="Reject" press="onDeleteChildTableRow">
+                                    <customData><core:CustomData key="tableId" value="tsEntriesTable"/></customData>
+                                </Button>
+                            </OverflowToolbar>
+                        </smartTable:customToolbar>
+                        <Table mode="SingleSelectLeft"/>
+                    </smartTable:SmartTable>
+                </uxap:ObjectPageSubSection></uxap:subSections>
+            </uxap:ObjectPageSection>
+                    <core:Fragment fragmentName="contractmanagementui.view.fragment.CollaborationSection" type="XML"/>
+        </uxap:sections>
+    </uxap:ObjectPageLayout>
+</mvc:View>

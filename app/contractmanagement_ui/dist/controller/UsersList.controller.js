@@ -1,0 +1,2 @@
+sap.ui.define(["./BaseController"],function(e){"use strict";return e.extend("contractmanagementui.controller.UsersList",{onInit(){const e=this.getOwnerComponent().getModel("authModel");if(e)this.getView().setModel(e)},onCreatePress(){this.getRouter().navTo("UsersObjectPage",{key:"new"})},onRowPress(e){const t=e.getParameter("listItem")||e.getSource();const n=t&&t.getBindingContext()&&t.getBindingContext().getObject();if(n&&n.ID)this.getRouter().navTo("UsersObjectPage",{key:n.ID})}})});
+//# sourceMappingURL=UsersList.controller.js.map
