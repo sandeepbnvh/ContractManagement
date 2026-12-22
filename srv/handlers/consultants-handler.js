@@ -45,12 +45,16 @@ function registerConsultantsHandlers(srv) {
             return req.error(400, `Username '${username}' is already taken.`);
         }
 
-        // Validate BusinessPartner if provided
+        // Validate BusinessPartner if provided (accepts human-readable bpNumber or UUID)
         let bp = null;
         if (businessPartnerId) {
-            bp = await SELECT.one.from(dbBusinessPartners).where({ ID: businessPartnerId });
+            const bpRef = String(businessPartnerId).trim();
+            bp = await SELECT.one.from(dbBusinessPartners).where({ bpNumber: bpRef });
             if (!bp) {
-                return req.error(404, `Business Partner with ID '${businessPartnerId}' not found.`);
+                bp = await SELECT.one.from(dbBusinessPartners).where({ ID: bpRef });
+            }
+            if (!bp) {
+                return req.error(404, `Business Partner '${bpRef}' not found.`);
             }
         }
 

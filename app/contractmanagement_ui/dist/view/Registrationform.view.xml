@@ -99,10 +99,10 @@
                             </VBox>
                         </HBox>
 
-                        <!-- Conditional BP field for Partner or Consultant -->
+                        <!-- Conditional BP field for Partner -->
                         <VBox class="authField" renderType="Bare">
-                            <Label id="lblBPID" required="false" text="Business Partner ID (UUID)" visible="false" class="authLabel"/>
-                            <Input id="idRegBPID" placeholder="e.g. c3d92fb0-8b9f-4db9-8b89-111111111111" value="{register>/businessPartnerId}" visible="false" width="100%"/>
+                            <Label id="lblBPID" required="false" text="Business Partner Number" visible="false" class="authLabel"/>
+                            <Input id="idRegBPID" placeholder="e.g. CUST0001" value="{register>/businessPartnerId}" visible="false" width="100%"/>
                         </VBox>
 
                         <Button

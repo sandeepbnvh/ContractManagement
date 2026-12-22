@@ -23,7 +23,7 @@ service AuthService {
         userType          : String,
         firstName         : String,
         lastName          : String,
-        businessPartnerId : UUID
+        businessPartnerId : String
     ) returns Users;
 
     @(requires: 'any')
