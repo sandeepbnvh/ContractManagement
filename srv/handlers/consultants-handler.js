@@ -1,9 +1,15 @@
 const cds = require('@sap/cds');
 const { getNextSequenceValue } = require('./sequence-helper');
-const { generateJWT } = require('./auth-helper');
+const { generateJWT, hashPassword, verifyPassword } = require('./auth-helper');
 
 function registerConsultantsHandlers(srv) {
-    const { Consultants, Users, BusinessPartners } = srv.entities;
+    const { Consultants, Users } = srv.entities;
+    const db = cds.entities('contractmanagement');
+    const dbUsers = db.Users;
+    const dbConsultants = db.Consultants;
+    const dbBusinessPartners = db.BusinessPartners;
+
+    if (Users) {
 
     // ─── Custom Action: register ──────────────────────────────────────────────
     /**
@@ -37,7 +43,7 @@ function registerConsultantsHandlers(srv) {
         // Validate BusinessPartner if provided
         let bp = null;
         if (businessPartnerId) {
-            bp = await SELECT.one.from(BusinessPartners).where({ ID: businessPartnerId });
+            bp = await SELECT.one.from(dbBusinessPartners).where({ ID: businessPartnerId });
             if (!bp) {
                 return req.error(404, `Business Partner with ID '${businessPartnerId}' not found.`);
             }
@@ -57,7 +63,7 @@ function registerConsultantsHandlers(srv) {
                 return req.error(400, 'First Name and Last Name are required for Consultant registration.');
             }
 
-            const nextEmpId = await getNextSequenceValue(Consultants, 'employeeId', 'CONS');
+            const nextEmpId = await getNextSequenceValue(dbConsultants, 'employeeId', 'CONS');
             consultantId = cds.utils.uuid();
 
             // Determine source: EXTERNAL_VENDOR if linked to a VENDOR BP
@@ -68,7 +74,7 @@ function registerConsultantsHandlers(srv) {
                 vendor_ID = bp.ID;
             }
 
-            await INSERT.into(Consultants).entries({
+            await INSERT.into(dbConsultants).entries({
                 ID: consultantId,
                 firstName,
                 lastName,
@@ -83,10 +89,10 @@ function registerConsultantsHandlers(srv) {
         }
 
         // ── Create User record ────────────────────────────────────────────────
-        await INSERT.into(Users).entries({
+        await INSERT.into(dbUsers).entries({
             ID: userId,
             username,
-            password, // Plain text for dev; replace with bcrypt in production
+            password: hashPassword(password),
             email,
             userType_code: userType,
             consultant_ID: consultantId,
@@ -104,8 +110,8 @@ function registerConsultantsHandlers(srv) {
             return req.error(400, 'Username and Password are required.');
         }
 
-        const user = await SELECT.one.from(Users).where({ username, password });
-        if (!user) {
+        const user = await SELECT.one.from(dbUsers).where({ username });
+        if (!user || !verifyPassword(password, user.password)) {
             return req.error(401, 'Invalid username or password.');
         }
 
@@ -133,16 +139,26 @@ function registerConsultantsHandlers(srv) {
             return req.error(400, 'idToken is required.');
         }
 
+        const expectedClientId = process.env.GOOGLE_CLIENT_ID;
+        if (process.env.NODE_ENV === 'production' && !expectedClientId) {
+            return req.error(500, 'Google authentication is not configured on this server.');
+        }
+
         let payload;
         try {
-            const parts = idToken.split('.');
-            if (parts.length !== 3) {
-                return req.error(400, 'Invalid Google ID Token format.');
+            const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+            if (!verifyRes.ok) {
+                return req.error(401, 'Invalid or expired Google ID Token.');
             }
-            const payloadStr = Buffer.from(parts[1], 'base64url').toString('utf8');
-            payload = JSON.parse(payloadStr);
+            payload = await verifyRes.json();
+            if (expectedClientId && payload.aud !== expectedClientId) {
+                return req.error(401, 'Google ID Token audience mismatch.');
+            }
+            if (payload.email_verified !== true && payload.email_verified !== 'true') {
+                return req.error(401, 'Google email is not verified.');
+            }
         } catch (e) {
-            return req.error(400, 'Failed to decode Google ID Token: ' + e.message);
+            return req.error(401, 'Failed to verify Google ID Token: ' + e.message);
         }
 
         const { email, name, sub: googleId, given_name, family_name } = payload;
@@ -179,7 +195,7 @@ function registerConsultantsHandlers(srv) {
 
             let bp = null;
             if (businessPartnerId) {
-                bp = await SELECT.one.from(BusinessPartners).where({ ID: businessPartnerId });
+                bp = await SELECT.one.from(dbBusinessPartners).where({ ID: businessPartnerId });
                 if (!bp) {
                     return req.error(404, `Business Partner with ID '${businessPartnerId}' not found.`);
                 }
@@ -195,7 +211,7 @@ function registerConsultantsHandlers(srv) {
             if (userType === 'CONSULTANT') {
                 const sFN = firstName || given_name || 'Google';
                 const sLN = lastName || family_name || 'User';
-                const nextEmpId = await getNextSequenceValue(Consultants, 'employeeId', 'CONS');
+                const nextEmpId = await getNextSequenceValue(dbConsultants, 'employeeId', 'CONS');
                 consultantId = cds.utils.uuid();
 
                 let source_code = 'INTERNAL';
@@ -205,7 +221,7 @@ function registerConsultantsHandlers(srv) {
                     vendor_ID = bp.ID;
                 }
 
-                await INSERT.into(Consultants).entries({
+                await INSERT.into(dbConsultants).entries({
                     ID: consultantId,
                     firstName: sFN,
                     lastName: sLN,
@@ -219,10 +235,10 @@ function registerConsultantsHandlers(srv) {
                 });
             }
 
-            await INSERT.into(Users).entries({
+            await INSERT.into(dbUsers).entries({
                 ID: userId,
                 username,
-                password: 'google_authenticated_' + cds.utils.uuid(),
+                password: hashPassword('google_authenticated_' + cds.utils.uuid()),
                 email,
                 userType_code: userType,
                 consultant_ID: consultantId,
@@ -252,6 +268,10 @@ function registerConsultantsHandlers(srv) {
         };
     });
 
+    } // end if (Users)
+
+    if (!Consultants) return;
+
     // ─── ABAC: Scope Consultants reads ────────────────────────────────────────
     // Consultant persona → only sees their own record.
     // Partner persona    → only sees consultants whose vendor matches their BP.
@@ -274,20 +294,8 @@ function registerConsultantsHandlers(srv) {
 
     // ─── GDPR: Redact bank / financial fields ─────────────────────────────────
     srv.after('READ', Consultants, async (results, req) => {
-        const currentUsername = req.user && req.user.id;
-        let authorizedConsultantId = null;
-        let isAdmin = false;
-
-        if (currentUsername) {
-            const user = await SELECT.one.from(Users).where({ username: currentUsername });
-            if (user) {
-                if (user.userType_code === 'ADMIN') {
-                    isAdmin = true;
-                } else if (user.userType_code === 'CONSULTANT') {
-                    authorizedConsultantId = user.consultant_ID;
-                }
-            }
-        }
+        const isAdmin = req.user && req.user.is('Admin');
+        const authorizedConsultantId = req.user && req.user.attr && req.user.attr.consultantId;
 
         const items = Array.isArray(results) ? results : [results];
         for (const item of items) {
@@ -321,7 +329,7 @@ function registerConsultantsHandlers(srv) {
                 if (existing) {
                     empId = existing.employeeId;
                 } else {
-                    empId = await getNextSequenceValue(Consultants, 'employeeId', 'CONS');
+                    empId = await getNextSequenceValue(dbConsultants, 'employeeId', 'CONS');
                     req.data.employeeId = empId;
                 }
             }
@@ -339,7 +347,7 @@ function registerConsultantsHandlers(srv) {
             if (!vendorId) {
                 return req.error(400, 'A vendor (Business Partner) must be specified for EXTERNAL_VENDOR consultants.');
             }
-            const bp = await SELECT.one.from(BusinessPartners).where({ ID: vendorId });
+            const bp = await SELECT.one.from(dbBusinessPartners).where({ ID: vendorId });
             if (!bp) {
                 return req.error(404, `Business Partner with ID '${vendorId}' not found.`);
             }

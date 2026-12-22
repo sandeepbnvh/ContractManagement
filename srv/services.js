@@ -1,0 +1,40 @@
+const cds = require('@sap/cds');
+
+const { registerSequenceHandlers }         = require('./handlers/sequence-helper');
+const { registerBusinessPartnersHandlers } = require('./handlers/business-partners-handler');
+const { registerConsultantsHandlers }      = require('./handlers/consultants-handler');
+const { registerTimesheetsHandlers }       = require('./handlers/timesheets-handler');
+const { registerInvoicesHandlers }         = require('./handlers/invoices-handler');
+const { registerUsersHandlers }            = require('./handlers/users-handler');
+const { registerAttachmentsHandlers }      = require('./handlers/attachments-handler');
+const { registerDashboardHandlers }        = require('./handlers/dashboard-handler');
+const { registerAiAssistantHandlers }      = require('./handlers/ai-assistant-handler');
+const { registerStatusCriticalityHandlers } = require('./handlers/status-criticality-handler');
+
+module.exports = cds.service.impl(async function () {
+    const name = this.name;
+
+    if (name === 'AuthService') {
+        registerUsersHandlers(this);
+        registerConsultantsHandlers(this);
+    } else if (name === 'MasterDataService') {
+        registerSequenceHandlers(this);
+        registerBusinessPartnersHandlers(this);
+        registerConsultantsHandlers(this);
+        registerStatusCriticalityHandlers(this);
+    } else if (name === 'ContractingService') {
+        registerSequenceHandlers(this);
+        registerInvoicesHandlers(this);
+        registerStatusCriticalityHandlers(this);
+    } else if (name === 'BillingService') {
+        registerSequenceHandlers(this);
+        registerTimesheetsHandlers(this);
+        registerInvoicesHandlers(this);
+        registerStatusCriticalityHandlers(this);
+    } else if (name === 'AnalyticsService') {
+        registerDashboardHandlers(this);
+        registerAiAssistantHandlers(this);
+    } else if (name === 'CollaborationService') {
+        registerAttachmentsHandlers(this);
+    }
+});

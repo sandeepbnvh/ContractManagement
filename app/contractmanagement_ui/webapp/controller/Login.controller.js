@@ -52,7 +52,7 @@ sap.ui.define([
             this._sGoogleIdToken = sIdToken;
 
             this.getView().setBusy(true);
-            const oModel = this.getOwnerComponent().getModel();
+            const oModel = this.getOwnerComponent().getModel("authModel");
             const oActionBinding = oModel.bindContext("/googleAuth(...)");
             oActionBinding.setParameter("idToken", sIdToken);
 
@@ -178,7 +178,7 @@ sap.ui.define([
                         }
 
                         this._oSignUpDialog.setBusy(true);
-                        const oModel = this.getOwnerComponent().getModel();
+                        const oModel = this.getOwnerComponent().getModel("authModel");
                         const oActionBinding = oModel.bindContext("/googleAuth(...)");
                         oActionBinding.setParameter("idToken", this._sGoogleIdToken);
                         oActionBinding.setParameter("userType", oData.userType);
@@ -227,49 +227,25 @@ sap.ui.define([
                 return;
             }
 
-            const oModel = this.getOwnerComponent().getModel();
-            const oActionBinding = oModel.bindContext("/login(...)");
-            oActionBinding.setParameter("username", sUser);
-            oActionBinding.setParameter("password", sPass);
-
-            oActionBinding.execute().then(() => {
+            this.getView().setBusy(true);
+            fetch("/odata/v4/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: sUser, password: sPass })
+            }).then(async (res) => {
+                const data = await res.json().catch(() => ({}));
                 this.getView().setBusy(false);
-                const oContext = oActionBinding.getBoundContext();
-                const data = oContext.getObject();
-
+                if (!res.ok) {
+                    throw new Error((data && data.error && data.error.message) || "Invalid username or password.");
+                }
                 if (data && data.token) {
-                    // Save token in cookie and localStorage
-                    localStorage.setItem("jwt_token", data.token);
-                    document.cookie = "jwt_token=" + data.token + "; path=/; max-age=86400; SameSite=Lax";
-
-                    // Save user details
-                    const oUserInfo = {
-                        username: data.username,
-                        Role: data.userType,
-                        consultantId: data.consultantId,
-                        businessPartnerId: data.businessPartnerId
-                    };
-                    localStorage.setItem("user_info", JSON.stringify(oUserInfo));
-
-                    // Update userModel
-                    const oUserModel = this.getOwnerComponent().getModel("userModel");
-                    if (oUserModel) {
-                        oUserModel.setData(oUserInfo);
-                    }
-
-                    MessageToast.show("Sign In successful!");
-                    
-                    this.getRouter().navTo("dashboard");
+                    this.handleLoginSuccess(data);
                 } else {
                     MessageBox.error("Unexpected authentication response from server.");
                 }
             }).catch((oError) => {
                 this.getView().setBusy(false);
-                let sErrorMsg = "Login failed. Please check your credentials.";
-                if (oError && oError.message) {
-                    sErrorMsg = oError.message;
-                }
-                MessageBox.error(sErrorMsg);
+                MessageBox.error((oError && oError.message) || "Login failed. Please check your credentials.");
             });
         },
 

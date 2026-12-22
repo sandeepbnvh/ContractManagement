@@ -1,1 +1,5 @@
-code,locale,name,descr
+locale,code,name,descr
+en,ACTIVE,Active,Consultant is active and available for delivery
+en,ON_LEAVE,On Leave,Consultant is temporarily on leave
+en,BENCH,Bench,Consultant is currently unassigned on bench
+en,INACTIVE,Inactive,Consultant is inactive or rolled off

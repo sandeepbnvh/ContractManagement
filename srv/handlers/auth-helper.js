@@ -1,102 +1,71 @@
-const cds = require('@sap/cds');
 const crypto = require('crypto');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-contract-mgmt-key-2026';
+const DEV_FALLBACK_SECRET = 'dev-only-contract-mgmt-jwt-secret-change-in-prod';
 
-function generateJWT(payload) {
-    const header = { alg: "HS256", typ: "JWT" };
-    const base64UrlEncode = (obj) => {
-        return Buffer.from(JSON.stringify(obj)).toString('base64url');
-    };
-    const encodedHeader = base64UrlEncode(header);
-    const encodedPayload = base64UrlEncode(payload);
-    const signatureInput = `${encodedHeader}.${encodedPayload}`;
-    const signature = crypto
-        .createHmac('sha256', JWT_SECRET)
-        .update(signatureInput)
-        .digest('base64url');
-    return `${signatureInput}.${signature}`;
-}
-
-function verifyJWT(token) {
-    try {
-        const parts = token.split('.');
-        if (parts.length !== 3) return null;
-        const [encodedHeader, encodedPayload, signature] = parts;
-        const signatureInput = `${encodedHeader}.${encodedPayload}`;
-        const expectedSignature = crypto
-            .createHmac('sha256', JWT_SECRET)
-            .update(signatureInput)
-            .digest('base64url');
-        if (signature !== expectedSignature) return null;
-        const payloadStr = Buffer.from(encodedPayload, 'base64url').toString('utf8');
-        return JSON.parse(payloadStr);
-    } catch (e) {
-        return null;
+function getJwtSecret() {
+    if (process.env.JWT_SECRET) {
+        return process.env.JWT_SECRET;
     }
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error('JWT_SECRET environment variable must be set in production.');
+    }
+    return DEV_FALLBACK_SECRET;
 }
 
 /**
- * Middleware that runs before every request.
- * Extracts the Bearer JWT or Basic auth, maps db roles ('ADMIN', 'CONSULTANT', 'PARTNER')
- * to CAP security roles ('Admin', 'Consultant', 'Partner'), and populates attributes.
+ * Hashes a plaintext password using a random 16-byte salt and Node's crypto.scryptSync.
  */
-function registerAuthMiddleware(srv) {
-    srv.before('*', async (req) => {
-        const authHeader = req.req && req.req.headers && req.req.headers.authorization;
-        let username = null;
+function hashPassword(password) {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derivedKey = crypto.scryptSync(password, salt, 64).toString('hex');
+    return `scrypt$${salt}$${derivedKey}`;
+}
 
-        console.log('--- Auth Middleware ---');
-        console.log('authHeader:', authHeader);
-        console.log('req.user:', req.user ? { id: req.user.id, roles: req.user.roles } : 'undefined');
+/**
+ * Verifies a plaintext password against a stored scrypt hash using timing-safe comparison.
+ */
+function verifyPassword(password, storedHash) {
+    if (!password || !storedHash || !storedHash.startsWith('scrypt$')) {
+        return false;
+    }
+    const parts = storedHash.split('$');
+    if (parts.length !== 3) return false;
 
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-            const token = authHeader.substring(7);
-            const decoded = verifyJWT(token);
-            if (decoded) {
-                username = decoded.username;
-            } else {
-                return req.error(401, 'Invalid or expired session token.');
-            }
-        } else if (authHeader && authHeader.startsWith('Basic ')) {
-            try {
-                const creds = Buffer.from(authHeader.substring(6), 'base64').toString('ascii').split(':');
-                username = creds[0];
-            } catch (e) {
-                // Ignore decoding errors
-            }
-        } else if (req.user && req.user.id) {
-            username = req.user.id;
-        }
+    const [, salt, keyHex] = parts;
+    const keyBuffer = Buffer.from(keyHex, 'hex');
+    const derivedBuffer = crypto.scryptSync(password, salt, 64);
+    if (keyBuffer.length !== derivedBuffer.length) return false;
 
-        if (username) {
-            const { Users } = srv.entities;
-            const user = await SELECT.one.from(Users).where({ username });
+    return crypto.timingSafeEqual(keyBuffer, derivedBuffer);
+}
 
-            if (user) {
-                let mappedRole = user.userType_code;
-                if (user.userType_code === 'ADMIN') mappedRole = 'Admin';
-                else if (user.userType_code === 'CONSULTANT') mappedRole = 'Consultant';
-                else if (user.userType_code === 'PARTNER') mappedRole = 'Partner';
+/**
+ * Generates an HS256-signed JWT with iat and exp claims.
+ */
+function generateJWT(payload, expiresInSeconds = 86400) {
+    const now = Math.floor(Date.now() / 1000);
+    const fullPayload = {
+        ...payload,
+        iat: now,
+        exp: now + expiresInSeconds
+    };
 
-                req.user = new cds.User({
-                    id: user.username,
-                    roles: [mappedRole, 'authenticated-user'],
-                    attr: {
-                        consultantId: user.consultant_ID || null,
-                        businessPartnerId: user.businessPartner_ID || null
-                    }
-                });
-            } else {
-                return req.error(401, 'Unauthorized: User account has been deleted or does not exist.');
-            }
-        }
-    });
+    const header = { alg: 'HS256', typ: 'JWT' };
+    const base64UrlEncode = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+    const encodedHeader = base64UrlEncode(header);
+    const encodedPayload = base64UrlEncode(fullPayload);
+    const signatureInput = `${encodedHeader}.${encodedPayload}`;
+    const signature = crypto
+        .createHmac('sha256', getJwtSecret())
+        .update(signatureInput)
+        .digest('base64url');
+
+    return `${signatureInput}.${signature}`;
 }
 
 module.exports = {
-    JWT_SECRET,
-    generateJWT,
-    verifyJWT,
-    registerAuthMiddleware
+    getJwtSecret,
+    hashPassword,
+    verifyPassword,
+    generateJWT
 };

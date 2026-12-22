@@ -1,1 +1,5 @@
-code,locale,name,descr
+locale,code,name,descr
+en,DRAFT,Draft,Timesheet is saved as draft
+en,SUBMITTED,Submitted,Timesheet submitted for approval
+en,APPROVED,Approved,Timesheet approved for billing
+en,REJECTED,Rejected,Timesheet rejected and needs correction

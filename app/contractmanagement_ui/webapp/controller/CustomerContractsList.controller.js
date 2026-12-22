@@ -1,19 +1,17 @@
-sap.ui.define([
-    "./BaseController"
-], function (BaseController) {
+sap.ui.define(["./BaseController", "sap/m/MessageBox", "sap/m/MessageToast"], function (BaseController, MessageBox, MessageToast) {
     "use strict";
-
     return BaseController.extend("contractmanagementui.controller.CustomerContractsList", {
-        onInit() {
-            BaseController.prototype.onInit.apply(this, arguments);
+        onCreatePress() {
+            this.getRouter().navTo("CustomerContractsObjectPage", { key: "new" });
         },
-
-        onPressCreate() {
-            this.createEntityDocument("/CustomerContracts", "CustomerContractsObjectPage", "customerContractsTable");
+        onRowPress(oEvent) {
+            const oRow = oEvent.getParameter("row");
+            const oCtx = (oRow && oRow.getBindingContext()) || (oEvent.getParameter("listItem") && oEvent.getParameter("listItem").getBindingContext()) || oEvent.getSource().getBindingContext();
+            const oObj = oCtx && oCtx.getObject();
+            if (oObj && oObj.ID) this.getRouter().navTo("CustomerContractsObjectPage", { key: oObj.ID });
         },
-
-        onPressDelete() {
-            this.deleteSelectedDocument("customerContractsTable");
+        onDeleteSelected() {
+            this.onDeleteSelectedRows("ccSmartTable", "contracts", "CustomerContracts");
         }
     });
 });

@@ -1,19 +1,17 @@
-sap.ui.define([
-    "./BaseController"
-], function (BaseController) {
+sap.ui.define(["./BaseController"], function (BaseController) {
     "use strict";
-
     return BaseController.extend("contractmanagementui.controller.TimesheetsList", {
         onInit() {
-            BaseController.prototype.onInit.apply(this, arguments);
+            const oModel = this.getOwnerComponent().getModel("billingModel");
+            if (oModel) this.getView().setModel(oModel);
         },
-
-        onPressCreate() {
-            this.createEntityDocument("/TimesheetHeaders", "TimesheetsObjectPage", "timesheetsTable");
+        onCreatePress() {
+            this.getRouter().navTo("TimesheetsObjectPage", { key: "new" });
         },
-
-        onPressDelete() {
-            this.deleteSelectedDocument("timesheetsTable");
+        onRowPress(oEvent) {
+            const oItem = oEvent.getParameter("listItem") || oEvent.getSource();
+            const oObj = oItem && oItem.getBindingContext() && oItem.getBindingContext().getObject();
+            if (oObj && oObj.ID) this.getRouter().navTo("TimesheetsObjectPage", { key: oObj.ID });
         }
     });
 });

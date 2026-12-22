@@ -1,1 +1,5 @@
 code,name,descr
+DRAFT,Draft,Timesheet is saved as draft
+SUBMITTED,Submitted,Timesheet submitted for approval
+APPROVED,Approved,Timesheet approved for billing
+REJECTED,Rejected,Timesheet rejected and needs correction

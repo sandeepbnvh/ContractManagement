@@ -1,9 +1,6 @@
 const cds = require('@sap/cds');
+const { hashPassword } = require('./auth-helper');
 
-/**
- * Auto-registers mock users (alice = Admin) in dev/test mode.
- * In production this should be disabled.
- */
 async function getCurrentUser(srv, currentUsername) {
     const { Users } = srv.entities;
     if (!currentUsername) return null;
@@ -12,60 +9,33 @@ async function getCurrentUser(srv, currentUsername) {
 
 function registerUsersHandlers(srv) {
     const { Users } = srv.entities;
+    const dbUsers = cds.entities('contractmanagement').Users;
 
     const targets = [Users];
     if (Users.drafts) targets.push(Users.drafts);
 
-    // ─── CRUD access control for Users ───────────────────────────────────────
-    srv.before(['CREATE', 'READ', 'UPDATE', 'DELETE'], targets, async (req) => {
-        const currentUsername = req.user && req.user.id;
-        if (!currentUsername) {
-            return req.error(401, 'Unauthorized: Authentication required.');
-        }
+    // ─── Prevent privilege escalation on self-update ─────────────────────────
+    srv.before('UPDATE', targets, async (req) => {
+        if (req.user.is('Admin')) return;
 
-        const currentUser = await getCurrentUser(srv, currentUsername);
+        const currentUser = await getCurrentUser(srv, req.user.id);
         if (!currentUser) {
-            return req.error(403, 'Forbidden: User not found in database.');
+            return req.reject(403, 'Forbidden: User not found.');
         }
 
-        const isAdmin = currentUser.userType_code === 'ADMIN';
-
-        if (req.event === 'READ') {
-            // Non-admin users can only read their own record
-            if (!isAdmin) {
-                req.query.where({ username: currentUsername });
-            }
-        } else if (req.event === 'CREATE') {
-            if (!isAdmin) {
-                return req.error(403, 'Forbidden: Only administrators can create users directly.');
-            }
-        } else if (req.event === 'UPDATE') {
-            if (!isAdmin) {
-                const targetId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
-                if (targetId !== currentUser.ID) {
-                    return req.error(403, 'Forbidden: You can only update your own user record.');
-                }
-                if (req.data.userType_code && req.data.userType_code !== currentUser.userType_code) {
-                    return req.error(403, 'Forbidden: You cannot change your own user role.');
-                }
-            }
-        } else if (req.event === 'DELETE') {
-            if (!isAdmin) {
-                return req.error(403, 'Forbidden: Only administrators can delete users.');
-            }
+        const targetId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+        if (targetId && targetId !== currentUser.ID) {
+            return req.reject(403, 'Forbidden: You can only update your own user record.');
+        }
+        if (req.data.userType_code && req.data.userType_code !== currentUser.userType_code) {
+            return req.reject(403, 'Forbidden: You cannot change your own user role.');
         }
     });
 
     // ─── Admin: Reset Password action ────────────────────────────────────────
     srv.on('resetPassword', async (req) => {
-        const currentUsername = req.user && req.user.id;
-        if (!currentUsername) {
-            return req.error(401, 'Unauthorized: Authentication required.');
-        }
-
-        const currentUser = await getCurrentUser(srv, currentUsername);
-        if (!currentUser || currentUser.userType_code !== 'ADMIN') {
-            return req.error(403, 'Forbidden: Only administrators can reset user passwords.');
+        if (!req.user.is('Admin')) {
+            return req.reject(403, 'Forbidden: Only administrators can reset user passwords.');
         }
 
         const { userId, newPassword } = req.data;
@@ -78,7 +48,7 @@ function registerUsersHandlers(srv) {
             return req.error(404, `User with ID ${userId} not found.`);
         }
 
-        await UPDATE(Users).set({ password: newPassword }).where({ ID: userId });
+        await UPDATE(dbUsers).set({ password: hashPassword(newPassword) }).where({ ID: userId });
         return `Password for user '${targetUser.username}' has been successfully reset.`;
     });
 
@@ -108,11 +78,15 @@ function registerUsersHandlers(srv) {
             return req.error(404, `User with ID ${userId} not found.`);
         }
 
+        if (!req.user.is('Admin') && req.user.id !== user.username) {
+            return req.reject(403, 'Forbidden: You can only update your own profile picture.');
+        }
+
         let buffer;
         try {
-            const base64Data = content.replace(/^data:image\/\w+;base64,/, "");
+            const base64Data = content.replace(/^data:image\/\w+;base64,/, '');
             buffer = Buffer.from(base64Data, 'base64');
-        } catch (e) {
+        } catch {
             return req.error(400, 'Invalid base64 payload.');
         }
 
@@ -125,6 +99,24 @@ function registerUsersHandlers(srv) {
             .where({ ID: userId });
 
         return 'Profile picture updated successfully.';
+    });
+
+    srv.on('removeProfilePic', async (req) => {
+        const { userId } = req.data;
+        if (!userId) return req.error(400, 'User ID is required.');
+
+        const user = await SELECT.one.from(Users).where({ ID: userId });
+        if (!user) return req.error(404, `User with ID ${userId} not found.`);
+
+        if (!req.user.is('Admin') && req.user.id !== user.username) {
+            return req.reject(403, 'Forbidden: You can only remove your own profile picture.');
+        }
+
+        await UPDATE(Users)
+            .set({ profilePic: null, profilePicMimeType: null, profilePicFileName: null })
+            .where({ ID: userId });
+
+        return 'Profile picture removed successfully.';
     });
 }
 

@@ -1,27 +1,32 @@
 {
   "name": "ContractManagement",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
+    "@anubhav-cap-js/mongo": "^1.0.5",
+    "@cap-js-community/odata-v2-adapter": "^1.16.3",
+    "@cap-js/agents": "^0.9.11",
+    "@cap-js/change-tracking": "^2.2.3",
     "@cap-js/hana": "^2",
-    "@sap/cds": "^9",
+    "@cap-js/mcp": "^1.6.0",
+    "@sap/cds": "^10",
     "@sap/cds-common-content": "^3.2.0",
     "@sap/xssec": "^4",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1"
   },
   "devDependencies": {
+    "@cap-js/mcp-server": "^0.0.8",
     "@cap-js/sqlite": "^2.4",
-    "@sap/cds-dk": "^9",
-    "cds-plugin-ui5": "^0.13.0"
+    "@sap/cds-dk": "^10",
+    "cds-plugin-ui5": "^0.17.5"
   },
   "scripts": {
     "start": "cds-serve",
-    "watch-contractmanagement_ui": "cds watch --open contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false",
-    "watch-project_ui": "cds watch --open projectui/index.html?sap-ui-xx-viewCache=false --livereload false",
-    "watch-consultant_ui": "cds watch --open consultantui/index.html?sap-ui-xx-viewCache=false --livereload false",
-    "watch-timesheet_ui": "cds watch --open timesheetui/index.html?sap-ui-xx-viewCache=false --livereload false",
-    "watch-users_ui": "cds watch --open usersui/index.html?sap-ui-xx-viewCache=false --livereload false",
-    "watch-launchpad": "cds watch --open login.html --livereload false"
+    "test": "node --test test/*.test.js",
+    "watch-contractmanagement_ui": "cds watch --open contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false"
   },
   "private": true,
   "cds": {
@@ -54,12 +59,10 @@
     }
   },
   "workspaces": [
-    "app/*"
+    "app/contractmanagement_ui",
+    "app/router"
   ],
   "sapux": [
-    "app/project_ui",
-    "app/consultant_ui",
-    "app/timesheet_ui",
-    "app/users_ui"
+    "app/contractmanagement_ui"
   ]
 }

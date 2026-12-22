@@ -1,19 +1,13 @@
-sap.ui.define([
-    "./BaseController"
-], function (BaseController) {
+sap.ui.define(["./BaseController"], function (BaseController) {
     "use strict";
-
     return BaseController.extend("contractmanagementui.controller.CustomerPOsList", {
-        onInit() {
-            BaseController.prototype.onInit.apply(this, arguments);
+        onCreatePress() {
+            this.getRouter().navTo("CustomerPOsObjectPage", { key: "new" });
         },
-
-        onPressCreate() {
-            this.createEntityDocument("/CustomerPOs", "CustomerPOsObjectPage", "customerPOsTable");
-        },
-
-        onPressDelete() {
-            this.deleteSelectedDocument("customerPOsTable");
+        onRowPress(oEvent) {
+            const oItem = oEvent.getParameter("listItem") || oEvent.getSource();
+            const oObj = oItem && oItem.getBindingContext() && oItem.getBindingContext().getObject();
+            if (oObj && oObj.ID) this.getRouter().navTo("CustomerPOsObjectPage", { key: oObj.ID });
         }
     });
 });

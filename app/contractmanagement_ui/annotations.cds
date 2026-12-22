@@ -1,2 +1,8 @@
-using ContractService as service from '../../srv/contract-service';
-
+using {
+    AuthService,
+    MasterDataService,
+    ContractingService,
+    BillingService,
+    AnalyticsService,
+    CollaborationService
+} from '../../srv/services';
