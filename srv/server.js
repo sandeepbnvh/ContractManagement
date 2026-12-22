@@ -44,16 +44,13 @@ if (Array.isArray(mongoDns) && mongoDns.length) {
     dns.setServers(mongoDns);
 }
 
-// Serve Contract Management UI statically (minified dist/ in production if built,
-// otherwise webapp/) and redirect bare root URL (/) directly to the UI app
+// Serve Contract Management UI statically at / (minified dist/ in production if built,
+// otherwise webapp/). Keep /contractmanagementui mounted for existing bookmarks.
 cds.on('bootstrap', (app) => {
     const uiDist = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'dist');
     const uiSrc = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'webapp');
     const uiDir = (process.env.NODE_ENV === 'production' && fs.existsSync(uiDist)) ? uiDist : uiSrc;
-    app.use('/contractmanagementui', express.static(uiDir));
-    app.get('/', (req, res) => {
-        res.redirect('/contractmanagementui/index.html');
-    });
+    app.use('/', express.static(uiDir));
 });
 
 module.exports = cds.server;
