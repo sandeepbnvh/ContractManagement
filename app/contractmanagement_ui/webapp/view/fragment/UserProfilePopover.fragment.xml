@@ -42,6 +42,17 @@
                     press="onRemoveProfilePic"/>
             </HBox>
 
+            <VBox width="100%" class="sapUiTinyMarginTop sapUiTinyMarginBottom">
+                <Label text="Theme" labelFor="themeSelect" class="sapUiTinyMarginBottom"/>
+                <Select id="themeSelect" width="100%" selectedKey="{uiModel>/theme}" change="onThemeChange">
+                    <core:Item key="system" text="System Default"/>
+                    <core:Item key="light" text="Light (Horizon)"/>
+                    <core:Item key="dark" text="Dark (Horizon Dark)"/>
+                    <core:Item key="hcb" text="High Contrast Black"/>
+                    <core:Item key="hcw" text="High Contrast White"/>
+                </Select>
+            </VBox>
+
             <Toolbar width="100%" design="Transparent" class="sapUiTinyMarginTop">
                 <ToolbarSpacer/>
                 <Button text="Logout" icon="sap-icon://log" type="Reject" press="onLogoutPress"/>

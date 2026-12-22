@@ -2,8 +2,9 @@ const cds = require('@sap/cds');
 
 function registerAiAssistantHandlers(srv) {
     const {
-        Projects, Consultants, CustomerContracts, VendorContracts,
-        CustomerPOs, VendorPOs, CustomerInvoices, VendorInvoices, Timesheets
+        BusinessPartners, Projects, Consultants, ProjectAssignments,
+        CustomerContracts, VendorContracts, CustomerPOs, VendorPOs,
+        CustomerInvoices, VendorInvoices, TimesheetHeaders, Timesheets, Notes
     } = cds.entities('contractmanagement');
 
     srv.on('askAssistant', async (req) => {
@@ -25,14 +26,22 @@ function registerAiAssistantHandlers(srv) {
         const [
             custContracts,
             vendContracts,
+            allCustPOs,
+            allVendPOs,
             custInvoices,
             vendInvoices,
-            projects,
+            allProjects,
             consultants,
-            unbilledApprovedTs
+            assignments,
+            businessPartners,
+            timesheetHeaders,
+            allTimesheets,
+            allNotes
         ] = await Promise.all([
             SELECT.from(CustomerContracts).where(custScope || {}),
             SELECT.from(VendorContracts).where(vendScope || {}),
+            SELECT.from(CustomerPOs),
+            SELECT.from(VendorPOs),
             SELECT.from(CustomerInvoices).where(custScope || {}),
             SELECT.from(VendorInvoices).where(vendScope || {}),
             SELECT.from(Projects),
@@ -41,12 +50,50 @@ function registerAiAssistantHandlers(srv) {
                     : !isAdmin && isPartner && bpId ? { vendor_ID: bpId }
                     : {}
             ),
-            SELECT.from(Timesheets).where({
-                ...(consScope || {}),
-                status_code: 'APPROVED',
-                customerInvoiceItem_ID: null
-            })
+            SELECT.from(ProjectAssignments).where(consScope || {}),
+            SELECT.from(BusinessPartners).where(
+                !isAdmin && isPartner && bpId ? { ID: bpId } : {}
+            ),
+            SELECT.from(TimesheetHeaders).where(consScope || {}),
+            SELECT.from(Timesheets).where(consScope || {}),
+            SELECT.from(Notes)
         ]);
+
+        // Strict ABAC scoping for non-Admin roles across related entities
+        const allowedCCIds = new Set(custContracts.map(c => c.ID));
+        const allowedVCIds = new Set(vendContracts.map(c => c.ID));
+        const allowedPrjIds = new Set([
+            ...custContracts.map(c => c.project_ID),
+            ...vendContracts.map(c => c.project_ID),
+            ...assignments.map(a => a.project_ID),
+            ...(isPartner && bpId ? allProjects.filter(p => p.customer_ID === bpId).map(p => p.ID) : [])
+        ].filter(Boolean));
+        const allowedRefIds = new Set([...allowedCCIds, ...allowedVCIds, ...allowedPrjIds]);
+
+        const projects = isAdmin ? allProjects : allProjects.filter(p => allowedPrjIds.has(p.ID));
+        const custPOs = isAdmin ? allCustPOs : allCustPOs.filter(p => allowedCCIds.has(p.customerContract_ID));
+        const vendPOs = isAdmin ? allVendPOs : allVendPOs.filter(p => allowedVCIds.has(p.vendorContract_ID));
+        const notes = isAdmin ? allNotes : allNotes.filter(n => allowedRefIds.has(n.refId));
+
+        const groupByCurrency = (rows, amountKey) => {
+            const totals = {};
+            for (const r of rows) {
+                const cur = r.currency_code || 'UNKNOWN';
+                totals[cur] = Math.round(((totals[cur] || 0) + Number(r[amountKey] || 0)) * 100) / 100;
+            }
+            return totals;
+        };
+
+        const unbilledApprovedTs = allTimesheets.filter(
+            t => t.status_code === 'APPROVED' && !t.customerInvoiceItem_ID
+        );
+
+        // Name lookup maps for cross-entity natural language questions
+        const bpName = Object.fromEntries(businessPartners.map(b => [b.ID, b.name]));
+        const prjName = Object.fromEntries(projects.map(p => [p.ID, p.name]));
+        const conName = Object.fromEntries(consultants.map(c => [c.ID, c.fullName || `${c.firstName || ''} ${c.lastName || ''}`.trim()]));
+        const ccNum = Object.fromEntries(custContracts.map(c => [c.ID, c.contractNumber]));
+        const vcNum = Object.fromEntries(vendContracts.map(c => [c.ID, c.contractNumber]));
 
         const totalCustVal = custContracts.reduce((s, c) => s + Number(c.totalValue || 0), 0);
         const totalVendLimit = vendContracts.reduce((s, c) => s + Number(c.valueLimit || 0), 0);
@@ -63,19 +110,152 @@ function registerAiAssistantHandlers(srv) {
 
         const contextSnapshot = {
             user: { id: req.user.id, roles: Object.keys(req.user.roles || {}) },
-            projectsCount: projects.length,
-            consultantsCount: consultants.length,
-            customerContracts: { count: custContracts.length, totalValue: totalCustVal },
-            vendorContracts: { count: vendContracts.length, totalLimit: totalVendLimit },
-            customerInvoicesTotal: totalAR,
-            vendorInvoicesTotal: totalAP,
-            unbilledApprovedTimesheets: { count: unbilledApprovedTs.length, hours: unbilledHours },
+            summary: {
+                projectsCount: projects.length,
+                consultantsCount: consultants.length,
+                assignmentsCount: assignments.length,
+                businessPartnersCount: businessPartners.length,
+                customerContractsCount: custContracts.length,
+                customerContractsTotalValue: totalCustVal,
+                customerContractsByCurrency: groupByCurrency(custContracts, 'totalValue'),
+                vendorContractsCount: vendContracts.length,
+                vendorContractsTotalLimit: totalVendLimit,
+                vendorContractsByCurrency: groupByCurrency(vendContracts, 'valueLimit'),
+                customerPOsCount: custPOs.length,
+                vendorPOsCount: vendPOs.length,
+                customerInvoicesTotal: totalAR,
+                customerInvoicesByCurrency: groupByCurrency(custInvoices, 'totalAmount'),
+                vendorInvoicesTotal: totalAP,
+                vendorInvoicesByCurrency: groupByCurrency(vendInvoices, 'totalAmount'),
+                timesheetHeadersCount: timesheetHeaders.length,
+                timesheetEntriesCount: allTimesheets.length,
+                unbilledApprovedTimesheets: { count: unbilledApprovedTs.length, hours: unbilledHours },
+                notesCount: notes.length
+            },
+            // Non-sensitive live records (bank/tax/password excluded)
+            consultants: consultants.slice(0, 100).map(c => ({
+                employeeId: c.employeeId,
+                fullName: c.fullName || `${c.firstName || ''} ${c.lastName || ''}`.trim(),
+                designation: c.designation,
+                source: c.source_code,
+                vendor: bpName[c.vendor_ID] || null,
+                billingType: c.billingType,
+                status: c.status_code,
+                buyRate: c.buyRate,
+                sellRate: c.sellRate,
+                currency: c.currency_code
+            })),
+            projects: projects.slice(0, 100).map(p => ({
+                projectCode: p.projectCode,
+                name: p.name,
+                customer: bpName[p.customer_ID] || null,
+                status: p.status_code,
+                startDate: p.startDate,
+                endDate: p.endDate
+            })),
+            projectAssignments: assignments.slice(0, 100).map(a => ({
+                consultant: conName[a.consultant_ID] || a.consultant_ID,
+                project: prjName[a.project_ID] || a.project_ID,
+                startDate: a.startDate,
+                endDate: a.endDate,
+                customSellRate: a.customSellRate,
+                customBuyRate: a.customBuyRate,
+                currency: a.currency_code
+            })),
+            businessPartners: businessPartners.slice(0, 100).map(b => ({
+                bpNumber: b.bpNumber,
+                name: b.name,
+                role: b.roleType_code,
+                status: b.status_code
+            })),
+            customerContracts: custContracts.slice(0, 100).map(c => ({
+                contractNumber: c.contractNumber,
+                description: c.description,
+                customer: bpName[c.customer_ID] || null,
+                project: prjName[c.project_ID] || null,
+                status: c.status_code,
+                totalValue: c.totalValue,
+                currency: c.currency_code,
+                startDate: c.startDate,
+                endDate: c.endDate
+            })),
+            vendorContracts: vendContracts.slice(0, 100).map(c => ({
+                contractNumber: c.contractNumber,
+                description: c.description,
+                vendor: bpName[c.vendor_ID] || null,
+                project: prjName[c.project_ID] || null,
+                status: c.status_code,
+                valueLimit: c.valueLimit,
+                currency: c.currency_code,
+                startDate: c.startDate,
+                endDate: c.endDate
+            })),
+            customerPOs: custPOs.slice(0, 100).map(p => ({
+                poNumber: p.poNumber,
+                date: p.date,
+                status: p.status_code,
+                customerContract: ccNum[p.customerContract_ID] || null
+            })),
+            vendorPOs: vendPOs.slice(0, 100).map(p => ({
+                poNumber: p.poNumber,
+                date: p.date,
+                status: p.status_code,
+                vendorContract: vcNum[p.vendorContract_ID] || null
+            })),
+            customerInvoices: custInvoices.slice(0, 100).map(i => ({
+                invoiceNumber: i.invoiceNumber,
+                customer: bpName[i.customer_ID] || null,
+                project: prjName[i.project_ID] || null,
+                customerContract: ccNum[i.customerContract_ID] || null,
+                status: i.status_code,
+                totalAmount: i.totalAmount,
+                currency: i.currency_code,
+                dueDate: i.dueDate
+            })),
+            vendorInvoices: vendInvoices.slice(0, 100).map(i => ({
+                invoiceNumber: i.invoiceNumber,
+                vendorInvoiceRef: i.vendorInvoiceRef,
+                vendor: bpName[i.vendor_ID] || null,
+                vendorContract: vcNum[i.vendorContract_ID] || null,
+                status: i.status_code,
+                totalAmount: i.totalAmount,
+                currency: i.currency_code,
+                dueDate: i.dueDate
+            })),
+            timesheetHeaders: timesheetHeaders.slice(0, 100).map(t => ({
+                timesheetNumber: t.timesheetNumber,
+                consultant: conName[t.consultant_ID] || null,
+                billingType: t.billingType,
+                week: t.week,
+                status: t.status_code
+            })),
+            timesheets: allTimesheets.slice(0, 100).map(t => ({
+                consultant: conName[t.consultant_ID] || null,
+                project: prjName[t.project_ID] || null,
+                date: t.date,
+                hoursWorked: t.hoursWorked,
+                status: t.status_code,
+                billed: Boolean(t.customerInvoiceItem_ID),
+                taskDetails: t.taskDetails
+            })),
+            notes: notes.slice(0, 50).map(n => ({
+                refType: n.refType,
+                title: n.title,
+                content: n.content,
+                author: n.author
+            })),
             expiringWithin90Days: expiringContracts.map(c => ({
                 contractNumber: c.contractNumber,
                 endDate: c.endDate,
                 status: c.status_code
             }))
         };
+
+        // Sanitize multi-turn conversation history (last 10 turns)
+        const historyTurns = (Array.isArray(req.data?.history) ? req.data.history : [])
+            .slice(-10)
+            .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+            .map(m => ({ role: m.role, content: m.content.trim().slice(0, 4000) }));
 
         // Use Google Gemini (free tier supported) / OpenAI-compatible / Anthropic if configured
         const geminiKey = process.env.GEMINI_API_KEY;
@@ -107,12 +287,10 @@ function registerAiAssistantHandlers(srv) {
                         messages: [
                             {
                                 role: 'system',
-                                content: 'You are ContractIQ Assistant, an enterprise contract management AI. Answer concisely and clearly using ONLY the provided live context.'
+                                content: `You are ContractIQ Assistant, an expert enterprise Contract Management AI. Answer ANY question related to contract management, vendors, customers, projects, consultant staffing/assignments, purchase orders, timesheets, billing, AR/AP invoices, margins, renewals, risk, compliance, and governance. For data questions, use exact figures and names strictly from the provided live context (never fabricate records). When currencies differ (USD/EUR/GBP/INR), report totals by currency instead of mixing them. Use clean Markdown (headings, bullet lists, tables) when helpful.\n\nLive Context:\n${JSON.stringify(contextSnapshot)}`
                             },
-                            {
-                                role: 'user',
-                                content: `Live Context:\n${JSON.stringify(contextSnapshot, null, 2)}\n\nQuestion: ${prompt}`
-                            }
+                            ...historyTurns,
+                            { role: 'user', content: prompt }
                         ],
                         temperature: 0.2
                     })

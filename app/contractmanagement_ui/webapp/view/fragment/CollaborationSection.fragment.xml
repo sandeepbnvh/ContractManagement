@@ -2,25 +2,45 @@
     xmlns="sap.m"
     xmlns:core="sap.ui.core"
     xmlns:uxap="sap.uxap"
-    xmlns:u="sap.ui.unified">
+    xmlns:u="sap.ui.unified"
+    xmlns:commons="sap.suite.ui.commons">
     <uxap:ObjectPageSection titleUppercase="false" title="Notes" visible="{= !${ui>/isNew} }">
         <uxap:subSections>
             <uxap:ObjectPageSubSection>
                 <VBox class="sapUiSmallMarginBottom">
-                    <HBox wrap="Wrap" alignItems="Center" class="sapUiTinyMarginBottom">
-                        <Input value="{collab>/newNoteTitle}" placeholder="Note title..." width="14rem" class="sapUiTinyMarginEnd"/>
-                        <Input value="{collab>/newNoteContent}" placeholder="Add a note for this record..." width="26rem" class="sapUiTinyMarginEnd"/>
-                        <Button text="Add Note" icon="sap-icon://add" type="Emphasized" press="onAddNote"/>
-                        <Button icon="sap-icon://refresh" type="Transparent" press="onRefreshCollaboration" tooltip="Refresh"/>
-                    </HBox>
-                    <List items="{collab>/notes}" noDataText="No notes yet. Add context or decisions above." busy="{collab>/loading}">
-                        <FeedListItem
-                            sender="{collab>author}"
-                            title="{collab>title}"
-                            timestamp="{collab>createdAt}"
-                            text="{collab>content}"
-                            icon="sap-icon://notes"/>
-                    </List>
+                    <FeedInput
+                        post="onPostNote"
+                        icon="{userModel>/profilePicUrl}"
+                        placeholder="Write a note on the wall..."
+                        class="sapUiSmallMarginBottom"/>
+                    <commons:Timeline
+                        id="notesTimeline"
+                        content="{ path: 'collab>/notes' }"
+                        showHeaderBar="false"
+                        enableSocial="true"
+                        enableDoubleSided="true"
+                        growingThreshold="5"
+                        sortOldestFirst="false"
+                        noDataText="No notes yet. Write a post above to start the thread."
+                        width="100%">
+                        <commons:content>
+                            <commons:TimelineItem
+                                dateTime="{collab>createdAtDate}"
+                                title="wrote on the wall"
+                                userName="{collab>author}"
+                                userNameClickable="false"
+                                userPicture="{userModel>/profilePicUrl}"
+                                text="{collab>content}"
+                                icon="sap-icon://comment"
+                                replyPost="onReplyNote"
+                                customActionClicked="onTimelineCustomAction">
+                                <commons:customAction>
+                                    <core:CustomData key="Edit" value="Edit"/>
+                                    <core:CustomData key="Delete" value="Delete"/>
+                                </commons:customAction>
+                            </commons:TimelineItem>
+                        </commons:content>
+                    </commons:Timeline>
                 </VBox>
             </uxap:ObjectPageSubSection>
         </uxap:subSections>

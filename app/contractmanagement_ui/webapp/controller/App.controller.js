@@ -2,9 +2,10 @@ sap.ui.define([
     "./BaseController",
     "sap/ui/model/json/JSONModel",
     "sap/ui/core/Fragment",
+    "sap/ui/core/Theming",
     "sap/m/MessageBox",
     "sap/m/MessageToast"
-], function (BaseController, JSONModel, Fragment, MessageBox, MessageToast) {
+], function (BaseController, JSONModel, Fragment, Theming, MessageBox, MessageToast) {
     "use strict";
 
     function computeInitials(sName) {
@@ -16,11 +17,45 @@ sap.ui.define([
     return BaseController.extend("contractmanagementui.controller.App", {
         onInit() {
             BaseController.prototype.onInit.apply(this, arguments);
-            this.getView().setModel(new JSONModel({ authenticated: false, sideExpanded: true }), "uiModel");
+            const sSavedTheme = localStorage.getItem("app_theme") || "system";
+            this.getView().setModel(new JSONModel({ authenticated: false, sideExpanded: true, theme: sSavedTheme }), "uiModel");
+            this._applyTheme(sSavedTheme);
+            if (window.matchMedia) {
+                this._oDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+                this._fnSystemThemeListener = () => {
+                    if ((localStorage.getItem("app_theme") || "system") === "system") {
+                        this._applyTheme("system");
+                    }
+                };
+                if (this._oDarkQuery.addEventListener) {
+                    this._oDarkQuery.addEventListener("change", this._fnSystemThemeListener);
+                }
+            }
             const oRouter = this.getRouter();
             if (oRouter) {
                 oRouter.attachRouteMatched(this._onAppMatched, this);
             }
+        },
+
+        _applyTheme(sPref) {
+            const bDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            const mThemes = {
+                system: bDark ? "sap_horizon_dark" : "sap_horizon",
+                light: "sap_horizon",
+                dark: "sap_horizon_dark",
+                hcb: "sap_horizon_hcb",
+                hcw: "sap_horizon_hcw"
+            };
+            const sTarget = mThemes[sPref] || mThemes.system;
+            Theming.setTheme(sTarget);
+        },
+
+        onThemeChange(oEvent) {
+            const sPref = oEvent.getParameter("selectedItem").getKey();
+            localStorage.setItem("app_theme", sPref);
+            this.getView().getModel("uiModel").setProperty("/theme", sPref);
+            this._applyTheme(sPref);
+            MessageToast.show(`Theme changed to ${oEvent.getParameter("selectedItem").getText()}.`);
         },
 
         _onAppMatched(oEvent) {
