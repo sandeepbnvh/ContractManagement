@@ -1,19 +1,17 @@
-sap.ui.define([
-    "./BaseController"
-], function (BaseController) {
+sap.ui.define(["./BaseController"], function (BaseController) {
     "use strict";
-
     return BaseController.extend("contractmanagementui.controller.UsersList", {
         onInit() {
-            BaseController.prototype.onInit.apply(this, arguments);
+            const oModel = this.getOwnerComponent().getModel("authModel");
+            if (oModel) this.getView().setModel(oModel);
         },
-
-        onPressCreate() {
-            this.createEntityDocument("/Users", "UsersObjectPage", "usersTable");
+        onCreatePress() {
+            this.getRouter().navTo("UsersObjectPage", { key: "new" });
         },
-
-        onPressDelete() {
-            this.deleteSelectedDocument("usersTable");
+        onRowPress(oEvent) {
+            const oItem = oEvent.getParameter("listItem") || oEvent.getSource();
+            const oObj = oItem && oItem.getBindingContext() && oItem.getBindingContext().getObject();
+            if (oObj && oObj.ID) this.getRouter().navTo("UsersObjectPage", { key: oObj.ID });
         }
     });
 });

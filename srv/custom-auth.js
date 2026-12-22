@@ -1,51 +1,63 @@
 const cds = require('@sap/cds');
 const passport = require('passport');
 const { Strategy: JwtStrategy, ExtractJwt } = require('passport-jwt');
+const { getJwtSecret } = require('./handlers/auth-helper');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-contract-mgmt-key-2026';
+class AppUser extends cds.User {
+    constructor({ id, roles, attr }) {
+        super({ id, roles, attr });
+    }
+}
+
+const ROLE_MAP = {
+    ADMIN: 'Admin',
+    CONSULTANT: 'Consultant',
+    PARTNER: 'Partner'
+};
+
+function extractJwtFromCookie(req) {
+    let token = req?.cookies?.jwt_token || null;
+    if (!token && req?.headers?.cookie) {
+        try {
+            for (const part of req.headers.cookie.split(';')) {
+                const idx = part.indexOf('=');
+                if (idx > -1 && part.slice(0, idx).trim() === 'jwt_token') {
+                    token = part.slice(idx + 1).trim();
+                    break;
+                }
+            }
+        } catch {
+            // Ignore malformed cookie header
+        }
+    }
+    return token;
+}
 
 const opts = {
     jwtFromRequest: ExtractJwt.fromExtractors([
         ExtractJwt.fromAuthHeaderAsBearerToken(),
-        (req) => {
-            let token = null;
-            if (req && req.cookies) {
-                token = req.cookies['jwt_token'];
-            }
-            // Fallback if cookie-parser middleware is not registered
-            if (!token && req && req.headers && req.headers.cookie) {
-                try {
-                    const cookies = req.headers.cookie.split(';').reduce((acc, c) => {
-                        const parts = c.split('=');
-                        acc[parts[0].trim()] = (parts[1] || '').trim();
-                        return acc;
-                    }, {});
-                    token = cookies['jwt_token'];
-                } catch (e) {
-                    // Ignore cookie parsing errors
-                }
-            }
-            return token;
-        }
+        extractJwtFromCookie
     ]),
-    secretOrKey: JWT_SECRET
+    secretOrKey: getJwtSecret(),
+    algorithms: ['HS256'],
+    ignoreExpiration: false
 };
 
 passport.use(new JwtStrategy(opts, async (jwtPayload, done) => {
     try {
-        const username = jwtPayload.username;
+        const username = jwtPayload?.username;
         if (!username) {
-            return done(null, false, { message: 'No username in token' });
+            return done(null, false);
         }
 
-        const Users = cds.entities('contractmanagement').Users;
+        const Users = cds.entities('contractmanagement')?.Users;
         if (!Users) {
-            return done(null, false, { message: 'Users entity not loaded' });
+            return done(null, false);
         }
 
         const user = await SELECT.one.from(Users).where({ username });
         if (!user) {
-            return done(null, false, { message: 'User not found' });
+            return done(null, false);
         }
 
         return done(null, user);
@@ -58,17 +70,14 @@ const passportInit = passport.initialize();
 
 module.exports = (req, res, next) => {
     passportInit(req, res, () => {
-        passport.authenticate('jwt', { session: false }, (err, user, info) => {
+        passport.authenticate('jwt', { session: false }, (err, user) => {
             if (err) {
                 return next(err);
             }
-            if (user) {
-                let mappedRole = user.userType_code;
-                if (user.userType_code === 'ADMIN') mappedRole = 'Admin';
-                else if (user.userType_code === 'CONSULTANT') mappedRole = 'Consultant';
-                else if (user.userType_code === 'PARTNER') mappedRole = 'Partner';
 
-                req.user = new cds.User({
+            if (user) {
+                const mappedRole = ROLE_MAP[user.userType_code] || user.userType_code;
+                const appUser = new AppUser({
                     id: user.username,
                     roles: [mappedRole, 'authenticated-user'],
                     attr: {
@@ -76,19 +85,12 @@ module.exports = (req, res, next) => {
                         businessPartnerId: user.businessPartner_ID || null
                     }
                 });
+                req.user = cds.context.user = appUser;
             } else {
-                // Public paths check to allow register, login, static HTML files
-                const path = req.originalUrl || req.path || req.url || '';
-                const isPublicPath = path.includes('/login') || 
-                                     path.includes('/register') || 
-                                     path.includes('/googleAuth') || 
-                                     path === '/' || 
-                                     !path.startsWith('/odata/v4/');
-                
-                if (!isPublicPath) {
-                    return res.status(401).send('Unauthorized: User account not found or invalid session.');
-                }
+                // Delegate enforcement of @requires / @restrict to CAP's authorization layer
+                req.user = cds.context.user = cds.User.anonymous;
             }
+
             next();
         })(req, res, next);
     });

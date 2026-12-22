@@ -1,19 +1,17 @@
-sap.ui.define([
-    "./BaseController"
-], function (BaseController) {
+sap.ui.define(["./BaseController"], function (BaseController) {
     "use strict";
-
     return BaseController.extend("contractmanagementui.controller.CustomerInvoicesList", {
         onInit() {
-            BaseController.prototype.onInit.apply(this, arguments);
+            const oModel = this.getOwnerComponent().getModel("billingModel");
+            if (oModel) this.getView().setModel(oModel);
         },
-
-        onPressCreate() {
-            this.createEntityDocument("/CustomerInvoices", "CustomerInvoicesObjectPage", "customerInvoicesTable");
+        onCreatePress() {
+            this.getRouter().navTo("CustomerInvoicesObjectPage", { key: "new" });
         },
-
-        onPressDelete() {
-            this.deleteSelectedDocument("customerInvoicesTable");
+        onRowPress(oEvent) {
+            const oItem = oEvent.getParameter("listItem") || oEvent.getSource();
+            const oObj = oItem && oItem.getBindingContext() && oItem.getBindingContext().getObject();
+            if (oObj && oObj.ID) this.getRouter().navTo("CustomerInvoicesObjectPage", { key: oObj.ID });
         }
     });
 });

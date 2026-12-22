@@ -6,8 +6,11 @@ const parseTime = (timeStr) => {
     if (parts.length >= 2 && !parts.some(isNaN)) {
         return parts[0] + parts[1] / 60 + (parts[2] || 0) / 3600;
     }
-    return null;
 };
+
+function registerTimesheetsHandlers(srv) {
+    const { TimesheetHeaders, Timesheets } = srv.entities;
+    const { Consultants, Projects, ProjectAssignments, CustomerContracts } = cds.entities('contractmanagement');
 
     // ─── TimesheetHeader draft prepopulation ─────────────────────────────────
     const timesheetHeaderPrepopulation = async (req) => {
@@ -82,6 +85,31 @@ const parseTime = (timeStr) => {
                     return req.error(400, `Timesheet date ${item.date} falls outside any active Customer Contract for project '${project.name}'.`);
                 }
             }
+        }
+    });
+
+    // ─── Billing Lock: Prevent editing or deleting already-billed timesheets ─
+    const preventBilledTimesheetMutation = async (req) => {
+        const targetId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
+        if (!targetId) return;
+
+        const existing = await SELECT.one.from(Timesheets).where({ ID: targetId });
+        if (existing && (existing.customerInvoiceItem_ID || existing.vendorInvoiceItem_ID)) {
+            return req.reject(409, 'Conflict: Billed timesheets cannot be modified or deleted.');
+        }
+    };
+    srv.before(['UPDATE', 'DELETE'], Timesheets, preventBilledTimesheetMutation);
+
+    srv.before('DELETE', TimesheetHeaders, async (req) => {
+        const headerId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
+        if (!headerId) return;
+
+        const billedItem = await SELECT.one.from(Timesheets).where({
+            header_ID: headerId
+        }).and('customerInvoiceItem_ID is not null or vendorInvoiceItem_ID is not null');
+
+        if (billedItem) {
+            return req.reject(409, 'Conflict: Cannot delete a timesheet header containing already-billed timesheets.');
         }
     });
 

@@ -1,104 +1,100 @@
 <mvc:View controllerName="contractmanagementui.controller.dashboard"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
-    xmlns:f="sap.f"
     xmlns:l="sap.ui.layout"
-    xmlns:w="sap.ui.integration.widgets"
-    xmlns:macros="sap.fe.macros">
-    <f:DynamicPage id="overviewPage" headerExpanded="true" toggleHeaderOnTitleClick="true">
-        <!-- Dynamic Page Header: Fiori Elements Vibrant Executive Header -->
-        <f:title>
-            <f:DynamicPageTitle>
-                <f:heading>
-                    <HBox alignItems="Center">
-                        <Avatar src="sap-icon://bupd" displaySize="M" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
-                        <VBox>
-                            <Title text="Executive Overview &amp; Analytics Dashboard" level="H2"/>
-                            <Label text="Contract Management Analytics powered by Analytical Chart &amp; Integration Cards"/>
-                        </VBox>
-                    </HBox>
-                </f:heading>
-                <f:actions>
-                    <ObjectStatus text="OData Engine: Active" state="Success" icon="sap-icon://sys-enter-2" class="sapUiTinyMarginEnd"/>
-                    <ObjectStatus text="Role: Administrator" state="Information" icon="sap-icon://user-settings"/>
-                </f:actions>
-            </f:DynamicPageTitle>
-        </f:title>
+    xmlns:w="sap.ui.integration.widgets">
+    <Page id="overviewPage" showHeader="false" enableScrolling="true" class="dashPage">
+        <content>
+            <VBox class="dashContainer">
+                <!-- Colorful Live KPI Strip (No bulky DynamicPage header) -->
+                <HBox class="dashKpiGrid" wrap="Wrap" renderType="Bare">
+                    <VBox class="dashKpiCard dashKpiBlue" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Customer Contracts" class="dashKpiLabel"/>
+                            <core:Icon xmlns:core="sap.ui.core" src="sap-icon://customer-and-contacts" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{dashboardModel>/totalCustomerValue}" class="dashKpiValue"/>
+                        <Link text="{dashboardModel>/custContractsSub}" press="onNavCustomerContracts" class="dashKpiLink"/>
+                    </VBox>
 
-        <f:header>
-            <f:DynamicPageHeader pinnable="true">
-                <VBox>
-                    <MessageStrip text="Real-time CAP CDS backend system connected. Displaying live analytical charts across sell-side contracts, cash flows, project allocations, and workforce." type="Success" showIcon="true" class="sapUiSmallMarginBottom"/>
+                    <VBox class="dashKpiCard dashKpiPurple" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Vendor Limits" class="dashKpiLabel"/>
+                            <core:Icon xmlns:core="sap.ui.core" src="sap-icon://customer-financial-agreement" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{dashboardModel>/totalVendorLimit}" class="dashKpiValue"/>
+                        <Link text="{dashboardModel>/vendContractsSub}" press="onNavVendorContracts" class="dashKpiLink"/>
+                    </VBox>
 
-                    <HBox wrap="Wrap" justifyContent="SpaceBetween" alignItems="Center">
-                        <HBox class="sapUiMediumMarginEnd" wrap="Wrap">
-                            <GenericTile header="Customer Contracts" subheader="Total Value ($)" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                <TileContent footer="Revenue Cap">
-                                    <NumericContent value="{dashboardModel>/totalCustomerValue}" valueColor="Good" icon="sap-icon://customer-and-contacts"/>
-                                </TileContent>
-                            </GenericTile>
+                    <VBox class="dashKpiCard dashKpiTeal" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Active Projects" class="dashKpiLabel"/>
+                            <core:Icon xmlns:core="sap.ui.core" src="sap-icon://project-definition-triangle" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{dashboardModel>/activeProjects}" class="dashKpiValue"/>
+                        <Link text="{dashboardModel>/projectsSub}" press="onNavProjects" class="dashKpiLink"/>
+                    </VBox>
 
-                            <GenericTile header="Vendor Contracts" subheader="Total Limit ($)" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                <TileContent footer="Cost Limit">
-                                    <NumericContent value="{dashboardModel>/totalVendorLimit}" valueColor="Neutral" icon="sap-icon://customer-financial-agreement"/>
-                                </TileContent>
-                            </GenericTile>
+                    <VBox class="dashKpiCard dashKpiAmber" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Consultants" class="dashKpiLabel"/>
+                            <core:Icon xmlns:core="sap.ui.core" src="sap-icon://employee" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{dashboardModel>/totalConsultants}" class="dashKpiValue"/>
+                        <Link text="View Workforce →" press="onNavConsultants" class="dashKpiLink"/>
+                    </VBox>
 
-                            <GenericTile header="Active Projects" subheader="Delivery Status" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                <TileContent footer="Active Delivery">
-                                    <NumericContent value="{dashboardModel>/activeProjects}" valueColor="Good" icon="sap-icon://project-definition-triangle"/>
-                                </TileContent>
-                            </GenericTile>
+                    <VBox class="dashKpiCard dashKpiGreen" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Logged Hours" class="dashKpiLabel"/>
+                            <core:Icon xmlns:core="sap.ui.core" src="sap-icon://timesheet" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{dashboardModel>/totalTimesheetHours}" class="dashKpiValue"/>
+                        <Link text="Open Timesheets →" press="onNavTimesheets" class="dashKpiLink"/>
+                    </VBox>
+                </HBox>
 
-                            <GenericTile header="Consultants" subheader="Workforce Pool" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                <TileContent footer="Staffing Count">
-                                    <NumericContent value="{dashboardModel>/totalConsultants}" valueColor="Critical" icon="sap-icon://employee"/>
-                                </TileContent>
-                            </GenericTile>
-
-                            <GenericTile header="Logged Hours" subheader="Timesheets" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                <TileContent footer="Total Hours">
-                                    <NumericContent value="{dashboardModel>/totalTimesheetHours}" valueColor="Good" icon="sap-icon://timesheet"/>
-                                </TileContent>
-                            </GenericTile>
+                <!-- Colorful Live AI Executive Insights Banner -->
+                <VBox class="dashAiBanner" renderType="Bare">
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" class="sapUiTinyMarginBottom" renderType="Bare">
+                        <HBox alignItems="Center" renderType="Bare">
+                            <Avatar src="sap-icon://da-2" displaySize="XS" backgroundColor="Accent6" class="sapUiTinyMarginEnd"/>
+                            <Text text="AI Executive Summary" class="dashAiTitle sapUiTinyMarginEnd"/>
+                            <Text text="{dashboardModel>/aiMode}" class="dashAiBadge"/>
+                        </HBox>
+                        <HBox alignItems="Center" renderType="Bare">
+                            <Button text="Refresh Insight" icon="sap-icon://refresh" type="Transparent" press="loadAiInsight" class="dashAiBtn sapUiTinyMarginEnd"/>
+                            <Button text="Open Assistant" icon="sap-icon://discussion-2" type="Transparent" press="onOpenAiCopilot" class="dashAiBtn"/>
                         </HBox>
                     </HBox>
+                    <BusyIndicator visible="{dashboardModel>/aiLoading}" size="1rem" class="dashAiBusy"/>
+                    <FormattedText htmlText="{dashboardModel>/aiSummaryHtml}" visible="{= !${dashboardModel>/aiLoading} }" class="dashAiText"/>
                 </VBox>
-            </f:DynamicPageHeader>
-        </f:header>
 
-        <!-- Dynamic Page Content: Analytical Charts & Integration Cards Grid -->
-        <f:content>
-            <VBox class="sapUiSmallMargin">
-                <!-- Row 1: Analytical Chart Cards -->
-                <Title text="Analytical Chart Cards" level="H3" class="sapUiSmallMarginBottom"/>
-                <l:Grid defaultSpan="XL6 L6 M12 S12" class="sapUiSmallMarginBottom">
+                <!-- Row 1: Live Analytical Chart Integration Cards -->
+                <l:Grid defaultSpan="XL6 L6 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid">
                     <l:content>
-                        <!-- Analytical Donut Chart Card: Customer Contracts Status -->
-                        <w:Card id="cardContractsChart" manifest="manifests/contractsChartCard.json"/>
-
-                        <!-- Analytical Bar Chart Card: AR vs AP Financial Cash Flow -->
-                        <w:Card id="cardFinancialsChart" manifest="manifests/financialsChartCard.json"/>
+                        <w:Card id="cardContractsChart"/>
+                        <w:Card id="cardFinancialsChart"/>
                     </l:content>
                 </l:Grid>
 
-                <!-- Row 2: Operational List & Table Cards -->
-                <Title text="Operational Lists &amp; Workforce" level="H3" class="sapUiSmallMarginBottom"/>
-                <l:Grid defaultSpan="XL6 L6 M12 S12" class="sapUiSmallMarginBottom">
+                <!-- Row 2: Live Operational Table & List Integration Cards -->
+                <l:Grid defaultSpan="XL6 L6 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid">
                     <l:content>
-                        <!-- Integration Card: Customer Contracts Table Card -->
-                        <w:Card id="cardCustContracts" manifest="manifests/contractsCard.json"/>
-
-                        <!-- Integration Card: Active Projects Card -->
-                        <w:Card id="cardProjects" manifest="manifests/projectsCard.json"/>
+                        <w:Card id="cardCustContracts"/>
+                        <w:Card id="cardProjects"/>
                     </l:content>
                 </l:Grid>
 
-                <!-- Fiori Elements Macro Overview Table -->
-                <Panel headerText="Customer Contracts Fiori Elements Macro Table" class="sapUiTinyMarginBottom">
-                    <macros:Table id="ovpCustContracts" metaPath="/CustomerContracts/@com.sap.vocabularies.UI.v1.LineItem" readOnly="true"/>
-                </Panel>
+                <!-- Row 3: Workforce & AR Invoices Integration Cards -->
+                <l:Grid defaultSpan="XL6 L6 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid">
+                    <l:content>
+                        <w:Card id="cardConsultants"/>
+                        <w:Card id="cardInvoices"/>
+                    </l:content>
+                </l:Grid>
             </VBox>
-        </f:content>
-    </f:DynamicPage>
+        </content>
+    </Page>
 </mvc:View>

@@ -1,1 +1,6 @@
 code,name,descr
+PLANNING,Planning,Project is in planning stage
+ACTIVE,Active,Project is actively in delivery
+ON_HOLD,On Hold,Project is temporarily paused
+COMPLETED,Completed,Project delivery is completed
+CANCELLED,Cancelled,Project has been cancelled

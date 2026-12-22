@@ -1,7 +1,59 @@
 {
-  "scopes": [],
-  "attributes": [],
-  "role-templates": [],
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Admin",
+      "description": "Administrator with full access to ContractManagement"
+    },
+    {
+      "name": "$XSAPPNAME.Consultant",
+      "description": "Consultant access to own profile, assignments, and timesheets"
+    },
+    {
+      "name": "$XSAPPNAME.Partner",
+      "description": "Customer/Vendor partner access to scoped contracts, POs, and invoices"
+    }
+  ],
+  "attributes": [
+    {
+      "name": "consultantId",
+      "description": "Associated Consultant UUID",
+      "valueType": "string"
+    },
+    {
+      "name": "businessPartnerId",
+      "description": "Associated BusinessPartner UUID",
+      "valueType": "string"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Admin",
+      "description": "ContractManagement Administrator",
+      "scope-references": [
+        "$XSAPPNAME.Admin"
+      ]
+    },
+    {
+      "name": "Consultant",
+      "description": "ContractManagement Consultant",
+      "scope-references": [
+        "$XSAPPNAME.Consultant"
+      ],
+      "attribute-references": [
+        "consultantId"
+      ]
+    },
+    {
+      "name": "Partner",
+      "description": "ContractManagement Business Partner",
+      "scope-references": [
+        "$XSAPPNAME.Partner"
+      ],
+      "attribute-references": [
+        "businessPartnerId"
+      ]
+    }
+  ],
   "authorities-inheritance": false,
   "authorities": []
 }

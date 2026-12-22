@@ -1,1 +1,6 @@
-code,locale,name,descr
+locale,code,name,descr
+en,PLANNING,Planning,Project is in planning stage
+en,ACTIVE,Active,Project is actively in delivery
+en,ON_HOLD,On Hold,Project is temporarily paused
+en,COMPLETED,Completed,Project delivery is completed
+en,CANCELLED,Cancelled,Project has been cancelled

@@ -3,20 +3,24 @@ const cds = require('@sap/cds');
 function registerInvoicesHandlers(srv) {
     const {
         CustomerContracts,
-        CustomerContractItems,
-        CustomerPOs,
-        CustomerPOItems,
+        VendorContracts,
+        VendorPOs,
         CustomerInvoices,
         CustomerInvoiceItems,
-        VendorContracts,
-        VendorContractItems,
-        VendorPOs,
-        VendorPOItems,
         VendorInvoices,
         VendorInvoiceItems,
-        ProjectAssignments,
         Timesheets
     } = srv.entities;
+
+    const db = cds.entities('contractmanagement');
+    const CustomerContractItems = db.CustomerContractItems;
+    const CustomerPOItems = db.CustomerPOItems;
+    const VendorPOItems = db.VendorPOItems;
+    const ProjectAssignments = db.ProjectAssignments;
+    const Consultants = db.Consultants;
+    const dbCustomerContracts = db.CustomerContracts;
+
+    if (CustomerInvoices) {
 
     // =========================================================================
     // CUSTOMER INVOICE (Accounts Receivable) — Sell-Side
@@ -55,7 +59,7 @@ function registerInvoicesHandlers(srv) {
             return;
         }
 
-        const contract = await SELECT.one.from(CustomerContracts).where({ ID: data.customerContract_ID });
+        const contract = await SELECT.one.from(dbCustomerContracts).where({ ID: data.customerContract_ID });
         if (!contract || !contract.project_ID) return;
 
         const contractItems = await SELECT.from(CustomerContractItems).where({ contract_ID: data.customerContract_ID });
@@ -80,7 +84,7 @@ function registerInvoicesHandlers(srv) {
         });
         const consultantIds = assignments.map(a => a.consultant_ID);
         const consultants = consultantIds.length > 0
-            ? await SELECT.from('contractmanagement_Consultants').where({ ID: { in: consultantIds } })
+            ? await SELECT.from(Consultants).where({ ID: { in: consultantIds } })
             : [];
 
         // Group the eligible timesheets by consultant
@@ -349,31 +353,73 @@ function registerInvoicesHandlers(srv) {
         }
     });
 
-    // ─── ABAC: Scope CustomerContracts / CustomerPOs / VendorContracts / VendorPOs
-    srv.before('READ', CustomerContracts, async (req) => {
-        const isAdmin  = req.user && req.user.is('Admin');
-        const bpId     = req.user && req.user.attr && req.user.attr.businessPartnerId;
-        if (!isAdmin && bpId) req.query.where({ customer_ID: bpId });
-    });
+    // ─── Customer Invoice Budget Guard: Enforce PO Item & Contract Headroom ─
+    srv.before(['CREATE', 'SAVE'], CustomerInvoices, async (req) => {
+        const invoice = req.data;
+        if (!invoice) return;
 
-    srv.before('READ', VendorContracts, async (req) => {
-        const isAdmin  = req.user && req.user.is('Admin');
-        const bpId     = req.user && req.user.attr && req.user.attr.businessPartnerId;
-        if (!isAdmin && bpId) req.query.where({ vendor_ID: bpId });
-    });
-
-    // ─── Validation for VendorPO type ────────────────────────────────────────
-    srv.before(['CREATE', 'UPDATE'], VendorPOs, async (req) => {
-        const { poType_code } = req.data;
-        if (poType_code !== undefined) {
-            const validTypes = ['FIXED_PRICE', 'TIME_MATERIAL', 'MILESTONE'];
-            if (!validTypes.includes(poType_code)) {
-                return req.error(400,
-                    `Vendor PO type must be one of: ${validTypes.join(', ')}.`
-                );
+        const items = invoice.items || [];
+        for (const item of items) {
+            if (item.customerPOItem_ID) {
+                const poItem = await SELECT.one.from(CustomerPOItems).where({ ID: item.customerPOItem_ID });
+                if (!poItem) {
+                    return req.error(404, `Customer PO Item '${item.customerPOItem_ID}' not found.`);
+                }
+                const priorInvoices = await SELECT.from(CustomerInvoices).where({
+                    ID: { '!=': invoice.ID || '' },
+                    status_code: { '!=': 'CANCELLED' }
+                });
+                const priorInvIds = priorInvoices.map(i => i.ID);
+                let priorSum = 0;
+                if (priorInvIds.length > 0) {
+                    const priorItems = await SELECT.from(CustomerInvoiceItems).where({
+                        customerPOItem_ID: item.customerPOItem_ID,
+                        invoice_ID: { in: priorInvIds }
+                    });
+                    priorSum = priorItems.reduce((s, pi) => s + parseFloat(pi.amount || 0), 0);
+                }
+                const remaining = parseFloat(poItem.allocatedAmount || 0) - priorSum;
+                if (parseFloat(item.amount || 0) > remaining) {
+                    return req.error(400,
+                        `Customer Invoice Item amount (${item.amount}) exceeds remaining Customer PO Item balance (${remaining.toFixed(2)}).`
+                    );
+                }
             }
         }
     });
+    } // end if (CustomerInvoices)
+
+    // ─── ABAC: Scope CustomerContracts / VendorContracts ────────────────────
+    if (CustomerContracts) {
+        srv.before('READ', CustomerContracts, async (req) => {
+            const isAdmin  = req.user && req.user.is('Admin');
+            const bpId     = req.user && req.user.attr && req.user.attr.businessPartnerId;
+            if (!isAdmin && bpId) req.query.where({ customer_ID: bpId });
+        });
+    }
+
+    if (VendorContracts) {
+        srv.before('READ', VendorContracts, async (req) => {
+            const isAdmin  = req.user && req.user.is('Admin');
+            const bpId     = req.user && req.user.attr && req.user.attr.businessPartnerId;
+            if (!isAdmin && bpId) req.query.where({ vendor_ID: bpId });
+        });
+    }
+
+    // ─── Validation for VendorPO type ────────────────────────────────────────
+    if (VendorPOs) {
+        srv.before(['CREATE', 'UPDATE'], VendorPOs, async (req) => {
+            const { poType_code } = req.data;
+            if (poType_code !== undefined) {
+                const validTypes = ['FIXED_PRICE', 'TIME_MATERIAL', 'MILESTONE'];
+                if (!validTypes.includes(poType_code)) {
+                    return req.error(400,
+                        `Vendor PO type must be one of: ${validTypes.join(', ')}.`
+                    );
+                }
+            }
+        });
+    }
 }
 
 module.exports = { registerInvoicesHandlers };

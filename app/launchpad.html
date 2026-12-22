@@ -21,6 +21,22 @@
 
             // 2. Define all applications in the system
             const allApplications = {
+                "cm-ui": {
+                    title: "Contract Management Console",
+                    description: "Fiori Elements Contract Management",
+                    applicationType: "URL",
+                    url: "/contractmanagement_ui/webapp/index.html",
+                    navigationMode: "embedded",
+                    roles: ["ADMIN", "CONSULTANT", "PARTNER"]
+                },
+                "dashboard-ui": {
+                    title: "Dashboard Overview",
+                    description: "Executive Overview & Analytics",
+                    applicationType: "URL",
+                    url: "/dashboard_ui/webapp/index.html",
+                    navigationMode: "embedded",
+                    roles: ["ADMIN", "CONSULTANT", "PARTNER"]
+                },
                 "project-ui": {
                     title: "Projects",
                     description: "Project Management",

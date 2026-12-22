@@ -119,25 +119,16 @@ sap.ui.define([
 
             this.getView().setBusy(true);
 
-            const oODataModel = this.getOwnerComponent().getModel();
-            const oActionBinding = oODataModel.bindContext("/register(...)");
-            oActionBinding.setParameter("username", oPayload.username);
-            oActionBinding.setParameter("email", oPayload.email);
-            oActionBinding.setParameter("password", oPayload.password);
-            oActionBinding.setParameter("userType", oPayload.userType);
-            
-            if (oPayload.firstName) {
-                oActionBinding.setParameter("firstName", oPayload.firstName);
-            }
-            if (oPayload.lastName) {
-                oActionBinding.setParameter("lastName", oPayload.lastName);
-            }
-            if (oPayload.businessPartnerId) {
-                oActionBinding.setParameter("businessPartnerId", oPayload.businessPartnerId);
-            }
-
-            oActionBinding.execute().then(() => {
+            fetch("/odata/v4/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(oPayload)
+            }).then(async (res) => {
+                const data = await res.json().catch(() => ({}));
                 this.getView().setBusy(false);
+                if (!res.ok) {
+                    throw new Error((data && data.error && data.error.message) || "Registration failed.");
+                }
                 MessageBox.success("User account successfully created! You can now log in.", {
                     onClose: () => {
                         this.getRouter().navTo("Login");
@@ -145,11 +136,7 @@ sap.ui.define([
                 });
             }).catch((oError) => {
                 this.getView().setBusy(false);
-                let sErrorMsg = "Registration failed. Please try again.";
-                if (oError && oError.message) {
-                    sErrorMsg = oError.message;
-                }
-                MessageBox.error(sErrorMsg);
+                MessageBox.error((oError && oError.message) || "Registration failed. Please try again.");
             });
         },
 

@@ -57,6 +57,7 @@ function registerSequenceHandlers(srv) {
     ];
 
     for (const seq of sequenceEntities) {
+        if (!seq.entity) continue;
         const targets = [seq.entity];
         if (seq.entity.drafts) targets.push(seq.entity.drafts);
 

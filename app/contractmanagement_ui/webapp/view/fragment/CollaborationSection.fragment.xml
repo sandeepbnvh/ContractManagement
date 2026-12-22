@@ -1,0 +1,94 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:uxap="sap.uxap"
+    xmlns:u="sap.ui.unified">
+    <uxap:ObjectPageSection titleUppercase="false" title="Notes" visible="{= !${ui>/isNew} }">
+        <uxap:subSections>
+            <uxap:ObjectPageSubSection>
+                <VBox class="sapUiSmallMarginBottom">
+                    <HBox wrap="Wrap" alignItems="Center" class="sapUiTinyMarginBottom">
+                        <Input value="{collab>/newNoteTitle}" placeholder="Note title..." width="14rem" class="sapUiTinyMarginEnd"/>
+                        <Input value="{collab>/newNoteContent}" placeholder="Add a note for this record..." width="26rem" class="sapUiTinyMarginEnd"/>
+                        <Button text="Add Note" icon="sap-icon://add" type="Emphasized" press="onAddNote"/>
+                        <Button icon="sap-icon://refresh" type="Transparent" press="onRefreshCollaboration" tooltip="Refresh"/>
+                    </HBox>
+                    <List items="{collab>/notes}" noDataText="No notes yet. Add context or decisions above." busy="{collab>/loading}">
+                        <FeedListItem
+                            sender="{collab>author}"
+                            title="{collab>title}"
+                            timestamp="{collab>createdAt}"
+                            text="{collab>content}"
+                            icon="sap-icon://notes"/>
+                    </List>
+                </VBox>
+            </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+    </uxap:ObjectPageSection>
+
+    <uxap:ObjectPageSection titleUppercase="false" title="Attachments" visible="{= !${ui>/isNew} }">
+        <uxap:subSections>
+            <uxap:ObjectPageSubSection>
+                <VBox class="sapUiSmallMarginBottom">
+                    <OverflowToolbar>
+                        <Title text="Uploaded Documents (max 10 MB)" level="H5"/>
+                        <ToolbarSpacer/>
+                        <u:FileUploader buttonText="Upload File" buttonOnly="true" icon="sap-icon://upload" change="onUploadAttachmentChange"/>
+                    </OverflowToolbar>
+                    <Table items="{collab>/attachments}" noDataText="No attachments uploaded yet.">
+                        <columns>
+                            <Column><Text text="File Name"/></Column>
+                            <Column><Text text="Type"/></Column>
+                            <Column><Text text="Size (bytes)"/></Column>
+                            <Column><Text text="Uploaded By"/></Column>
+                            <Column hAlign="End"><Text text="Action"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem>
+                                <cells>
+                                    <ObjectIdentifier title="{collab>fileName}"/>
+                                    <Text text="{collab>mimeType}"/>
+                                    <Text text="{collab>size}"/>
+                                    <Text text="{collab>uploadedBy}"/>
+                                    <Button icon="sap-icon://delete" type="Transparent" press="onDeleteAttachment" tooltip="Remove"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </VBox>
+            </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+    </uxap:ObjectPageSection>
+
+    <uxap:ObjectPageSection titleUppercase="false" title="Change History" visible="{= !${ui>/isNew} }">
+        <uxap:subSections>
+            <uxap:ObjectPageSubSection>
+                <VBox>
+                    <MessageStrip text="Change history is restricted to Administrators." type="Information" showIcon="true" visible="{collab>/auditRestricted}" class="sapUiTinyMarginBottom"/>
+                    <Table items="{collab>/auditLogs}" noDataText="No changes recorded for this record yet." visible="{= !${collab>/auditRestricted} }">
+                        <columns>
+                            <Column><Text text="Field"/></Column>
+                            <Column><Text text="Previous Value"/></Column>
+                            <Column><Text text="New Value"/></Column>
+                            <Column><Text text="Action"/></Column>
+                            <Column><Text text="Changed By"/></Column>
+                            <Column><Text text="Timestamp"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem>
+                                <cells>
+                                    <Text text="{collab>attribute}"/>
+                                    <Text text="{collab>valueChangedFrom}"/>
+                                    <Text text="{collab>valueChangedTo}"/>
+                                    <ObjectStatus text="{collab>modification}" state="{path: 'collab>modification', formatter: '.formatStatusState'}"/>
+                                    <Text text="{collab>createdBy}"/>
+                                    <Text text="{collab>createdAt}"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </VBox>
+            </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+    </uxap:ObjectPageSection>
+</core:FragmentDefinition>

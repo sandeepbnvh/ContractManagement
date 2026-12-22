@@ -1,0 +1,199 @@
+using { contractmanagement as my } from '../db/schema';
+using { sap.changelog } from '@cap-js/change-tracking';
+
+// ─── 1. Authentication & User Management ─────────────────────────────────────
+@path: 'auth'
+@cds.server.body_parser.limit: '5mb'
+service AuthService {
+    @odata.draft.enabled
+    entity Users as projection on my.Users excluding { password };
+
+    @readonly entity UserTypes               as projection on my.UserTypes;
+    @readonly entity Consultants             as projection on my.Consultants { ID, employeeId, firstName, lastName, fullName, email, designation, status_code };
+    @readonly entity BusinessPartners        as projection on my.BusinessPartners { ID, bpNumber, name, legalName, roleType_code, status_code };
+    @readonly entity ConsultantStatuses      as projection on my.ConsultantStatuses;
+    @readonly entity BusinessPartnerRoles    as projection on my.BusinessPartnerRoles;
+    @readonly entity BusinessPartnerStatuses as projection on my.BusinessPartnerStatuses;
+
+    @(requires: 'any')
+    action register(
+        username          : String,
+        password          : String,
+        email             : String,
+        userType          : String,
+        firstName         : String,
+        lastName          : String,
+        businessPartnerId : UUID
+    ) returns Users;
+
+    @(requires: 'any')
+    action login(
+        username : String,
+        password : String
+    ) returns {
+        token             : String;
+        userType          : String;
+        username          : String;
+        consultantId      : UUID;
+        businessPartnerId : UUID;
+    };
+
+    @(requires: 'any')
+    action googleAuth(
+        idToken           : String,
+        userType          : String,
+        firstName         : String,
+        lastName          : String,
+        businessPartnerId : UUID
+    ) returns {
+        token             : String;
+        userType          : String;
+        username          : String;
+        consultantId      : UUID;
+        businessPartnerId : UUID;
+        requiresSignUp    : Boolean;
+        email             : String;
+        firstName         : String;
+        lastName          : String;
+    };
+
+    action resetPassword(
+        userId      : UUID,
+        newPassword : String
+    ) returns String;
+
+    action updateProfilePic(
+        userId   : UUID,
+        fileName : String,
+        mimeType : String,
+        content  : String
+    ) returns String;
+
+    action removeProfilePic(
+        userId : UUID
+    ) returns String;
+}
+
+// ─── 2. Master Data ──────────────────────────────────────────────────────────
+@path: 'master-data'
+service MasterDataService {
+    @odata.draft.enabled
+    entity BusinessPartners   as projection on my.BusinessPartners;
+
+    @odata.draft.enabled
+    entity Consultants        as projection on my.Consultants;
+
+    @odata.draft.enabled
+    entity Projects           as projection on my.Projects;
+
+    entity ProjectAssignments as projection on my.ProjectAssignments;
+
+    @readonly entity BusinessPartnerStatuses as projection on my.BusinessPartnerStatuses;
+    @readonly entity BusinessPartnerRoles    as projection on my.BusinessPartnerRoles;
+    @readonly entity ConsultantStatuses      as projection on my.ConsultantStatuses;
+    @readonly entity ProjectStatuses         as projection on my.ProjectStatuses;
+    @readonly entity CustomerContracts       as projection on my.CustomerContracts { ID, contractNumber, description, customer, project, status_code };
+    @readonly entity VendorContracts         as projection on my.VendorContracts   { ID, contractNumber, description, vendor, project, status_code };
+    @readonly entity ContractStatuses        as projection on my.ContractStatuses;
+}
+
+// ─── 3. Contracting & Purchase Orders ────────────────────────────────────────
+@path: 'contracts'
+@protocol: ['odata-v4', 'mcp']
+@mcp
+service ContractingService {
+    @odata.draft.enabled
+    entity CustomerContracts     as projection on my.CustomerContracts;
+    entity CustomerContractItems as projection on my.CustomerContractItems;
+    entity CustomerPOs           as projection on my.CustomerPOs;
+    entity CustomerPOItems       as projection on my.CustomerPOItems;
+
+    @odata.draft.enabled
+    entity VendorContracts       as projection on my.VendorContracts;
+    entity VendorContractItems   as projection on my.VendorContractItems;
+    entity VendorPOs             as projection on my.VendorPOs;
+    entity VendorPOItems         as projection on my.VendorPOItems;
+
+    @readonly entity ContractStatuses as projection on my.ContractStatuses;
+    @readonly entity POStatuses       as projection on my.POStatuses;
+    @readonly entity POTypes          as projection on my.POTypes;
+    @readonly entity TimesheetTypes   as projection on my.TimesheetTypes;
+    @readonly entity BusinessPartners        as projection on my.BusinessPartners { ID, bpNumber, name, legalName, roleType_code, status_code };
+    @readonly entity Projects                as projection on my.Projects         { ID, projectCode, name, status_code };
+    @readonly entity BusinessPartnerRoles    as projection on my.BusinessPartnerRoles;
+    @readonly entity BusinessPartnerStatuses as projection on my.BusinessPartnerStatuses;
+    @readonly entity ProjectStatuses         as projection on my.ProjectStatuses;
+}
+
+// ─── 4. Billing & Timesheets ─────────────────────────────────────────────────
+@path: 'billing'
+service BillingService {
+    @odata.draft.enabled
+    entity TimesheetHeaders     as projection on my.TimesheetHeaders;
+    entity Timesheets           as projection on my.Timesheets;
+
+    @odata.draft.enabled
+    entity CustomerInvoices     as projection on my.CustomerInvoices;
+    entity CustomerInvoiceItems as projection on my.CustomerInvoiceItems;
+
+    @odata.draft.enabled
+    entity VendorInvoices       as projection on my.VendorInvoices;
+    entity VendorInvoiceItems   as projection on my.VendorInvoiceItems;
+
+    @readonly entity TimesheetStatuses as projection on my.TimesheetStatuses;
+    @readonly entity TimesheetTypes    as projection on my.TimesheetTypes;
+    @readonly entity InvoiceStatuses   as projection on my.InvoiceStatuses;
+    @readonly entity Consultants       as projection on my.Consultants      { ID, employeeId, firstName, lastName, fullName, email, designation, status_code };
+    @readonly entity BusinessPartners  as projection on my.BusinessPartners { ID, bpNumber, name, legalName, roleType_code, status_code };
+    @readonly entity Projects          as projection on my.Projects         { ID, projectCode, name, status_code };
+    @readonly entity CustomerContracts       as projection on my.CustomerContracts { ID, contractNumber, description, customer, project, status_code };
+    @readonly entity VendorContracts         as projection on my.VendorContracts   { ID, contractNumber, description, vendor, project, status_code };
+    @readonly entity ConsultantStatuses      as projection on my.ConsultantStatuses;
+    @readonly entity BusinessPartnerRoles    as projection on my.BusinessPartnerRoles;
+    @readonly entity BusinessPartnerStatuses as projection on my.BusinessPartnerStatuses;
+    @readonly entity ProjectStatuses         as projection on my.ProjectStatuses;
+    @readonly entity ContractStatuses        as projection on my.ContractStatuses;
+}
+
+// ─── 5. Analytics, Audit & CAP Native AI ─────────────────────────────────────
+@path: 'analytics'
+@protocol: ['odata-v4', 'mcp']
+@mcp
+service AnalyticsService {
+    @readonly
+    entity DashboardOverview {
+        key ID                      : String;
+            totalProjects           : Integer;
+            activeProjects          : Integer;
+            totalConsultants        : Integer;
+            totalCustomerValue      : Decimal(15, 2);
+            totalVendorLimit        : Decimal(15, 2);
+            totalCustomerInvoices   : Decimal(15, 2);
+            totalVendorInvoices     : Decimal(15, 2);
+            totalTimesheetHours     : Decimal(10, 2);
+            activeContractsCount    : Integer;
+            draftContractsCount     : Integer;
+            completedContractsCount : Integer;
+    };
+
+    @readonly entity AuditLogs as projection on changelog.Changes;
+
+    action askAssistant(
+        prompt : String
+    ) returns {
+        answer    : String;
+        mode      : String;
+        highlights: array of {
+            label : String;
+            value : String;
+        };
+    };
+}
+
+// ─── 6. Collaboration (Notes & Attachments) ──────────────────────────────────
+@path: 'collaboration'
+@cds.server.body_parser.limit: '15mb'
+service CollaborationService {
+    entity Notes       as projection on my.Notes;
+    entity Attachments as projection on my.Attachments;
+}

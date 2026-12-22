@@ -1,12 +1,12 @@
 sap.ui.define([
-    "sap/fe/core/AppComponent",
+    "sap/ui/core/UIComponent",
     "contractmanagementui/model/models",
     "sap/m/IllustrationPool",
     "sap/ui/core/IconPool"
-], (AppComponent, models, IllustrationPool, IconPool) => {
+], (UIComponent, models, IllustrationPool, IconPool) => {
     "use strict";
 
-    return AppComponent.extend("contractmanagementui.Component", {
+    return UIComponent.extend("contractmanagementui.Component", {
         metadata: {
             manifest: "json",
             interfaces: [
@@ -15,37 +15,30 @@ sap.ui.define([
         },
 
         init() {
-            // call the base component's init function
-            AppComponent.prototype.init.apply(this, arguments);
+            UIComponent.prototype.init.apply(this, arguments);
 
-            // set the device model
             this.setModel(models.createDeviceModel(), "device");
 
-            // register tnt illustration set
             const oTntSet = {
                 setFamily: "tnt",
                 setURI: sap.ui.require.toUrl("sap/tnt/themes/base/illustrations")
             };
             IllustrationPool.registerIllustrationSet(oTntSet, false);
 
-            // load all custom SAP icons
             this.loadAllSAPIcon();
+
+            this.getRouter().initialize();
         },
 
         loadAllSAPIcon() {
-            // Fiori Theme font family and URI
-            const t = {
+            IconPool.registerFont({
                 fontFamily: "SAP-icons-TNT",
                 fontURI: sap.ui.require.toUrl("sap/tnt/themes/base/fonts/")
-            };
-            IconPool.registerFont(t);
-
-            // SAP Business Suite Theme font family and URI
-            const B = {
+            });
+            IconPool.registerFont({
                 fontFamily: "BusinessSuiteInAppSymbols",
                 fontURI: sap.ui.require.toUrl("sap/ushell/themes/base/fonts/")
-            };
-            IconPool.registerFont(B);
+            });
         }
     });
 });

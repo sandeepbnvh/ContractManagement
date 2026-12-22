@@ -1,26 +1,50 @@
-<mvc:View xmlns:table="sap.fe.macros.table" controllerName="contractmanagementui.controller.BusinessPartnersList"
+<mvc:View controllerName="contractmanagementui.controller.BusinessPartnersList"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:f="sap.f"
-    xmlns:macros="sap.fe.macros">
-    <f:DynamicPage id="businessPartnersDynamicPage" headerExpanded="true">
-        <f:title>
-            <f:DynamicPageTitle>
-                <f:heading>
-                    <Title text="Business Partners Management" level="H2"/>
-                </f:heading>
-            </f:DynamicPageTitle>
-        </f:title>
+    xmlns:smartFilterBar="sap.ui.comp.smartfilterbar"
+    xmlns:smartTable="sap.ui.comp.smarttable"
+    xmlns:core="sap.ui.core">
+    <f:DynamicPage headerExpanded="true">
         <f:header>
             <f:DynamicPageHeader pinnable="true">
-                <macros:FilterBar id="businessPartnersFilterBar" metaPath="/BusinessPartners/@com.sap.vocabularies.UI.v1.SelectionFields"/>
+                <smartFilterBar:SmartFilterBar id="bpFilterBar" entitySet="BusinessPartners" enableBasicSearch="true" persistencyKey="SFB_BusinessPartners"/>
             </f:DynamicPageHeader>
         </f:header>
         <f:content>
             <VBox class="sapUiSmallMargin">
-                <macros:Table id="businessPartnersTable" metaPath="/BusinessPartners/@com.sap.vocabularies.UI.v1.LineItem"  isSearchable="true" filterBar="businessPartnersFilterBar" >
-                   
-                </macros:Table>
+                <smartTable:SmartTable id="bpSmartTable" entitySet="BusinessPartners" smartFilterId="bpFilterBar"
+                    tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                    showRowCount="true" enableAutoBinding="true" requestAtLeastFields="ID,statusCriticality"
+                    initiallyVisibleFields="bpNumber,name,roleType_code,email,phone,website,status_code"
+                    header="Business Partners">
+                    
+                    <smartTable:customToolbar>
+                        <OverflowToolbar>
+                            <ToolbarSpacer/>
+                            <Button text="Create" icon="sap-icon://add" type="Emphasized" press="onCreatePress"/>
+                            <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDeleteSelected"/>
+                        </OverflowToolbar>
+                    </smartTable:customToolbar>
+                    <Table mode="MultiSelect" itemPress="onRowPress">
+                        <noData>
+                            <IllustratedMessage illustrationType="sapIllus-NoData" title="No records found" description="Try adjusting your filters or create a new record."/>
+                        </noData>
+                        <columns>
+                            <Column>
+                                <customData><core:CustomData key="p13nData" value='{"columnKey":"website","leadingProperty":"website","sortProperty":"website","filterProperty":"website","columnIndex":7}'/></customData>
+                                <Text text="Website"/>
+                            </Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem type="Navigation">
+                                <cells>
+                                    <Link text="{website}" href="{= ${website} ? (${website}.startsWith('http') ? ${website} : 'https://' + ${website}) : '' }" target="_blank" visible="{= !!${website} }"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </smartTable:SmartTable>
             </VBox>
         </f:content>
     </f:DynamicPage>

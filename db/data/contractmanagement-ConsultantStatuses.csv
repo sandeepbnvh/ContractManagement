@@ -1,1 +1,5 @@
 code,name,descr
+ACTIVE,Active,Consultant is active and available for delivery
+ON_LEAVE,On Leave,Consultant is temporarily on leave
+BENCH,Bench,Consultant is currently unassigned on bench
+INACTIVE,Inactive,Consultant is inactive or rolled off
