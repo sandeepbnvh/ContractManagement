@@ -63,7 +63,7 @@ function registerConsultantsHandlers(srv) {
                 return req.error(400, 'First Name and Last Name are required for Consultant registration.');
             }
 
-            const nextEmpId = await getNextSequenceValue(dbConsultants, 'employeeId', 'CONS');
+            const nextEmpId = await getNextSequenceValue(dbConsultants, 'employeeId', 'EMP');
             consultantId = cds.utils.uuid();
 
             // Determine source: EXTERNAL_VENDOR if linked to a VENDOR BP
@@ -211,7 +211,7 @@ function registerConsultantsHandlers(srv) {
             if (userType === 'CONSULTANT') {
                 const sFN = firstName || given_name || 'Google';
                 const sLN = lastName || family_name || 'User';
-                const nextEmpId = await getNextSequenceValue(dbConsultants, 'employeeId', 'CONS');
+                const nextEmpId = await getNextSequenceValue(dbConsultants, 'employeeId', 'EMP');
                 consultantId = cds.utils.uuid();
 
                 let source_code = 'INTERNAL';
@@ -329,7 +329,7 @@ function registerConsultantsHandlers(srv) {
                 if (existing) {
                     empId = existing.employeeId;
                 } else {
-                    empId = await getNextSequenceValue(dbConsultants, 'employeeId', 'CONS');
+                    empId = await getNextSequenceValue(dbConsultants, 'employeeId', 'EMP');
                     req.data.employeeId = empId;
                 }
             }
