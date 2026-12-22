@@ -101,7 +101,7 @@ sap.ui.define([
             } else if (sUserType === "PARTNER") {
                 const sBP = oData.businessPartnerId.trim();
                 if (!sBP) {
-                    MessageBox.error("Business Partner ID is required for Partners.");
+                    MessageBox.error("Business Partner Number is required for Partners.");
                     return;
                 }
                 oPayload.businessPartnerId = sBP;
