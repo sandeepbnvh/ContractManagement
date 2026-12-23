@@ -8,7 +8,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [x] Task 3: One-time CLI command to create first Admin (no default password) + ensure existing users not locked out by `isApproved` — committed
 
 ## User Invitations
-- [ ] Task 6: Admin "Invite to log in" on Consultant or Business Partner (no duplicates, server-set role)
+- [x] Task 6: Admin "Invite to log in" on Consultant or Business Partner (no duplicates, server-set role) — backend API & tests committed (UI button pending)
 - [ ] Task 7: Single-use hashed token (48h expiry), email link from `APP_URL` + "Copy link" button
 - [ ] Task 8: Admin resend, revoke, disable (immediate access revocation) + "Forgot password" (no enumeration)
 - [ ] Task 9: Remove public registration (UI link and `register` action)

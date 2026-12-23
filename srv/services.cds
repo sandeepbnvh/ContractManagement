@@ -6,7 +6,7 @@ using { sap.changelog } from '@cap-js/change-tracking';
 @cds.server.body_parser.limit: '5mb'
 service AuthService {
     @odata.draft.enabled
-    entity Users as projection on my.Users excluding { password };
+    entity Users as projection on my.Users excluding { password, inviteTokenHash, resetTokenHash };
 
     @readonly entity UserTypes               as projection on my.UserTypes;
     @readonly entity Consultants             as projection on my.Consultants { ID, employeeId, firstName, lastName, fullName, email, designation, status_code };
@@ -38,6 +38,20 @@ service AuthService {
         username          : String;
         consultantId      : UUID;
         businessPartnerId : UUID;
+    };
+
+    action inviteUser(
+        entityType : String,
+        recordId   : UUID,
+        email      : String,
+        username   : String
+    ) returns {
+        userId     : UUID;
+        username   : String;
+        email      : String;
+        userType   : String;
+        inviteLink : String;
+        expiresAt  : Timestamp;
     };
 
     action resetPassword(
