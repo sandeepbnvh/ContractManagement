@@ -97,6 +97,10 @@
                             press="onPressLogin"
                             width="100%"
                             class="authPrimaryBtn"/>
+
+                        <HBox alignItems="Center" justifyContent="Center" class="authSwitchRow" renderType="Bare">
+                            <Link id="idForgotPassLink" text="Forgot password?" press="onPressForgotPassword" class="authSwitchLink"/>
+                        </HBox>
                     </VBox>
                 </VBox>
             </HBox>

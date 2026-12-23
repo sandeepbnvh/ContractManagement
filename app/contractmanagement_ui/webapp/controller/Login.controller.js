@@ -66,6 +66,47 @@ sap.ui.define([
                 this.getView().setBusy(false);
                 MessageBox.error((oError && oError.message) || "Login failed. Please check your credentials.");
             });
+        },
+
+        onPressForgotPassword() {
+            const oEmailInput = new sap.m.Input({ placeholder: "name@company.com", type: "Email", width: "100%" });
+            const oDlg = new sap.m.Dialog({
+                title: "Reset Password",
+                contentWidth: "26rem",
+                content: new sap.m.VBox({
+                    items: [
+                        new sap.m.Text({ text: "Enter your account email. If an account exists, we will send a password reset link." }),
+                        oEmailInput
+                    ]
+                }).addStyleClass("sapUiSmallMargin"),
+                beginButton: new sap.m.Button({
+                    text: "Send Reset Link",
+                    type: "Emphasized",
+                    press: async () => {
+                        const sEmail = (oEmailInput.getValue() || "").trim();
+                        if (!sEmail) {
+                            MessageBox.error("Please enter your email address.");
+                            return;
+                        }
+                        try {
+                            const res = await fetch("/odata/v4/auth/forgotPassword", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ email: sEmail })
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            oDlg.close();
+                            MessageBox.information((data && data.value) || "If an account exists for that email, a password reset link has been sent.");
+                        } catch {
+                            oDlg.close();
+                            MessageBox.information("If an account exists for that email, a password reset link has been sent.");
+                        }
+                    }
+                }),
+                endButton: new sap.m.Button({ text: "Cancel", press: () => oDlg.close() }),
+                afterClose: () => oDlg.destroy()
+            });
+            oDlg.open();
         }
     });
 });
