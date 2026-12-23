@@ -2,6 +2,7 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 const cds = require('@sap/cds');
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-jwt-secret-value-at-least-32-chars-long';
 const { hashPassword } = require('../srv/handlers/auth-helper');
 
 async function reqJson(baseUrl, method, urlPath, body, headers = {}) {
@@ -82,7 +83,8 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
             username: 'test_admin',
             password: hashPassword('AdminPassword123!'),
             email: 'test_admin@example.com',
-            userType_code: 'ADMIN'
+            userType_code: 'ADMIN',
+            isApproved: true
         });
 
         const regCons1 = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
@@ -121,6 +123,9 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         adminToken = adminLogin.data.token;
         const claims = JSON.parse(Buffer.from(adminToken.split('.')[1], 'base64url').toString('utf8'));
         assert(claims.exp && claims.iat && claims.exp > claims.iat);
+
+        // Admin approves test_cons1 before login
+        await UPDATE(Users).set({ isApproved: true }).where({ ID: cons1UserId });
 
         const cons1Login = await reqJson(baseUrl, 'POST', '/odata/v4/auth/login', {
             username: 'test_cons1',
@@ -167,7 +172,7 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         assert.strictEqual(ownPic.status, 200);
     });
 
-    it('enforces Consultants ABAC, DashboardOverview, askAssistant, and rejects forged googleAuth', async () => {
+    it('enforces Consultants ABAC, DashboardOverview, askAssistant, and confirms googleAuth is removed', async () => {
         const consRead = await reqJson(baseUrl, 'GET', '/odata/v4/master-data/Consultants', undefined, {
             Authorization: `Bearer ${cons1Token}`
         });
@@ -182,12 +187,10 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         assert.strictEqual(dashRes.data.value[0].ID, 'CURRENT');
         assert.strictEqual(dashRes.data.value[0].totalConsultants, 2);
 
-        const fakeHeader = Buffer.from(JSON.stringify({ alg: 'none' })).toString('base64url');
-        const fakePayload = Buffer.from(JSON.stringify({ email: 'test_admin@example.com' })).toString('base64url');
         const googleRes = await reqJson(baseUrl, 'POST', '/odata/v4/auth/googleAuth', {
-            idToken: `${fakeHeader}.${fakePayload}.fakesig`
+            idToken: 'any-token'
         });
-        assert.strictEqual(googleRes.status, 401);
+        assert.strictEqual(googleRes.status, 404, 'googleAuth action must no longer exist');
 
         const aiRes = await reqJson(
             baseUrl,

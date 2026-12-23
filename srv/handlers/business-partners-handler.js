@@ -29,14 +29,18 @@ function registerBusinessPartnersHandlers(srv) {
 
     // ─── ABAC: Scope BusinessPartners reads for Partner users ─────────────────
     // A Partner user can only see their own BusinessPartner record.
+    // Missing businessPartnerId denies access (returns 0 rows).
     srv.before('READ', targets, async (req) => {
         const isAdmin    = req.user && req.user.is('Admin');
         const isPartner  = req.user && req.user.is('Partner');
         const bpId       = req.user && req.user.attr && req.user.attr.businessPartnerId;
 
-        if (!isAdmin && isPartner && bpId) {
-            req.query.where({ ID: bpId });
+        if (isAdmin) return;
+        if (isPartner) {
+            req.query.where(bpId ? { ID: bpId } : { ID: '__NO_ACCESS__' });
+            return;
         }
+        req.query.where({ ID: '__NO_ACCESS__' });
     });
 
     // ─── GDPR: Redact sensitive bank/tax fields for non-Admin reads ───────────

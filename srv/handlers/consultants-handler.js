@@ -1,6 +1,21 @@
 const cds = require('@sap/cds');
 const { getNextSequenceValue } = require('./sequence-helper');
-const { generateJWT, hashPassword, verifyPassword } = require('./auth-helper');
+const {
+    generateJWT,
+    hashPassword,
+    verifyPassword,
+    validatePasswordPolicy,
+    checkAuthRateLimit
+} = require('./auth-helper');
+
+function getClientIp(req) {
+    const httpReq = req.http?.req;
+    const xff = httpReq?.headers?.['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+        return xff.split(',')[0].trim();
+    }
+    return httpReq?.ip || httpReq?.socket?.remoteAddress || 'unknown';
+}
 
 function registerConsultantsHandlers(srv) {
     const { Consultants, Users } = srv.entities;
@@ -23,11 +38,21 @@ function registerConsultantsHandlers(srv) {
      *                Creates User linked to BusinessPartner (no consultant record).
      */
     srv.on('register', async (req) => {
+        const clientIp = getClientIp(req);
+        if (!checkAuthRateLimit('register', clientIp, 5)) {
+            return req.reject(429, 'Too many registration attempts. Please try again later.');
+        }
+
         const { username, password, email, userType, firstName, lastName, phone, companyName, businessPartnerId } = req.data;
 
         // Basic field validation
         if (!username || !password || !email || !userType) {
             return req.error(400, 'Username, Password, Email, and User Type are required.');
+        }
+
+        const pwCheck = validatePasswordPolicy(password);
+        if (!pwCheck.valid) {
+            return req.error(400, pwCheck.reason);
         }
 
         if (!['ADMIN', 'CONSULTANT', 'PARTNER'].includes(userType)) {
@@ -111,6 +136,7 @@ function registerConsultantsHandlers(srv) {
             lastName: cleanLastName || null,
             phone: cleanPhone,
             companyName: cleanCompanyName,
+            isApproved: isAdminCaller,
             userType_code: userType,
             consultant_ID: consultantId,
             businessPartner_ID: bp ? bp.ID : null
@@ -122,6 +148,10 @@ function registerConsultantsHandlers(srv) {
     // ─── Custom Action: login ─────────────────────────────────────────────────
     srv.on('login', async (req) => {
         const { username, password } = req.data;
+        const clientIp = getClientIp(req);
+        if (!checkAuthRateLimit('login', `${clientIp}:${(username || '').toLowerCase()}`, 10)) {
+            return req.reject(429, 'Too many login attempts. Please try again later.');
+        }
 
         if (!username || !password) {
             return req.error(400, 'Username and Password are required.');
@@ -130,6 +160,10 @@ function registerConsultantsHandlers(srv) {
         const user = await SELECT.one.from(dbUsers).where({ username });
         if (!user || !verifyPassword(password, user.password)) {
             return req.error(401, 'Invalid username or password.');
+        }
+
+        if (user.isApproved === false) {
+            return req.reject(403, 'Your account is pending Administrator approval.');
         }
 
         if (user.userType_code === 'PARTNER' && !user.businessPartner_ID) {
@@ -152,166 +186,62 @@ function registerConsultantsHandlers(srv) {
         };
     });
 
-    // ─── Custom Action: googleAuth ─────────────────────────────────────────────
-    srv.on('googleAuth', async (req) => {
-        const { idToken, userType, firstName, lastName, businessPartnerId } = req.data;
-
-        if (!idToken) {
-            return req.error(400, 'idToken is required.');
-        }
-
-        const expectedClientId = process.env.GOOGLE_CLIENT_ID;
-        if (process.env.NODE_ENV === 'production' && !expectedClientId) {
-            return req.error(500, 'Google authentication is not configured on this server.');
-        }
-
-        let payload;
-        try {
-            const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
-            if (!verifyRes.ok) {
-                return req.error(401, 'Invalid or expired Google ID Token.');
-            }
-            payload = await verifyRes.json();
-            if (expectedClientId && payload.aud !== expectedClientId) {
-                return req.error(401, 'Google ID Token audience mismatch.');
-            }
-            if (payload.email_verified !== true && payload.email_verified !== 'true') {
-                return req.error(401, 'Google email is not verified.');
-            }
-        } catch (e) {
-            return req.error(401, 'Failed to verify Google ID Token: ' + e.message);
-        }
-
-        const { email, name, sub: googleId, given_name, family_name } = payload;
-        if (!email) {
-            return req.error(400, 'Google ID Token does not contain an email address.');
-        }
-
-        let user = await SELECT.one.from(Users).where({ email });
-
-        if (!user) {
-            if (!userType) {
-                return {
-                    requiresSignUp: true,
-                    email,
-                    firstName: given_name || name || '',
-                    lastName: family_name || '',
-                    token: '',
-                    userType: '',
-                    username: '',
-                    consultantId: null,
-                    businessPartnerId: null
-                };
-            }
-
-            if (!['CONSULTANT', 'PARTNER'].includes(userType)) {
-                return req.error(403, `Self-registration is only allowed for 'CONSULTANT' or 'PARTNER' accounts.`);
-            }
-
-            const username = email.split('@')[0] + '_google';
-            const existingUser = await SELECT.one.from(Users).where({ username });
-            if (existingUser) {
-                return req.error(400, `Username '${username}' generated from Google email is already taken.`);
-            }
-
-            let bp = null;
-            if (businessPartnerId) {
-                bp = await SELECT.one.from(dbBusinessPartners).where({ ID: businessPartnerId });
-                if (!bp) {
-                    return req.error(404, `Business Partner with ID '${businessPartnerId}' not found.`);
-                }
-            }
-
-            if (userType === 'PARTNER' && !bp) {
-                return req.error(400, `User Type 'PARTNER' requires a valid businessPartnerId.`);
-            }
-
-            const userId = cds.utils.uuid();
-            let consultantId = null;
-
-            if (userType === 'CONSULTANT') {
-                const sFN = firstName || given_name || 'Google';
-                const sLN = lastName || family_name || 'User';
-                const nextEmpId = await getNextSequenceValue(dbConsultants, 'employeeId', 'EMP');
-                consultantId = cds.utils.uuid();
-
-                let source_code = 'INTERNAL';
-                let vendor_ID = null;
-                if (bp && (bp.roleType_code === 'VENDOR' || bp.roleType_code === 'BOTH')) {
-                    source_code = 'EXTERNAL_VENDOR';
-                    vendor_ID = bp.ID;
-                }
-
-                await INSERT.into(dbConsultants).entries({
-                    ID: consultantId,
-                    firstName: sFN,
-                    lastName: sLN,
-                    fullName: `${nextEmpId} - ${sFN} ${sLN}`.trim(),
-                    email,
-                    status_code: 'ACTIVE',
-                    employeeId: nextEmpId,
-                    billingType: 'HOURLY',
-                    source_code,
-                    vendor_ID
-                });
-            }
-
-            await INSERT.into(dbUsers).entries({
-                ID: userId,
-                username,
-                password: hashPassword('google_authenticated_' + cds.utils.uuid()),
-                email,
-                userType_code: userType,
-                consultant_ID: consultantId,
-                businessPartner_ID: bp ? bp.ID : null
-            });
-
-            user = await SELECT.one.from(Users).where({ ID: userId });
-        }
-
-        const token = generateJWT({
-            username: user.username,
-            userType: user.userType_code,
-            consultantId: user.consultant_ID || null,
-            businessPartnerId: user.businessPartner_ID || null
-        });
-
-        return {
-            token,
-            userType: user.userType_code,
-            username: user.username,
-            consultantId: user.consultant_ID || null,
-            businessPartnerId: user.businessPartner_ID || null,
-            requiresSignUp: false,
-            email: user.email,
-            firstName: '',
-            lastName: ''
-        };
-    });
-
     } // end if (Users)
 
     if (!Consultants) return;
 
-    // ─── ABAC: Scope Consultants reads ────────────────────────────────────────
-    // Consultant persona → only sees their own record.
-    // Partner persona    → only sees consultants whose vendor matches their BP.
+    // ─── ABAC: Scope Consultants reads (deny-by-default on missing attr) ──────
     srv.before('READ', Consultants, async (req) => {
-        const isAdmin     = req.user && req.user.is('Admin');
+        const isAdmin      = req.user && req.user.is('Admin');
         const isConsultant = req.user && req.user.is('Consultant');
-        const isPartner   = req.user && req.user.is('Partner');
+        const isPartner    = req.user && req.user.is('Partner');
 
         if (isAdmin) return;
 
         const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
         const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
 
-        if (isConsultant && consultantId) {
-            req.query.where({ ID: consultantId });
-        } else if (isPartner && bpId) {
-            req.query.where({ vendor_ID: bpId });
+        if (isConsultant) {
+            req.query.where(consultantId ? { ID: consultantId } : { ID: '__NO_ACCESS__' });
+        } else if (isPartner) {
+            req.query.where(bpId ? { vendor_ID: bpId } : { ID: '__NO_ACCESS__' });
+        } else {
+            req.query.where({ ID: '__NO_ACCESS__' });
         }
     });
+
+    // ─── ABAC: Scope Projects reads (only assigned / partner projects) ────────
+    const { Projects: SrvProjects } = srv.entities;
+    const dbProjectAssignments = db.ProjectAssignments;
+    if (SrvProjects) {
+        const projectTargets = [SrvProjects];
+        if (SrvProjects.drafts) projectTargets.push(SrvProjects.drafts);
+        srv.before('READ', projectTargets, async (req) => {
+            const isAdmin      = req.user && req.user.is('Admin');
+            const isConsultant = req.user && req.user.is('Consultant');
+            const isPartner    = req.user && req.user.is('Partner');
+            if (isAdmin) return;
+
+            const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
+            const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
+
+            if (isConsultant) {
+                if (!consultantId) {
+                    req.query.where({ ID: '__NO_ACCESS__' });
+                    return;
+                }
+                const assigns = await SELECT.from(dbProjectAssignments)
+                    .columns('project_ID')
+                    .where({ consultant_ID: consultantId });
+                const ids = [...new Set(assigns.map(a => a.project_ID).filter(Boolean))];
+                req.query.where(ids.length ? { ID: { in: ids } } : { ID: '__NO_ACCESS__' });
+            } else if (isPartner) {
+                req.query.where(bpId ? { customer_ID: bpId } : { ID: '__NO_ACCESS__' });
+            } else {
+                req.query.where({ ID: '__NO_ACCESS__' });
+            }
+        });
+    }
 
     // ─── GDPR: Redact bank / financial fields ─────────────────────────────────
     srv.after('READ', Consultants, async (results, req) => {
