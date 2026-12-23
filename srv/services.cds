@@ -60,6 +60,33 @@ service AuthService {
         newPassword : String
     ) returns String;
 
+    action resendInvite(
+        userId : UUID
+    ) returns {
+        inviteLink : String;
+        expiresAt  : Timestamp;
+    };
+
+    action revokeInvite(
+        userId : UUID
+    ) returns String;
+
+    action disableUser(
+        userId   : UUID,
+        disabled : Boolean
+    ) returns String;
+
+    @(requires: 'any')
+    action forgotPassword(
+        email : String
+    ) returns String;
+
+    @(requires: 'any')
+    action completePasswordReset(
+        token       : String,
+        newPassword : String
+    ) returns String;
+
     action resetPassword(
         userId      : UUID,
         newPassword : String

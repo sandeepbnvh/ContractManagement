@@ -56,7 +56,7 @@ passport.use(new JwtStrategy(opts, async (jwtPayload, done) => {
         }
 
         const user = await SELECT.one.from(Users).where({ username });
-        if (!user) {
+        if (!user || user.isDisabled === true) {
             return done(null, false);
         }
 

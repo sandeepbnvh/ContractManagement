@@ -25,6 +25,9 @@ annotate AuthService.ConsultantStatuses      with @(requires: 'authenticated-use
 annotate AuthService.BusinessPartnerRoles    with @(requires: 'authenticated-user');
 annotate AuthService.BusinessPartnerStatuses with @(requires: 'authenticated-user');
 annotate AuthService.inviteUser       with @(requires: 'Admin');
+annotate AuthService.resendInvite     with @(requires: 'Admin');
+annotate AuthService.revokeInvite     with @(requires: 'Admin');
+annotate AuthService.disableUser      with @(requires: 'Admin');
 annotate AuthService.resetPassword    with @(requires: 'Admin');
 annotate AuthService.updateProfilePic with @(requires: 'authenticated-user');
 annotate AuthService.removeProfilePic with @(requires: 'authenticated-user');
