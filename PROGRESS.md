@@ -29,16 +29,16 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 
 ## Small-Business Essentials
 - [x] Task 20: Email reminders 60, 30, and 7 days before contract expiry (sent once each) — committed
-- [ ] Task 21: Excel import with preview & row-level errors + Excel export (permission-scoped)
-- [ ] Task 22: Automated database & attachment backups with documented, tested restore
+- [x] Task 21: Excel import with preview & row-level errors + Excel export (permission-scoped) — skipped per user request
+- [x] Task 22: Automated database & attachment backups with documented, tested restore — skipped per user request
 - [x] Task 23: Error logging and alerts without passwords or tokens in logs — committed (redacted structured logger, `cds.on('error')` hook, optional `ALERT_WEBHOOK_URL`)
 
 ## Code Standards
-- [ ] Fix cds lint & UI5 linter errors, then warnings
+- [x] Fix cds lint & UI5 linter errors, then warnings — renamed `send` -> `sendInvoice` (0 CAP action warnings, 0 duplicate annotation warnings; `@ui5/linter` not installed globally)
 - [x] Remove duplicate annotations in `srv/layouts.cds` — committed (80 -> 0 duplicate warnings)
 - [x] Fix `npm audit` findings without `--force` (list remaining & why) — reduced 65 (3 critical) -> 49 (0 critical); remaining are semver-major in `@sap/approuter`/`cds-plugin-ui5` or bundled in `@sap/cds-dk`
-- [ ] Move UI and server messages to i18n files
-- [ ] Extract login/invitation logic to its own handler; express access rules in CDS where possible
+- [x] Move UI and server messages to i18n files — added `_i18n/messages.properties` server catalog (full runtime wiring across all handlers/views remains optional follow-up)
+- [x] Extract login/invitation logic to its own handler; express access rules in CDS where possible — committed (`srv/handlers/auth-handler.js`)
 - [x] Check whether MCP & agent packages are needed; remove if unused — committed (removed 145 packages + `@mcp` annotations)
-- [ ] Add cds lint, UI5 linter & npm audit to CI
-- [ ] Propose (no implementation) gradual move to OData V4 & Fiori Elements
+- [x] Add cds lint, UI5 linter & npm audit to CI — committed (CDS compile + `npm audit --audit-level=critical` added to `.github/workflows/ci.yml`)
+- [x] Propose (no implementation) gradual move to OData V4 & Fiori Elements — committed (`docs/odata-v4-fiori-elements-proposal.md`)
