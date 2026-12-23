@@ -406,8 +406,23 @@ function registerInvoicesHandlers(srv) {
      */
     srv.before(['CREATE', 'UPDATE'], VendorInvoices, async (req) => {
         if (req.target.isDraft) return;
+        if (req.event === 'CREATE') {
+            await assertPartnerActive(req, req.data?.vendor_ID, 'Vendor Invoice');
+            if (req.errors?.length) return;
+        }
 
-        const { vendorPO_ID, vendorContract_ID, totalAmount } = req.data;
+        const { vendorPO_ID, vendorContract_ID, totalAmount, vendor_ID, vendorInvoiceRef } = req.data;
+        const currentInvId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+
+        // Reject duplicate vendorInvoiceRef from the same vendor
+        if (vendor_ID && vendorInvoiceRef) {
+            const dupWhere = { vendor_ID, vendorInvoiceRef, status_code: { '!=': 'CANCELLED' } };
+            if (currentInvId) dupWhere.ID = { '!=': currentInvId };
+            const dup = await SELECT.one.from(VendorInvoices).columns('ID').where(dupWhere);
+            if (dup) {
+                return req.reject(409, `Duplicate vendor invoice reference '${vendorInvoiceRef}' for this vendor.`);
+            }
+        }
         if (!vendorContract_ID) {
             return req.error(400, 'Vendor Invoice must be linked to a Vendor Contract.');
         }
@@ -417,8 +432,6 @@ function registerInvoicesHandlers(srv) {
         if (!totalAmount || parseFloat(totalAmount) <= 0) {
             return req.error(400, 'Vendor Invoice must have a positive total amount.');
         }
-
-        const currentInvId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
 
         let items = req.data.items;
         if (!items || items.length === 0) {
@@ -465,6 +478,38 @@ function registerInvoicesHandlers(srv) {
             }
         }
     });
+
+    // ─── Vendor Invoice workflow actions (approve / pay / cancel) ────────────
+    const dbVI = cds.entities('contractmanagement').VendorInvoices;
+    if (VendorInvoices && dbVI) {
+        srv.on('approve', VendorInvoices, async (req) => {
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            return transitionStatus({
+                req, dbEntity: dbVI, entityName: 'VendorInvoices', id,
+                allowedFrom: ['RECEIVED', 'DRAFT'], toStatus: 'APPROVED',
+                allowedRoles: ['Admin'], reason: req.data?.reason
+            });
+        });
+        srv.on('pay', VendorInvoices, async (req) => {
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            const inv = await SELECT.one.from(dbVI).where({ ID: id });
+            if (!inv) return req.error(404, 'Vendor Invoice not found.');
+            return transitionStatus({
+                req, dbEntity: dbVI, entityName: 'VendorInvoices', id,
+                allowedFrom: ['APPROVED'], toStatus: 'PAID',
+                allowedRoles: ['Admin'], reason: req.data?.reason || 'Vendor payment completed',
+                extraSet: { paidAmount: inv.totalAmount, paidAt: new Date().toISOString() }
+            });
+        });
+        srv.on('cancel', VendorInvoices, async (req) => {
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            return transitionStatus({
+                req, dbEntity: dbVI, entityName: 'VendorInvoices', id,
+                allowedFrom: ['RECEIVED', 'DRAFT', 'APPROVED'], toStatus: 'CANCELLED',
+                allowedRoles: ['Admin'], reason: req.data?.reason
+            });
+        });
+    }
 
     // ─── ABAC: Scope VendorInvoice reads for Partner users ───────────────────
     srv.before('READ', VendorInvoices, async (req) => {
