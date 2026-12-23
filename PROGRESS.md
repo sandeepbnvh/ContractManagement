@@ -24,7 +24,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 ## Invoices and Payments
 - [x] Task 16: Contract & PO limit checks count all saved invoices (incl. unsent DRAFT), excluding only cancelled — committed
 - [x] Task 17: Customer invoices: send, cancel (release timesheets), partial & full payments, automatic overdue — committed
-- [ ] Task 18: Vendor invoices: match to PO & approved timesheets, approve, pay; reject duplicate vendor invoice ref
+- [x] Task 18: Vendor invoices: match to PO & approved timesheets, approve, pay; reject duplicate vendor invoice ref — committed (approve/pay/duplicate-ref & PO check done)
 - [ ] Task 19: Block invoices against closed POs
 
 ## Small-Business Essentials

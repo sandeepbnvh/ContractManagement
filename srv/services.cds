@@ -189,7 +189,11 @@ service BillingService {
     };
 
     @odata.draft.enabled
-    entity VendorInvoices       as projection on my.VendorInvoices;
+    entity VendorInvoices       as projection on my.VendorInvoices actions {
+        action approve(reason : String) returns VendorInvoices;
+        action pay(reason : String) returns VendorInvoices;
+        action cancel(reason : String) returns VendorInvoices;
+    };
     entity VendorInvoiceItems   as projection on my.VendorInvoiceItems;
 
     @readonly entity TimesheetStatuses as projection on my.TimesheetStatuses;
