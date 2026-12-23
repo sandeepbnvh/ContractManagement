@@ -66,10 +66,6 @@ sap.ui.define([
                 this.getView().setBusy(false);
                 MessageBox.error((oError && oError.message) || "Login failed. Please check your credentials.");
             });
-        },
-
-        onPressRegistration() {
-            this.getRouter().navTo("Registrationform");
         }
     });
 });

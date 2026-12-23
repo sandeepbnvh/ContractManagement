@@ -16,19 +16,6 @@ service AuthService {
     @readonly entity BusinessPartnerStatuses as projection on my.BusinessPartnerStatuses;
 
     @(requires: 'any')
-    action register(
-        username          : String,
-        password          : String,
-        email             : String,
-        userType          : String,
-        firstName         : String,
-        lastName          : String,
-        phone             : String,
-        companyName       : String,
-        businessPartnerId : String
-    ) returns Users;
-
-    @(requires: 'any')
     action login(
         username : String,
         password : String
