@@ -1,0 +1,29 @@
+namespace contractmanagement;
+
+using { cuid } from '@sap/cds/common';
+
+/**
+ * Immutable audit record for every workflow status transition.
+ */
+entity StatusHistory : cuid {
+    entityName : String(60)  @mandatory;
+    entityId   : UUID        @mandatory;
+    fromStatus : String(30);
+    toStatus   : String(30)  @mandatory;
+    changedBy  : String(100) @mandatory;
+    changedAt  : Timestamp   @mandatory;
+    reason     : String(500);
+}
+
+/**
+ * Snapshot history created whenever a contract is amended.
+ */
+entity ContractVersions : cuid {
+    contractType   : String(20)  @mandatory; // 'CUSTOMER' | 'VENDOR'
+    contractId     : UUID        @mandatory;
+    versionNumber  : Integer     @mandatory;
+    snapshotJson   : LargeString @mandatory;
+    reason         : String(500);
+    changedBy      : String(100) @mandatory;
+    changedAt      : Timestamp   @mandatory;
+}

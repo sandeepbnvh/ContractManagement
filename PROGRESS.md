@@ -14,7 +14,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [x] Task 9: Remove public registration (UI link and `register` action) — committed
 
 ## Workflows
-- [ ] Task 10: Status changes strictly via actions (role + current status + who/when/why); block direct status PATCH incl. drafts
+- [x] Task 10: Status changes strictly via actions (role + current status + who/when/why); block direct status PATCH incl. drafts — committed
 - [ ] Task 11: Contracts lifecycle (submit, approve, activate, terminate, auto-expire, renew, amend with version history); lock key fields when active
 - [ ] Task 12: Make Project optional on CustomerContracts and handle all code needing it
 - [ ] Task 13: POs: consistent status list (fix `ACTIVE` default), approve, close, enforce contract limits incl. concurrent saves

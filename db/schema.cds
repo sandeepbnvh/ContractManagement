@@ -12,3 +12,4 @@ using from './schema/contracts';
 using from './schema/invoices';
 using from './schema/attachments';
 using from './schema/associations';
+using from './schema/workflow';
