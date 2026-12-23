@@ -120,13 +120,30 @@ service MasterDataService {
 @mcp
 service ContractingService {
     @odata.draft.enabled
-    entity CustomerContracts     as projection on my.CustomerContracts;
+    entity CustomerContracts     as projection on my.CustomerContracts actions {
+        action submit(reason : String) returns CustomerContracts;
+        action approve(reason : String) returns CustomerContracts;
+        action activate(reason : String) returns CustomerContracts;
+        action terminate(reason : String) returns CustomerContracts;
+        action renew(newStartDate : Date, newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns CustomerContracts;
+        action amend(newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns CustomerContracts;
+    };
     entity CustomerContractItems as projection on my.CustomerContractItems;
     entity CustomerPOs           as projection on my.CustomerPOs;
     entity CustomerPOItems       as projection on my.CustomerPOItems;
 
     @odata.draft.enabled
-    entity VendorContracts       as projection on my.VendorContracts;
+    entity VendorContracts       as projection on my.VendorContracts actions {
+        action submit(reason : String) returns VendorContracts;
+        action approve(reason : String) returns VendorContracts;
+        action activate(reason : String) returns VendorContracts;
+        action terminate(reason : String) returns VendorContracts;
+        action renew(newStartDate : Date, newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
+        action amend(newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
+    };
+    action expireOverdueContracts() returns {
+        expiredCount : Integer;
+    };
     entity VendorContractItems   as projection on my.VendorContractItems;
     entity VendorPOs             as projection on my.VendorPOs;
     entity VendorPOItems         as projection on my.VendorPOItems;

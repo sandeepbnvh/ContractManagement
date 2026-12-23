@@ -98,6 +98,7 @@ annotate ContractingService.VendorPOItems with @restrict: [
     { grant: '*', to: 'Admin' },
     { grant: 'READ', to: 'Partner', where: 'po.vendorContract.vendor_ID = $user.businessPartnerId' }
 ];
+annotate ContractingService.expireOverdueContracts with @(requires: 'Admin');
 annotate ContractingService.ContractStatuses with @(requires: 'authenticated-user');
 annotate ContractingService.POStatuses       with @(requires: 'authenticated-user');
 annotate ContractingService.POTypes          with @(requires: 'authenticated-user');
