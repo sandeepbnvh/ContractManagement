@@ -28,6 +28,49 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onEdit() { this.getView().getModel("ui").setProperty("/editable", true); },
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
+        async onInviteConsultant() {
+            const oCtx = this.getView().getBindingContext();
+            const oObj = oCtx && oCtx.getObject();
+            if (!oObj || !oObj.ID) return;
+            try {
+                this.getView().setBusy(true);
+                const sToken = localStorage.getItem("jwt_token") || "";
+                const res = await fetch("/odata/v4/auth/inviteUser", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: "Bearer " + sToken },
+                    body: JSON.stringify({ entityType: "CONSULTANT", recordId: oObj.ID, email: oObj.email })
+                });
+                const data = await res.json().catch(() => ({}));
+                this.getView().setBusy(false);
+                if (!res.ok) throw new Error((data.error && data.error.message) || "Failed to send invitation.");
+                const sLink = data.inviteLink || "";
+                const oDlg = new sap.m.Dialog({
+                    title: "Invitation Link Ready",
+                    contentWidth: "34rem",
+                    content: new sap.m.VBox({
+                        items: [
+                            new sap.m.Text({ text: "Invitation created for " + (data.email || oObj.email) + ". Valid for 48 hours." }),
+                            new sap.m.Input({ value: sLink, editable: false, width: "100%" })
+                        ]
+                    }).addStyleClass("sapUiSmallMargin"),
+                    beginButton: new sap.m.Button({
+                        text: "Copy Link",
+                        type: "Emphasized",
+                        icon: "sap-icon://copy",
+                        press: async () => {
+                            try { await navigator.clipboard.writeText(sLink); } catch { /* ignore */ }
+                            MessageToast.show("Invite link copied to clipboard.");
+                        }
+                    }),
+                    endButton: new sap.m.Button({ text: "Close", press: () => oDlg.close() }),
+                    afterClose: () => oDlg.destroy()
+                });
+                oDlg.open();
+            } catch (e) {
+                this.getView().setBusy(false);
+                MessageBox.error((e && e.message) || "Failed to invite consultant.");
+            }
+        },
         onAddConsultantAssignment() { this.openChildCreateDialog("consAssignmentsTable", "ProjectAssignments", "Assign Project to Consultant", "consultant_ID", ["project_ID","startDate","endDate","customSellRate","customBuyRate","currency_code"], {"currency_code":"USD"}); },
         onDelete() {
             const oCtx = this.getView().getBindingContext();

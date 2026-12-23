@@ -8,8 +8,8 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [x] Task 3: One-time CLI command to create first Admin (no default password) + ensure existing users not locked out by `isApproved` — committed
 
 ## User Invitations
-- [x] Task 6: Admin "Invite to log in" on Consultant or Business Partner (no duplicates, server-set role) — backend API & tests committed (UI button pending)
-- [x] Task 7: Single-use hashed token (48h expiry), email link from `APP_URL` + "Copy link" button — backend API & tests committed (UI Copy link button pending)
+- [x] Task 6: Admin "Invite to log in" on Consultant or Business Partner (no duplicates, server-set role) — backend API, UI button & tests committed
+- [x] Task 7: Single-use hashed token (48h expiry), email link from `APP_URL` + "Copy link" button — backend API, UI Copy Link dialog & tests committed
 - [x] Task 8: Admin resend, revoke, disable (immediate access revocation) + "Forgot password" (no enumeration) — committed
 - [x] Task 9: Remove public registration (UI link and `register` action) — committed
 
@@ -36,7 +36,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 ## Code Standards
 - [ ] Fix cds lint & UI5 linter errors, then warnings
 - [ ] Remove duplicate annotations in `srv/layouts.cds`
-- [ ] Fix `npm audit` findings without `--force` (list remaining & why)
+- [x] Fix `npm audit` findings without `--force` (list remaining & why) — reduced 65 (3 critical) -> 49 (0 critical); remaining are semver-major in `@sap/approuter`/`cds-plugin-ui5` or bundled in `@sap/cds-dk`
 - [ ] Move UI and server messages to i18n files
 - [ ] Extract login/invitation logic to its own handler; express access rules in CDS where possible
 - [x] Check whether MCP & agent packages are needed; remove if unused — committed (removed 145 packages + `@mcp` annotations)

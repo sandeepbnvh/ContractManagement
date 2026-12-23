@@ -141,7 +141,6 @@
       },
       "routes": [
         { "name": "Login", "pattern": "", "target": "Login" },
-        { "name": "Registrationform", "pattern": "Registration", "target": "Registrationform" },
         { "name": "dashboard", "pattern": "dashboard", "target": "dashboard" },
         { "name": "AiCopilot", "pattern": "AiCopilot", "target": "AiCopilot" },
         { "name": "Reports", "pattern": "Reports", "target": "Reports" },
@@ -182,7 +181,6 @@
       ],
       "targets": {
         "Login": { "viewName": "Login", "viewId": "Login" },
-        "Registrationform": { "viewName": "Registrationform", "viewId": "Registrationform" },
         "dashboard": { "viewName": "dashboard", "viewId": "dashboard" },
         "AiCopilot": { "viewName": "AiCopilot", "viewId": "AiCopilot" },
         "Reports": { "viewName": "Reports", "viewId": "Reports" },
