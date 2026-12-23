@@ -10,7 +10,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 ## User Invitations
 - [x] Task 6: Admin "Invite to log in" on Consultant or Business Partner (no duplicates, server-set role) — backend API & tests committed (UI button pending)
 - [x] Task 7: Single-use hashed token (48h expiry), email link from `APP_URL` + "Copy link" button — backend API & tests committed (UI Copy link button pending)
-- [ ] Task 8: Admin resend, revoke, disable (immediate access revocation) + "Forgot password" (no enumeration)
+- [x] Task 8: Admin resend, revoke, disable (immediate access revocation) + "Forgot password" (no enumeration) — committed
 - [ ] Task 9: Remove public registration (UI link and `register` action)
 
 ## Workflows

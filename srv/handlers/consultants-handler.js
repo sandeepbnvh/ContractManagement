@@ -349,6 +349,145 @@ function registerConsultantsHandlers(srv) {
         return 'Password set successfully. You can now sign in.';
     });
 
+    // ─── Custom Action: resendInvite (Admin only) ─────────────────────────────
+    srv.on('resendInvite', async (req) => {
+        if (!req.user || !req.user.is('Admin')) {
+            return req.reject(403, 'Only Administrators can resend invitations.');
+        }
+        const { userId } = req.data || {};
+        if (!userId) return req.error(400, 'userId is required.');
+
+        const user = await SELECT.one.from(dbUsers).where({ ID: userId });
+        if (!user) return req.error(404, 'User not found.');
+        if (user.isDisabled === true) return req.error(400, 'Cannot invite a disabled user.');
+        if (user.inviteAcceptedAt) return req.error(400, 'User has already accepted their invitation.');
+
+        const rawToken = generateRawToken();
+        const tokenHash = hashToken(rawToken);
+        const nowIso = new Date().toISOString();
+        const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
+        const inviteLink = buildInviteLink(rawToken);
+
+        await UPDATE(dbUsers).set({
+            inviteTokenHash: tokenHash,
+            inviteTokenExpires: expiresAt,
+            inviteSentAt: nowIso
+        }).where({ ID: userId });
+
+        await sendEmail({
+            to: user.email,
+            subject: 'Your Contract Management invitation link',
+            template: 'user-invite',
+            text: `Hello,\n\nHere is your new invitation link (valid for 48 hours):\n${inviteLink}\n\nUsername: ${user.username}`
+        });
+
+        return { inviteLink, expiresAt };
+    });
+
+    // ─── Custom Action: revokeInvite (Admin only) ─────────────────────────────
+    srv.on('revokeInvite', async (req) => {
+        if (!req.user || !req.user.is('Admin')) {
+            return req.reject(403, 'Only Administrators can revoke invitations.');
+        }
+        const { userId } = req.data || {};
+        if (!userId) return req.error(400, 'userId is required.');
+
+        const user = await SELECT.one.from(dbUsers).where({ ID: userId });
+        if (!user) return req.error(404, 'User not found.');
+
+        await UPDATE(dbUsers).set({
+            inviteTokenHash: null,
+            inviteTokenExpires: null
+        }).where({ ID: userId });
+
+        return 'Invitation revoked.';
+    });
+
+    // ─── Custom Action: disableUser (Admin only, immediate JWT revocation) ────
+    srv.on('disableUser', async (req) => {
+        if (!req.user || !req.user.is('Admin')) {
+            return req.reject(403, 'Only Administrators can disable or enable users.');
+        }
+        const { userId, disabled = true } = req.data || {};
+        if (!userId) return req.error(400, 'userId is required.');
+
+        const user = await SELECT.one.from(dbUsers).where({ ID: userId });
+        if (!user) return req.error(404, 'User not found.');
+
+        await UPDATE(dbUsers).set({ isDisabled: Boolean(disabled) }).where({ ID: userId });
+        return disabled ? 'User disabled.' : 'User re-enabled.';
+    });
+
+    // ─── Custom Action: forgotPassword (public, no account enumeration) ───────
+    const RESET_TTL_MS = 60 * 60 * 1000;
+    const GENERIC_FORGOT_MSG = 'If an account exists for that email, a password reset link has been sent.';
+    srv.on('forgotPassword', async (req) => {
+        const clientIp = getClientIp(req);
+        if (!checkAuthRateLimit('forgot-password', clientIp, 10)) {
+            return req.reject(429, 'Too many requests. Please try again later.');
+        }
+        const email = String(req.data?.email || '').trim().toLowerCase();
+        if (!email) {
+            return GENERIC_FORGOT_MSG;
+        }
+
+        const user = await SELECT.one.from(dbUsers).where({ email });
+        if (user && user.isDisabled !== true) {
+            const rawToken = generateRawToken();
+            const tokenHash = hashToken(rawToken);
+            const expiresAt = new Date(Date.now() + RESET_TTL_MS).toISOString();
+            const resetLink = `${getAppUrl()}/#/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+            await UPDATE(dbUsers).set({
+                resetTokenHash: tokenHash,
+                resetTokenExpires: expiresAt
+            }).where({ ID: user.ID });
+
+            await sendEmail({
+                to: user.email,
+                subject: 'Reset your Contract Management password',
+                template: 'password-reset',
+                text: `Hello,\n\nUse this link within 1 hour to reset your password:\n${resetLink}\n\nIf you did not request this, ignore this email.`
+            });
+        }
+
+        return GENERIC_FORGOT_MSG;
+    });
+
+    // ─── Custom Action: completePasswordReset (public, single-use token) ──────
+    srv.on('completePasswordReset', async (req) => {
+        const clientIp = getClientIp(req);
+        if (!checkAuthRateLimit('reset-complete', clientIp, 15)) {
+            return req.reject(429, 'Too many attempts. Please try again later.');
+        }
+        const { token, newPassword } = req.data || {};
+        if (!token || !newPassword) {
+            return req.error(400, 'Reset token and new password are required.');
+        }
+        const pwCheck = validatePasswordPolicy(newPassword);
+        if (!pwCheck.valid) {
+            return req.error(400, pwCheck.reason);
+        }
+
+        const tokenHash = hashToken(token);
+        const user = await SELECT.one.from(dbUsers).where({ resetTokenHash: tokenHash });
+        if (!user || user.isDisabled === true) {
+            return req.error(400, 'Invalid or expired reset link.');
+        }
+        const expiresMs = user.resetTokenExpires ? new Date(user.resetTokenExpires).getTime() : 0;
+        if (!expiresMs || Date.now() > expiresMs) {
+            return req.error(400, 'Invalid or expired reset link.');
+        }
+
+        await UPDATE(dbUsers).set({
+            password: hashPassword(newPassword),
+            resetTokenHash: null,
+            resetTokenExpires: null
+        }).where({ ID: user.ID });
+
+        return 'Password reset successfully. You can now sign in.';
+    });
+
     } // end if (Users)
 
     if (!Consultants) return;
