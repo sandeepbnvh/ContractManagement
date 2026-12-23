@@ -223,9 +223,16 @@ function registerInvoicesHandlers(srv) {
             if (req.errors?.length) return;
         }
 
-        const { customerContract_ID, totalAmount } = req.data;
+        const { customerContract_ID, customerPO_ID, totalAmount } = req.data;
         if (!customerContract_ID) {
             return req.error(400, 'Customer Invoice must be linked to a Customer Contract.');
+        }
+        if (customerPO_ID) {
+            const dbCPO = cds.entities('contractmanagement').CustomerPOs;
+            const cpo = dbCPO ? await SELECT.one.from(dbCPO).columns('poNumber', 'status_code').where({ ID: customerPO_ID }) : null;
+            if (cpo && cpo.status_code === 'CLOSED') {
+                return req.error(400, `Cannot invoice against CLOSED Customer PO '${cpo.poNumber || customerPO_ID}'.`);
+            }
         }
 
         const currentInvId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
@@ -428,6 +435,11 @@ function registerInvoicesHandlers(srv) {
         }
         if (!vendorPO_ID) {
             return req.error(400, 'Vendor Invoice must be linked to a Vendor PO.');
+        }
+        const dbVPO = cds.entities('contractmanagement').VendorPOs;
+        const vpo = dbVPO ? await SELECT.one.from(dbVPO).columns('poNumber', 'status_code').where({ ID: vendorPO_ID }) : null;
+        if (vpo && vpo.status_code === 'CLOSED') {
+            return req.error(400, `Cannot invoice against CLOSED Vendor PO '${vpo.poNumber || vendorPO_ID}'.`);
         }
         if (!totalAmount || parseFloat(totalAmount) <= 0) {
             return req.error(400, 'Vendor Invoice must have a positive total amount.');

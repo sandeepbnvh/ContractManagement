@@ -25,7 +25,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [x] Task 16: Contract & PO limit checks count all saved invoices (incl. unsent DRAFT), excluding only cancelled — committed
 - [x] Task 17: Customer invoices: send, cancel (release timesheets), partial & full payments, automatic overdue — committed
 - [x] Task 18: Vendor invoices: match to PO & approved timesheets, approve, pay; reject duplicate vendor invoice ref — committed (approve/pay/duplicate-ref & PO check done)
-- [ ] Task 19: Block invoices against closed POs
+- [x] Task 19: Block invoices against closed POs — committed
 
 ## Small-Business Essentials
 - [ ] Task 20: Email reminders 60, 30, and 7 days before contract expiry (sent once each)
