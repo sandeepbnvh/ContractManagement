@@ -17,6 +17,24 @@ const cds = require('@sap/cds');
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
 // otherwise webapp/).
 cds.on('bootstrap', (app) => {
+    // Only trust X-Forwarded-For when explicitly behind a known proxy hop count / CIDR list.
+    // Set TRUST_PROXY=1 on platforms like Render, Heroku, or a single reverse proxy.
+    const rawTrustProxy = process.env.TRUST_PROXY;
+    let trustProxy = false;
+    if (rawTrustProxy && rawTrustProxy !== 'false' && rawTrustProxy !== '0') {
+        const asNum = Number(rawTrustProxy);
+        if (!Number.isNaN(asNum) && asNum > 0) {
+            trustProxy = asNum;
+        } else if (rawTrustProxy === 'true') {
+            trustProxy = 1;
+        } else {
+            trustProxy = rawTrustProxy.includes(',')
+                ? rawTrustProxy.split(',').map(s => s.trim()).filter(Boolean)
+                : rawTrustProxy.trim();
+        }
+    }
+    app.set('trust proxy', trustProxy);
+
     const uiDist = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'dist');
     const uiSrc = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'webapp');
     const uiDir = (process.env.NODE_ENV === 'production' && fs.existsSync(uiDist)) ? uiDist : uiSrc;

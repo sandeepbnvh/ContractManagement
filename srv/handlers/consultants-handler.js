@@ -5,15 +5,14 @@ const {
     hashPassword,
     verifyPassword,
     validatePasswordPolicy,
-    checkAuthRateLimit
+    checkAuthRateLimit,
+    isAuthRateLimited,
+    recordAuthRateLimitFailure,
+    clearAuthRateLimit
 } = require('./auth-helper');
 
 function getClientIp(req) {
     const httpReq = req.http?.req;
-    const xff = httpReq?.headers?.['x-forwarded-for'];
-    if (typeof xff === 'string' && xff.trim()) {
-        return xff.split(',')[0].trim();
-    }
     return httpReq?.ip || httpReq?.socket?.remoteAddress || 'unknown';
 }
 
@@ -149,8 +148,13 @@ function registerConsultantsHandlers(srv) {
     srv.on('login', async (req) => {
         const { username, password } = req.data;
         const clientIp = getClientIp(req);
-        if (!checkAuthRateLimit('login', `${clientIp}:${(username || '').toLowerCase()}`, 10)) {
+        const normalizedUser = String(username || '').trim().toLowerCase();
+
+        if (!checkAuthRateLimit('login-ip', clientIp, 20)) {
             return req.reject(429, 'Too many login attempts. Please try again later.');
+        }
+        if (normalizedUser && isAuthRateLimited('login-user', normalizedUser, 10)) {
+            return req.reject(429, 'Too many failed login attempts for this account. Please try again later.');
         }
 
         if (!username || !password) {
@@ -159,8 +163,13 @@ function registerConsultantsHandlers(srv) {
 
         const user = await SELECT.one.from(dbUsers).where({ username });
         if (!user || !verifyPassword(password, user.password)) {
+            if (normalizedUser) {
+                recordAuthRateLimitFailure('login-user', normalizedUser);
+            }
             return req.error(401, 'Invalid username or password.');
         }
+
+        clearAuthRateLimit('login-user', normalizedUser);
 
         if (user.isApproved === false) {
             return req.reject(403, 'Your account is pending Administrator approval.');

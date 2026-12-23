@@ -100,11 +100,34 @@ function checkAuthRateLimit(bucket, key, maxAttempts, windowMs = 15 * 60 * 1000)
     return true;
 }
 
+function isAuthRateLimited(bucket, key, maxAttempts, windowMs = 15 * 60 * 1000) {
+    const now = Date.now();
+    const fullKey = `${bucket}:${key || 'unknown'}`;
+    const timestamps = (_rateBuckets.get(fullKey) || []).filter(ts => now - ts < windowMs);
+    _rateBuckets.set(fullKey, timestamps);
+    return timestamps.length >= maxAttempts;
+}
+
+function recordAuthRateLimitFailure(bucket, key, windowMs = 15 * 60 * 1000) {
+    const now = Date.now();
+    const fullKey = `${bucket}:${key || 'unknown'}`;
+    const timestamps = (_rateBuckets.get(fullKey) || []).filter(ts => now - ts < windowMs);
+    timestamps.push(now);
+    _rateBuckets.set(fullKey, timestamps);
+}
+
+function clearAuthRateLimit(bucket, key) {
+    _rateBuckets.delete(`${bucket}:${key || 'unknown'}`);
+}
+
 module.exports = {
     getJwtSecret,
     hashPassword,
     verifyPassword,
     generateJWT,
     validatePasswordPolicy,
-    checkAuthRateLimit
+    checkAuthRateLimit,
+    isAuthRateLimited,
+    recordAuthRateLimitFailure,
+    clearAuthRateLimit
 };
