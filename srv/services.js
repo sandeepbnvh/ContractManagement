@@ -14,11 +14,13 @@ const { registerAuditLogHandlers }          = require('./handlers/audit-log-hand
 const { registerStatusPatchGuard }          = require('./handlers/workflow-helper');
 const { registerContractsHandlers }         = require('./handlers/contracts-handler');
 const { registerProjectsHandlers }          = require('./handlers/projects-handler');
+const { registerAuthHandlers }              = require('./handlers/auth-handler');
 
 module.exports = cds.service.impl(async function () {
     const name = this.name;
 
     if (name === 'AuthService') {
+        registerAuthHandlers(this);
         registerUsersHandlers(this);
         registerConsultantsHandlers(this);
     } else if (name === 'MasterDataService') {
