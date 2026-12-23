@@ -13,6 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const cds = require('@sap/cds');
+const { logError } = require('./handlers/logger');
 
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
 // otherwise webapp/).
@@ -39,6 +40,14 @@ cds.on('bootstrap', (app) => {
     const uiSrc = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'webapp');
     const uiDir = (process.env.NODE_ENV === 'production' && fs.existsSync(uiDist)) ? uiDist : uiSrc;
     app.use('/', express.static(uiDir));
+});
+
+cds.on('error', (err, req) => {
+    logError(req?.event || 'cds.error', err, {
+        path: req?.path,
+        method: req?.method,
+        user: req?.user?.id
+    });
 });
 
 module.exports = cds.server;
