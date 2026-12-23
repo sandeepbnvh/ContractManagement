@@ -35,7 +35,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 
 ## Code Standards
 - [ ] Fix cds lint & UI5 linter errors, then warnings
-- [ ] Remove duplicate annotations in `srv/layouts.cds`
+- [x] Remove duplicate annotations in `srv/layouts.cds` — committed (80 -> 0 duplicate warnings)
 - [x] Fix `npm audit` findings without `--force` (list remaining & why) — reduced 65 (3 critical) -> 49 (0 critical); remaining are semver-major in `@sap/approuter`/`cds-plugin-ui5` or bundled in `@sap/cds-dk`
 - [ ] Move UI and server messages to i18n files
 - [ ] Extract login/invitation logic to its own handler; express access rules in CDS where possible
