@@ -26,32 +26,66 @@ function registerInvoicesHandlers(srv) {
     // CUSTOMER INVOICE (Accounts Receivable) — Sell-Side
     // =========================================================================
 
+    // Helper: release Timesheets linked to specific draft invoice item IDs or invoice ID
+    async function releaseTimesheetsForItems(itemIds) {
+        if (!Array.isArray(itemIds) || itemIds.length === 0) return;
+        await UPDATE(Timesheets)
+            .set({ customerInvoiceItem_ID: null, customerInvoice_ID: null })
+            .where({ customerInvoiceItem_ID: { in: itemIds } });
+    }
+
+    async function releaseTimesheetsForDraftInvoice(draftId) {
+        if (!draftId) return;
+        const draftItems = await SELECT.from(CustomerInvoiceItems.drafts).where({ invoice_ID: draftId });
+        const draftItemIds = draftItems.map(item => item.ID).filter(Boolean);
+        await releaseTimesheetsForItems(draftItemIds);
+        await UPDATE(Timesheets)
+            .set({ customerInvoiceItem_ID: null, customerInvoice_ID: null })
+            .where({ customerInvoice_ID: draftId });
+    }
+
+    /**
+     * Release timesheets when a draft CustomerInvoice is discarded.
+     */
+    srv.before('DELETE', CustomerInvoices.drafts, async (req) => {
+        const draftId = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+        await releaseTimesheetsForDraftInvoice(draftId);
+    });
+
+    /**
+     * Release timesheets when a draft CustomerInvoiceItem is removed.
+     */
+    srv.before('DELETE', CustomerInvoiceItems.drafts, async (req) => {
+        const itemId = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+        if (itemId) {
+            await releaseTimesheetsForItems([itemId]);
+        }
+    });
+
     /**
      * Draft PATCH handler: when customerContract_ID changes in a CustomerInvoice draft,
-     * auto-link eligible APPROVED timesheets and compute totalAmount from
-     * customSellRate × hoursWorked.
+     * release prior draft-linked timesheets, auto-link eligible APPROVED timesheets,
+     * and compute totalAmount from customSellRate × hoursWorked.
      */
-    srv.after('PATCH', CustomerInvoices, async (data, req) => {
-        if (!req.target.isDraft) return;
-        if (data.customerContract_ID === undefined) return;
+    srv.after('UPDATE', CustomerInvoices.drafts, async (data, req) => {
+        const hasContractField = (req.data && Object.prototype.hasOwnProperty.call(req.data, 'customerContract_ID'))
+            || (data && Object.prototype.hasOwnProperty.call(data, 'customerContract_ID'));
+        if (!hasContractField) return;
 
-        const draftId = data.ID || req.data.ID;
+        const contractId = (req.data && Object.prototype.hasOwnProperty.call(req.data, 'customerContract_ID'))
+            ? req.data.customerContract_ID
+            : data.customerContract_ID;
 
-        // Find existing draft items for this invoice
-        const draftItems = await SELECT.from(CustomerInvoiceItems.drafts).where({ invoice_ID: draftId });
-        const draftItemIds = draftItems.map(item => item.ID);
+        const draftId = (data && data.ID) || (req.data && req.data.ID) || req.params?.[0]?.ID || req.params?.[0];
+        if (!draftId) return;
 
-        // Detach any timesheets previously linked to this draft invoice's items
-        if (draftItemIds.length > 0) {
-            await UPDATE(Timesheets)
-                .set({ customerInvoiceItem_ID: null, customerInvoice_ID: null })
-                .where({ customerInvoiceItem_ID: { in: draftItemIds } });
-        }
+        // Detach any timesheets previously linked to this draft invoice or its items
+        await releaseTimesheetsForDraftInvoice(draftId);
 
         // Purge existing draft invoice items
         await DELETE.from(CustomerInvoiceItems.drafts).where({ invoice_ID: draftId });
 
-        if (!data.customerContract_ID) {
+        if (!contractId) {
             // Contract was cleared – reset computed fields
             await UPDATE(CustomerInvoices.drafts)
                 .set({ project_ID: null, totalAmount: 0, currency_code: null })
@@ -59,10 +93,10 @@ function registerInvoicesHandlers(srv) {
             return;
         }
 
-        const contract = await SELECT.one.from(dbCustomerContracts).where({ ID: data.customerContract_ID });
+        const contract = await SELECT.one.from(dbCustomerContracts).where({ ID: contractId });
         if (!contract || !contract.project_ID) return;
 
-        const contractItems = await SELECT.from(CustomerContractItems).where({ contract_ID: data.customerContract_ID });
+        const contractItems = await SELECT.from(CustomerContractItems).where({ contract_ID: contractId });
         if (contractItems.length === 0) {
             await UPDATE(CustomerInvoices.drafts)
                 .set({ project_ID: contract.project_ID, totalAmount: 0, currency_code: contract.currency_code })

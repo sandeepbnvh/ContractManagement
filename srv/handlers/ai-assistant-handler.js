@@ -116,10 +116,29 @@ function registerAiAssistantHandlers(srv) {
         const ccNum = Object.fromEntries(custContracts.map(c => [c.ID, c.contractNumber]));
         const vcNum = Object.fromEntries(vendContracts.map(c => [c.ID, c.contractNumber]));
 
-        const totalCustVal = custContracts.reduce((s, c) => s + Number(c.totalValue || 0), 0);
-        const totalVendLimit = vendContracts.reduce((s, c) => s + Number(c.valueLimit || 0), 0);
-        const totalAR = custInvoices.reduce((s, i) => s + Number(i.totalAmount || 0), 0);
-        const totalAP = vendInvoices.reduce((s, i) => s + Number(i.totalAmount || 0), 0);
+        const custContractsByCurrency = groupByCurrency(custContracts, 'totalValue');
+        const vendContractsByCurrency = groupByCurrency(vendContracts, 'valueLimit');
+        const custInvoicesByCurrency = groupByCurrency(custInvoices, 'totalAmount');
+        const vendInvoicesByCurrency = groupByCurrency(vendInvoices, 'totalAmount');
+
+        const formatByCurrency = (totalsObj) => {
+            const entries = Object.entries(totalsObj || {});
+            if (entries.length === 0) return 'None';
+            return entries
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([cur, amt]) => `${cur} ${Number(amt).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
+                .join(' | ');
+        };
+
+        const computeSpreadByCurrency = (arMap, apMap) => {
+            const curs = [...new Set([...Object.keys(arMap), ...Object.keys(apMap)])].sort();
+            const spread = {};
+            for (const c of curs) {
+                spread[c] = Math.round(((arMap[c] || 0) - (apMap[c] || 0)) * 100) / 100;
+            }
+            return spread;
+        };
+
         const unbilledHours = unbilledApprovedTs.reduce((s, t) => s + Number(t.hoursWorked || 0), 0);
 
         const today = new Date().toISOString().slice(0, 10);
@@ -137,17 +156,14 @@ function registerAiAssistantHandlers(srv) {
                 assignmentsCount: assignments.length,
                 businessPartnersCount: businessPartners.length,
                 customerContractsCount: custContracts.length,
-                customerContractsTotalValue: totalCustVal,
-                customerContractsByCurrency: groupByCurrency(custContracts, 'totalValue'),
+                customerContractsByCurrency: custContractsByCurrency,
                 vendorContractsCount: vendContracts.length,
-                vendorContractsTotalLimit: totalVendLimit,
-                vendorContractsByCurrency: groupByCurrency(vendContracts, 'valueLimit'),
+                vendorContractsByCurrency: vendContractsByCurrency,
                 customerPOsCount: custPOs.length,
                 vendorPOsCount: vendPOs.length,
-                customerInvoicesTotal: totalAR,
-                customerInvoicesByCurrency: groupByCurrency(custInvoices, 'totalAmount'),
-                vendorInvoicesTotal: totalAP,
-                vendorInvoicesByCurrency: groupByCurrency(vendInvoices, 'totalAmount'),
+                customerInvoicesByCurrency: custInvoicesByCurrency,
+                vendorInvoicesByCurrency: vendInvoicesByCurrency,
+                netSpreadByCurrency: computeSpreadByCurrency(custInvoicesByCurrency, vendInvoicesByCurrency),
                 timesheetHeadersCount: timesheetHeaders.length,
                 timesheetEntriesCount: allTimesheets.length,
                 unbilledApprovedTimesheets: { count: unbilledApprovedTs.length, hours: unbilledHours },
@@ -278,6 +294,13 @@ function registerAiAssistantHandlers(srv) {
             .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
             .map(m => ({ role: m.role, content: m.content.trim().slice(0, 4000) }));
 
+        const buildHighlights = () => [
+            { label: 'Customer Contracts', value: formatByCurrency(custContractsByCurrency) },
+            { label: 'Vendor Limits', value: formatByCurrency(vendContractsByCurrency) },
+            { label: 'Unbilled Approved Hours', value: `${unbilledHours.toFixed(1)} hrs` },
+            { label: 'Expiring ≤ 90d', value: `${expiringContracts.length}` }
+        ];
+
         // Use Google Gemini (free tier supported) / OpenAI-compatible / Anthropic if configured
         const geminiKey = process.env.GEMINI_API_KEY;
         const openAiKey = process.env.OPENAI_API_KEY;
@@ -323,12 +346,7 @@ function registerAiAssistantHandlers(srv) {
                         return {
                             answer: sanitizeOutputGuardrails(answer),
                             mode,
-                            highlights: [
-                                { label: 'Customer Contracts', value: `$${totalCustVal.toLocaleString()}` },
-                                { label: 'Vendor Limits', value: `$${totalVendLimit.toLocaleString()}` },
-                                { label: 'Unbilled Approved Hours', value: `${unbilledHours.toFixed(1)} hrs` },
-                                { label: 'Expiring ≤ 90d', value: `${expiringContracts.length}` }
-                            ]
+                            highlights: buildHighlights()
                         };
                     }
                 }
@@ -363,12 +381,7 @@ function registerAiAssistantHandlers(srv) {
                         return {
                             answer: sanitizeOutputGuardrails(answer),
                             mode: 'cap-llm-anthropic',
-                            highlights: [
-                                { label: 'Customer Contracts', value: `$${totalCustVal.toLocaleString()}` },
-                                { label: 'Vendor Limits', value: `$${totalVendLimit.toLocaleString()}` },
-                                { label: 'Unbilled Approved Hours', value: `${unbilledHours.toFixed(1)} hrs` },
-                                { label: 'Expiring ≤ 90d', value: `${expiringContracts.length}` }
-                            ]
+                            highlights: buildHighlights()
                         };
                     }
                 }
@@ -396,27 +409,22 @@ function registerAiAssistantHandlers(srv) {
             lines.push(`- Unbilled **APPROVED** timesheet entries: **${unbilledApprovedTs.length}** (**${unbilledHours.toFixed(2)} hrs**) ready for Customer Invoice generation.`);
             lines.push(`- Active Consultants visible in your scope: **${consultants.length}**.`);
         } else if (q.includes('invoice') || q.includes('ar') || q.includes('ap') || q.includes('revenue') || q.includes('margin')) {
-            const margin = totalAR - totalAP;
+            const spreadByCurrency = computeSpreadByCurrency(custInvoicesByCurrency, vendInvoicesByCurrency);
             lines.push(`**Accounts Receivable vs. Accounts Payable Summary**`);
-            lines.push(`- Customer Invoices (AR): **$${totalAR.toLocaleString(undefined, { minimumFractionDigits: 2 })}** (${custInvoices.length} invoices)`);
-            lines.push(`- Vendor Invoices (AP): **$${totalAP.toLocaleString(undefined, { minimumFractionDigits: 2 })}** (${vendInvoices.length} invoices)`);
-            lines.push(`- Net Invoiced Spread: **$${margin.toLocaleString(undefined, { minimumFractionDigits: 2 })}**`);
+            lines.push(`- Customer Invoices (AR): **${formatByCurrency(custInvoicesByCurrency)}** (${custInvoices.length} invoices)`);
+            lines.push(`- Vendor Invoices (AP): **${formatByCurrency(vendInvoicesByCurrency)}** (${vendInvoices.length} invoices)`);
+            lines.push(`- Net Invoiced Spread (by currency): **${formatByCurrency(spreadByCurrency)}**`);
         } else {
             lines.push(`**Live ContractManagement Executive Snapshot**`);
             lines.push(`- **${projects.length}** Projects | **${consultants.length}** Consultants`);
-            lines.push(`- **${custContracts.length}** Customer Contracts (**$${totalCustVal.toLocaleString()}** total value) vs. **${vendContracts.length}** Vendor Contracts (**$${totalVendLimit.toLocaleString()}** cap)`);
+            lines.push(`- **${custContracts.length}** Customer Contracts (**${formatByCurrency(custContractsByCurrency)}**) vs. **${vendContracts.length}** Vendor Contracts (**${formatByCurrency(vendContractsByCurrency)}** cap)`);
             lines.push(`- **${unbilledApprovedTs.length}** unbilled approved timesheets (**${unbilledHours.toFixed(1)} hrs**) | **${expiringContracts.length}** contracts expiring within 90 days.`);
         }
 
         return {
             answer: lines.join('\n'),
             mode: 'cap-cql-live (MCP enabled)',
-            highlights: [
-                { label: 'Customer Contracts', value: `$${totalCustVal.toLocaleString()}` },
-                { label: 'Vendor Limits', value: `$${totalVendLimit.toLocaleString()}` },
-                { label: 'Unbilled Approved Hours', value: `${unbilledHours.toFixed(1)} hrs` },
-                { label: 'Expiring ≤ 90d', value: `${expiringContracts.length}` }
-            ]
+            highlights: buildHighlights()
         };
     });
 }
