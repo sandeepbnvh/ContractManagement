@@ -1,15 +1,108 @@
 const cds = require('@sap/cds');
 
-function registerAttachmentsHandlers(srv) {
-    // Notes and Attachments author/uploadedBy auto-filling
-    srv.before('CREATE', 'Notes', async (req) => {
-        console.log("Notes CREATE req.user:", req.user);
-        req.data.author = req.user ? req.user.id : 'anonymous';
-    });
+async function getAllowedRefIds(user) {
+    if (!user || user.is('Admin')) return null; // null = unrestricted (Admin)
 
-    srv.before('CREATE', 'Attachments', async (req) => {
-        req.data.uploadedBy = req.user ? req.user.id : 'anonymous';
-    });
+    const {
+        ProjectAssignments,
+        TimesheetHeaders,
+        Timesheets,
+        CustomerContracts,
+        VendorContracts,
+        CustomerPOs,
+        VendorPOs,
+        CustomerInvoices,
+        VendorInvoices,
+        Projects
+    } = cds.entities('contractmanagement');
+
+    const ids = new Set();
+    const consultantId = user.attr?.consultantId;
+    const bpId = user.attr?.businessPartnerId;
+
+    if (user.is('Consultant') && consultantId) {
+        ids.add(consultantId);
+        const [assigns, headers, entries] = await Promise.all([
+            SELECT.from(ProjectAssignments).columns('project_ID').where({ consultant_ID: consultantId }),
+            SELECT.from(TimesheetHeaders).columns('ID').where({ consultant_ID: consultantId }),
+            SELECT.from(Timesheets).columns('ID').where({ consultant_ID: consultantId })
+        ]);
+        for (const a of assigns) if (a.project_ID) ids.add(a.project_ID);
+        for (const h of headers) if (h.ID) ids.add(h.ID);
+        for (const e of entries) if (e.ID) ids.add(e.ID);
+    }
+
+    if (user.is('Partner') && bpId) {
+        ids.add(bpId);
+        const [cc, vc, ci, vi, projs] = await Promise.all([
+            SELECT.from(CustomerContracts).columns('ID').where({ customer_ID: bpId }),
+            SELECT.from(VendorContracts).columns('ID').where({ vendor_ID: bpId }),
+            SELECT.from(CustomerInvoices).columns('ID').where({ customer_ID: bpId }),
+            SELECT.from(VendorInvoices).columns('ID').where({ vendor_ID: bpId }),
+            SELECT.from(Projects).columns('ID').where({ customer_ID: bpId })
+        ]);
+        const ccIds = cc.map(r => r.ID).filter(Boolean);
+        const vcIds = vc.map(r => r.ID).filter(Boolean);
+        for (const id of [...ccIds, ...vcIds]) ids.add(id);
+        for (const r of [...ci, ...vi, ...projs]) if (r.ID) ids.add(r.ID);
+
+        if (ccIds.length) {
+            const cpos = await SELECT.from(CustomerPOs).columns('ID').where({ customerContract_ID: { in: ccIds } });
+            for (const r of cpos) if (r.ID) ids.add(r.ID);
+        }
+        if (vcIds.length) {
+            const vpos = await SELECT.from(VendorPOs).columns('ID').where({ vendorContract_ID: { in: vcIds } });
+            for (const r of vpos) if (r.ID) ids.add(r.ID);
+        }
+    }
+
+    return ids;
+}
+
+function registerAttachmentsHandlers(srv) {
+    const { Notes, Attachments } = srv.entities;
+
+    const scopeRead = async (req) => {
+        const allowed = await getAllowedRefIds(req.user);
+        if (allowed === null) return; // Admin
+        if (allowed.size === 0) {
+            req.query.where({ refId: '__NO_ACCESS__' });
+            return;
+        }
+        req.query.where({ refId: { in: [...allowed] } });
+    };
+
+    const enforceCreate = (ownerField) => async (req) => {
+        req.data[ownerField] = req.user ? req.user.id : 'anonymous';
+        const allowed = await getAllowedRefIds(req.user);
+        if (allowed === null) return;
+        if (!req.data.refId || !allowed.has(req.data.refId)) {
+            return req.reject(403, 'Forbidden: You do not have access to this record.');
+        }
+    };
+
+    const enforceMutation = (entity, ownerField) => async (req) => {
+        if (req.user && req.user.is('Admin')) return;
+        const targetId = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+        if (!targetId) return req.reject(403, 'Forbidden.');
+
+        const existing = await SELECT.one.from(entity).where({ ID: targetId });
+        if (!existing) return req.reject(404, 'Not found.');
+
+        const allowed = await getAllowedRefIds(req.user);
+        const ownsRecord = existing[ownerField] === req.user?.id;
+        const hasRefAccess = allowed && allowed.has(existing.refId);
+        if (!ownsRecord || !hasRefAccess) {
+            return req.reject(403, 'Forbidden: You can only modify or delete your own entries.');
+        }
+    };
+
+    srv.before('READ', 'Notes', scopeRead);
+    srv.before('READ', 'Attachments', scopeRead);
+    srv.before('CREATE', 'Notes', enforceCreate('author'));
+    srv.before('CREATE', 'Attachments', enforceCreate('uploadedBy'));
+    srv.before(['UPDATE', 'DELETE'], 'Notes', enforceMutation(Notes, 'author'));
+    srv.before(['UPDATE', 'DELETE'], 'Attachments', enforceMutation(Attachments, 'uploadedBy'));
 }
 
 module.exports = {

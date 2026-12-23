@@ -327,25 +327,58 @@ function registerConsultantsHandlers(srv) {
 
     if (!Consultants) return;
 
-    // ─── ABAC: Scope Consultants reads ────────────────────────────────────────
-    // Consultant persona → only sees their own record.
-    // Partner persona    → only sees consultants whose vendor matches their BP.
+    // ─── ABAC: Scope Consultants reads (deny-by-default on missing attr) ──────
     srv.before('READ', Consultants, async (req) => {
-        const isAdmin     = req.user && req.user.is('Admin');
+        const isAdmin      = req.user && req.user.is('Admin');
         const isConsultant = req.user && req.user.is('Consultant');
-        const isPartner   = req.user && req.user.is('Partner');
+        const isPartner    = req.user && req.user.is('Partner');
 
         if (isAdmin) return;
 
         const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
         const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
 
-        if (isConsultant && consultantId) {
-            req.query.where({ ID: consultantId });
-        } else if (isPartner && bpId) {
-            req.query.where({ vendor_ID: bpId });
+        if (isConsultant) {
+            req.query.where(consultantId ? { ID: consultantId } : { ID: '__NO_ACCESS__' });
+        } else if (isPartner) {
+            req.query.where(bpId ? { vendor_ID: bpId } : { ID: '__NO_ACCESS__' });
+        } else {
+            req.query.where({ ID: '__NO_ACCESS__' });
         }
     });
+
+    // ─── ABAC: Scope Projects reads (only assigned / partner projects) ────────
+    const { Projects: SrvProjects } = srv.entities;
+    const dbProjectAssignments = db.ProjectAssignments;
+    if (SrvProjects) {
+        const projectTargets = [SrvProjects];
+        if (SrvProjects.drafts) projectTargets.push(SrvProjects.drafts);
+        srv.before('READ', projectTargets, async (req) => {
+            const isAdmin      = req.user && req.user.is('Admin');
+            const isConsultant = req.user && req.user.is('Consultant');
+            const isPartner    = req.user && req.user.is('Partner');
+            if (isAdmin) return;
+
+            const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
+            const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
+
+            if (isConsultant) {
+                if (!consultantId) {
+                    req.query.where({ ID: '__NO_ACCESS__' });
+                    return;
+                }
+                const assigns = await SELECT.from(dbProjectAssignments)
+                    .columns('project_ID')
+                    .where({ consultant_ID: consultantId });
+                const ids = [...new Set(assigns.map(a => a.project_ID).filter(Boolean))];
+                req.query.where(ids.length ? { ID: { in: ids } } : { ID: '__NO_ACCESS__' });
+            } else if (isPartner) {
+                req.query.where(bpId ? { customer_ID: bpId } : { ID: '__NO_ACCESS__' });
+            } else {
+                req.query.where({ ID: '__NO_ACCESS__' });
+            }
+        });
+    }
 
     // ─── GDPR: Redact bank / financial fields ─────────────────────────────────
     srv.after('READ', Consultants, async (results, req) => {
