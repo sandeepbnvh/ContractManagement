@@ -101,7 +101,11 @@ service MasterDataService {
     entity Consultants        as projection on my.Consultants;
 
     @odata.draft.enabled
-    entity Projects           as projection on my.Projects;
+    entity Projects           as projection on my.Projects actions {
+        action start(reason : String) returns Projects;
+        action hold(reason : String) returns Projects;
+        action complete(reason : String) returns Projects;
+    };
 
     entity ProjectAssignments as projection on my.ProjectAssignments;
 
