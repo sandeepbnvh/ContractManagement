@@ -190,6 +190,23 @@ function registerConsultantsHandlers(srv) {
 
     if (!Consultants) return;
 
+    // ─── Enforce editable field whitelist for non-Admins (active & draft) ────
+    const SYSTEM_KEYS = new Set(['ID', 'IsActiveEntity', 'HasActiveEntity', 'HasDraftEntity', 'DraftAdministrativeData_DraftUUID']);
+    const ALLOWED_CONSULTANT_FIELDS = new Set([
+        'phone', 'email', 'addressLine1', 'addressLine2', 'city', 'state', 'postalCode',
+        'country_code', 'bankName', 'bankAccountNumber', 'bankRoutingNumber', 'swiftCode'
+    ]);
+    const consMutTargets = [Consultants];
+    if (Consultants.drafts) consMutTargets.push(Consultants.drafts);
+    srv.before(['UPDATE', 'PATCH'], consMutTargets, async (req) => {
+        if (req.user && req.user.is('Admin')) return;
+        for (const key of Object.keys(req.data || {})) {
+            if (!SYSTEM_KEYS.has(key) && !ALLOWED_CONSULTANT_FIELDS.has(key)) {
+                return req.reject(403, `Forbidden: You cannot modify consultant field '${key}'.`);
+            }
+        }
+    });
+
     // ─── ABAC: Scope Consultants reads (deny-by-default on missing attr) ──────
     srv.before('READ', Consultants, async (req) => {
         const isAdmin      = req.user && req.user.is('Admin');
