@@ -1,6 +1,21 @@
 const cds = require('@sap/cds');
 const { getNextSequenceValue } = require('./sequence-helper');
-const { generateJWT, hashPassword, verifyPassword } = require('./auth-helper');
+const {
+    generateJWT,
+    hashPassword,
+    verifyPassword,
+    validatePasswordPolicy,
+    checkAuthRateLimit
+} = require('./auth-helper');
+
+function getClientIp(req) {
+    const httpReq = req.http?.req;
+    const xff = httpReq?.headers?.['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+        return xff.split(',')[0].trim();
+    }
+    return httpReq?.ip || httpReq?.socket?.remoteAddress || 'unknown';
+}
 
 function registerConsultantsHandlers(srv) {
     const { Consultants, Users } = srv.entities;
@@ -23,11 +38,21 @@ function registerConsultantsHandlers(srv) {
      *                Creates User linked to BusinessPartner (no consultant record).
      */
     srv.on('register', async (req) => {
+        const clientIp = getClientIp(req);
+        if (!checkAuthRateLimit('register', clientIp, 5)) {
+            return req.reject(429, 'Too many registration attempts. Please try again later.');
+        }
+
         const { username, password, email, userType, firstName, lastName, phone, companyName, businessPartnerId } = req.data;
 
         // Basic field validation
         if (!username || !password || !email || !userType) {
             return req.error(400, 'Username, Password, Email, and User Type are required.');
+        }
+
+        const pwCheck = validatePasswordPolicy(password);
+        if (!pwCheck.valid) {
+            return req.error(400, pwCheck.reason);
         }
 
         if (!['ADMIN', 'CONSULTANT', 'PARTNER'].includes(userType)) {
@@ -111,6 +136,7 @@ function registerConsultantsHandlers(srv) {
             lastName: cleanLastName || null,
             phone: cleanPhone,
             companyName: cleanCompanyName,
+            isApproved: isAdminCaller,
             userType_code: userType,
             consultant_ID: consultantId,
             businessPartner_ID: bp ? bp.ID : null
@@ -122,6 +148,10 @@ function registerConsultantsHandlers(srv) {
     // ─── Custom Action: login ─────────────────────────────────────────────────
     srv.on('login', async (req) => {
         const { username, password } = req.data;
+        const clientIp = getClientIp(req);
+        if (!checkAuthRateLimit('login', `${clientIp}:${(username || '').toLowerCase()}`, 10)) {
+            return req.reject(429, 'Too many login attempts. Please try again later.');
+        }
 
         if (!username || !password) {
             return req.error(400, 'Username and Password are required.');
@@ -130,6 +160,10 @@ function registerConsultantsHandlers(srv) {
         const user = await SELECT.one.from(dbUsers).where({ username });
         if (!user || !verifyPassword(password, user.password)) {
             return req.error(401, 'Invalid username or password.');
+        }
+
+        if (user.isApproved === false) {
+            return req.reject(403, 'Your account is pending Administrator approval.');
         }
 
         if (user.userType_code === 'PARTNER' && !user.businessPartner_ID) {
