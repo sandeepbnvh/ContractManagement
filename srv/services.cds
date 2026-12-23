@@ -40,25 +40,6 @@ service AuthService {
         businessPartnerId : UUID;
     };
 
-    @(requires: 'any')
-    action googleAuth(
-        idToken           : String,
-        userType          : String,
-        firstName         : String,
-        lastName          : String,
-        businessPartnerId : UUID
-    ) returns {
-        token             : String;
-        userType          : String;
-        username          : String;
-        consultantId      : UUID;
-        businessPartnerId : UUID;
-        requiresSignUp    : Boolean;
-        email             : String;
-        firstName         : String;
-        lastName          : String;
-    };
-
     action resetPassword(
         userId      : UUID,
         newPassword : String

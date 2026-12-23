@@ -32,9 +32,19 @@ function registerAiAssistantHandlers(srv) {
         const bpId = req.user.attr?.businessPartnerId;
         const consultantId = req.user.attr?.consultantId;
 
-        const custScope = !isAdmin && isPartner && bpId ? { customer_ID: bpId } : null;
-        const vendScope = !isAdmin && isPartner && bpId ? { vendor_ID: bpId } : null;
-        const consScope = !isAdmin && isConsultant && consultantId ? { consultant_ID: consultantId } : null;
+        const hasScope = isAdmin || (isConsultant && Boolean(consultantId)) || (isPartner && Boolean(bpId));
+        if (!hasScope) {
+            return {
+                answer: 'Your account does not have an assigned profile scope yet. Please contact your Administrator.',
+                mode: 'scoped-empty',
+                highlights: []
+            };
+        }
+
+        const allowFinancials = isAdmin || (isPartner && Boolean(bpId));
+        const custScope = isAdmin ? {} : { customer_ID: bpId };
+        const vendScope = isAdmin ? {} : { vendor_ID: bpId };
+        const consScope = isAdmin ? {} : (isConsultant ? { consultant_ID: consultantId } : { consultant_ID: '__NO_ACCESS__' });
 
         const [
             custContracts,
@@ -51,24 +61,22 @@ function registerAiAssistantHandlers(srv) {
             allTimesheets,
             allNotes
         ] = await Promise.all([
-            SELECT.from(CustomerContracts).where(custScope || {}),
-            SELECT.from(VendorContracts).where(vendScope || {}),
-            SELECT.from(CustomerPOs),
-            SELECT.from(VendorPOs),
-            SELECT.from(CustomerInvoices).where(custScope || {}),
-            SELECT.from(VendorInvoices).where(vendScope || {}),
+            allowFinancials ? SELECT.from(CustomerContracts).where(custScope) : Promise.resolve([]),
+            allowFinancials ? SELECT.from(VendorContracts).where(vendScope) : Promise.resolve([]),
+            allowFinancials ? SELECT.from(CustomerPOs) : Promise.resolve([]),
+            allowFinancials ? SELECT.from(VendorPOs) : Promise.resolve([]),
+            allowFinancials ? SELECT.from(CustomerInvoices).where(custScope) : Promise.resolve([]),
+            allowFinancials ? SELECT.from(VendorInvoices).where(vendScope) : Promise.resolve([]),
             SELECT.from(Projects),
             SELECT.from(Consultants).where(
-                !isAdmin && isConsultant && consultantId ? { ID: consultantId }
-                    : !isAdmin && isPartner && bpId ? { vendor_ID: bpId }
-                    : {}
+                isAdmin ? {}
+                    : isConsultant ? { ID: consultantId }
+                    : { vendor_ID: bpId }
             ),
-            SELECT.from(ProjectAssignments).where(consScope || {}),
-            SELECT.from(BusinessPartners).where(
-                !isAdmin && isPartner && bpId ? { ID: bpId } : {}
-            ),
-            SELECT.from(TimesheetHeaders).where(consScope || {}),
-            SELECT.from(Timesheets).where(consScope || {}),
+            isAdmin || isConsultant ? SELECT.from(ProjectAssignments).where(consScope) : Promise.resolve([]),
+            allowFinancials ? SELECT.from(BusinessPartners).where(isAdmin ? {} : { ID: bpId }) : Promise.resolve([]),
+            isAdmin || isConsultant ? SELECT.from(TimesheetHeaders).where(consScope) : Promise.resolve([]),
+            isAdmin || isConsultant ? SELECT.from(Timesheets).where(consScope) : Promise.resolve([]),
             SELECT.from(Notes)
         ]);
 
