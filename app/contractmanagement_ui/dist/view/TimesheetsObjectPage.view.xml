@@ -3,71 +3,198 @@
     xmlns:core="sap.ui.core"
     xmlns="sap.m"
     xmlns:uxap="sap.uxap"
-    xmlns:smartForm="sap.ui.comp.smartform"
-    xmlns:smartField="sap.ui.comp.smartfield"
-    xmlns:smartTable="sap.ui.comp.smarttable">
+    xmlns:f="sap.ui.layout.form">
     <uxap:ObjectPageLayout upperCaseAnchorBar="false" id="tsObjectPage" enableLazyLoading="false" showTitleInHeaderContent="true">
         <uxap:headerTitle>
             <uxap:ObjectPageDynamicHeaderTitle>
-                <uxap:breadcrumbs><Breadcrumbs><Link text="Timesheets" press="onBackToList"/><Link text="{timesheetNumber}"/></Breadcrumbs></uxap:breadcrumbs>
-                <uxap:expandedHeading><Title text="{= ${timesheetNumber} || 'New Timesheet' }" wrapping="true"/></uxap:expandedHeading>
-                <uxap:snappedHeading><Title text="{= ${timesheetNumber} || 'New Timesheet' }" wrapping="true"/></uxap:snappedHeading>
+                <uxap:breadcrumbs>
+                    <Breadcrumbs>
+                        <Link text="Timesheets" press="onBackToList"/>
+                        <Link text="{= ${tsModel>/header/timesheetNumber} || 'New Timesheet' }"/>
+                    </Breadcrumbs>
+                </uxap:breadcrumbs>
+                <uxap:expandedHeading>
+                    <Title text="{= ${tsModel>/header/timesheetNumber} || 'New Timesheet' }" wrapping="true"/>
+                </uxap:expandedHeading>
+                <uxap:snappedHeading>
+                    <Title text="{= ${tsModel>/header/timesheetNumber} || 'New Timesheet' }" wrapping="true"/>
+                </uxap:snappedHeading>
                 <uxap:actions>
-                    <Button id="msgPopoverBtn" icon="sap-icon://message-popup" type="Negative" text="{= ${message>/}.length }" visible="{= ${message>/}.length > 0 }" press="onOpenMessagePopover"/>
-                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
+                    <Button text="Submit" icon="sap-icon://paper-plane" type="Emphasized" press="onSubmitTimesheet"
+                        visible="{= !${ui>/editable} &amp;&amp; !${ui>/isNew} &amp;&amp; (${tsModel>/header/status_code} === 'DRAFT' || ${tsModel>/header/status_code} === 'REJECTED') }"/>
+                    <Button text="Approve" icon="sap-icon://accept" type="Accept" press="onApproveTimesheet"
+                        visible="{= !${ui>/editable} &amp;&amp; !${ui>/isNew} &amp;&amp; ${ui>/isAdmin} &amp;&amp; ${tsModel>/header/status_code} === 'SUBMITTED' }"/>
+                    <Button text="Reject" icon="sap-icon://decline" type="Reject" press="onRejectTimesheet"
+                        visible="{= !${ui>/editable} &amp;&amp; !${ui>/isNew} &amp;&amp; ${ui>/isAdmin} &amp;&amp; ${tsModel>/header/status_code} === 'SUBMITTED' }"/>
+                    <Button text="Edit" icon="sap-icon://edit" type="Transparent" press="onEdit"
+                        visible="{= !${ui>/editable} &amp;&amp; (${tsModel>/header/status_code} === 'DRAFT' || ${tsModel>/header/status_code} === 'REJECTED' || ${ui>/isAdmin}) }"/>
                     <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
                     <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
-                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} }"/>
+                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete"
+                        visible="{= !${ui>/isNew} &amp;&amp; (${tsModel>/header/status_code} === 'DRAFT' || ${ui>/isAdmin}) }"/>
                 </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
         </uxap:headerTitle>
+
         <uxap:headerContent>
-            <HBox wrap="Wrap">
-                <ObjectStatus title="Billing Type" text="{billingType}" state="Information" class="sapUiMediumMarginEnd"/>
-                <ObjectStatus title="Status" text="{status_code}" state="{path: 'status_code', formatter: '.formatStatusState'}"/>
+            <HBox wrap="Wrap" alignItems="Center">
+                <ObjectStatus title="Total Hours" text="{tsModel>/totalHours} hrs" state="Information" icon="sap-icon://time-entry-request" class="sapUiMediumMarginEnd"/>
+                <ObjectStatus title="Billing Type" text="{tsModel>/header/billingType}" state="None" class="sapUiMediumMarginEnd"/>
+                <ObjectStatus title="Status" text="{tsModel>/header/status_code}" state="{path: 'tsModel>/header/status_code', formatter: '.formatStatusState'}" class="sapUiMediumMarginEnd"/>
+                <ObjectStatus title="Entries" text="{= ${tsModel>/items}.length }" state="None"/>
             </HBox>
         </uxap:headerContent>
+
         <uxap:sections>
-            <uxap:ObjectPageSection titleUppercase="false" title="Getting Started" visible="{ui>/isNew}" showTitle="false">
-                <uxap:subSections><uxap:ObjectPageSubSection>
-                    <MessageStrip text="Fill in the required fields below and click Save to unlock line items, notes, attachments, and change history." type="Information" showIcon="true"/>
-                </uxap:ObjectPageSubSection></uxap:subSections>
-            </uxap:ObjectPageSection>
             <uxap:ObjectPageSection titleUppercase="false" title="General Information">
-                <uxap:subSections><uxap:ObjectPageSubSection>
-                    <smartForm:SmartForm id="tsSmartForm" editable="{ui>/editable}">
-                        <smartForm:Group label="Timesheet Header">
-                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{timesheetNumber}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{consultant_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{billingType}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{week}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{month}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}"/></smartForm:GroupElement>
-                        </smartForm:Group>
-                    </smartForm:SmartForm>
-                </uxap:ObjectPageSubSection></uxap:subSections>
+                <uxap:subSections>
+                    <uxap:ObjectPageSubSection>
+                        <f:SimpleForm editable="{ui>/editable}" layout="ResponsiveGridLayout"
+                            labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
+                            columnsXL="2" columnsL="2" columnsM="2" singleContainerFullSize="false">
+                            <f:content>
+                                <core:Title text="Timesheet Header"/>
+                                <Label text="Timesheet Number" visible="{= !${ui>/isNew} }"/>
+                                <Text text="{tsModel>/header/timesheetNumber}" visible="{= !${ui>/isNew} }"/>
+
+                                <Label text="Consultant" required="true"/>
+                                <VBox renderType="Bare" width="100%">
+                                    <Text text="{tsModel>/consultantDisplay}" visible="{= !${ui>/editable} }"/>
+                                    <ComboBox selectedKey="{tsModel>/header/consultant_ID}" visible="{ui>/editable}" width="100%"
+                                        change="onConsultantChange" showSecondaryValues="true" placeholder="Select Consultant"
+                                        items="{ path: 'tsModel>/consultants' }">
+                                        <core:ListItem key="{tsModel>ID}" text="{tsModel>fullName}" additionalText="{tsModel>employeeId}"/>
+                                    </ComboBox>
+                                </VBox>
+
+                                <Label text="Billing Type" required="true"/>
+                                <VBox renderType="Bare" width="100%">
+                                    <Text text="{tsModel>/header/billingType}" visible="{= !${ui>/editable} }"/>
+                                    <Select selectedKey="{tsModel>/header/billingType}" visible="{ui>/editable}" width="100%" change="onBillingTypeChange">
+                                        <core:Item key="HOURLY" text="Hourly (From / To Time)"/>
+                                        <core:Item key="WEEKLY" text="Weekly (Mon–Fri rows)"/>
+                                        <core:Item key="MONTHLY" text="Monthly (4 weekly rows)"/>
+                                    </Select>
+                                </VBox>
+
+                                <core:Title text="Period &amp; Status"/>
+                                <Label text="Week Start Date" visible="{= ${tsModel>/header/billingType} === 'WEEKLY' }"/>
+                                <VBox renderType="Bare" width="100%" visible="{= ${tsModel>/header/billingType} === 'WEEKLY' }">
+                                    <Text text="{tsModel>/header/week}" visible="{= !${ui>/editable} }"/>
+                                    <DatePicker value="{tsModel>/header/week}" valueFormat="yyyy-MM-dd" displayFormat="medium" width="100%"
+                                        visible="{ui>/editable}"/>
+                                </VBox>
+
+                                <Label text="Month" visible="{= ${tsModel>/header/billingType} === 'MONTHLY' }"/>
+                                <VBox renderType="Bare" width="100%" visible="{= ${tsModel>/header/billingType} === 'MONTHLY' }">
+                                    <Text text="{tsModel>/header/month}" visible="{= !${ui>/editable} }"/>
+                                    <DatePicker value="{tsModel>/header/month}" valueFormat="yyyy-MM-dd" displayFormat="MMM yyyy" width="100%"
+                                        visible="{ui>/editable}"/>
+                                </VBox>
+
+                                <Label text="Status" visible="{= !${ui>/isNew} }"/>
+                                <ObjectStatus text="{tsModel>/header/status_code}"
+                                    state="{path: 'tsModel>/header/status_code', formatter: '.formatStatusState'}"
+                                    visible="{= !${ui>/isNew} }"/>
+                            </f:content>
+                        </f:SimpleForm>
+                    </uxap:ObjectPageSubSection>
+                </uxap:subSections>
             </uxap:ObjectPageSection>
-            <uxap:ObjectPageSection titleUppercase="false" title="Time Entries" visible="{= !${ui>/isNew} }">
-                <uxap:subSections><uxap:ObjectPageSubSection>
-                    <smartTable:SmartTable id="tsEntriesTable" entitySet="Timesheets" tableBindingPath="items"
-                        tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
-                        showRowCount="true" enableAutoBinding="true"
-                        initiallyVisibleFields="date,hoursWorked,taskDetails,status_code,project_ID"
-                        header="Timesheet Entries">
-                        <smartTable:customToolbar>
-                            <OverflowToolbar>
-                                <ToolbarSpacer/>
-                                <Button text="Add Time Entry" icon="sap-icon://add" type="Emphasized" press="onAddTimesheetEntry"/>
-                                <Button text="Remove" icon="sap-icon://delete" type="Reject" press="onDeleteChildTableRow">
-                                    <customData><core:CustomData key="tableId" value="tsEntriesTable"/></customData>
-                                </Button>
-                            </OverflowToolbar>
-                        </smartTable:customToolbar>
-                        <Table mode="SingleSelectLeft"/>
-                    </smartTable:SmartTable>
-                </uxap:ObjectPageSubSection></uxap:subSections>
+
+            <uxap:ObjectPageSection titleUppercase="false" title="Time Entries">
+                <uxap:subSections>
+                    <uxap:ObjectPageSubSection>
+                        <Table id="tsEntriesTable" inset="false" alternateRowColors="true"
+                            items="{ path: 'tsModel>/items' }"
+                            noDataText="No time entries yet. Click Add Row to autofill entries.">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="{= 'Time Entries (' + ${tsModel>/items}.length + ')' }" level="H4"/>
+                                    <ObjectStatus text="{= 'Total: ' + ${tsModel>/totalHours} + ' hrs' }" state="Information" inverted="true" icon="sap-icon://time-entry-request" class="sapUiSmallMarginBegin"/>
+                                    <ToolbarSpacer/>
+                                    <Button text="Add Row" icon="sap-icon://add" type="Emphasized" press="onAddEntryRow"
+                                        visible="{= ${tsModel>/header/status_code} === 'DRAFT' || ${tsModel>/header/status_code} === 'REJECTED' || ${ui>/isAdmin} }"/>
+                                    <Button text="Export CSV" icon="sap-icon://excel-attachment" press="onExportEntriesCsv"
+                                        enabled="{= ${tsModel>/items}.length > 0 }"/>
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column width="9rem">
+                                    <Text text="{= ${tsModel>/header/billingType} === 'MONTHLY' ? 'Week Start' : 'Date' }"/>
+                                </Column>
+                                <Column width="7.5rem" visible="{= ${tsModel>/header/billingType} === 'HOURLY' }" minScreenWidth="Tablet" demandPopin="true">
+                                    <Text text="From Time"/>
+                                </Column>
+                                <Column width="7.5rem" visible="{= ${tsModel>/header/billingType} === 'HOURLY' }" minScreenWidth="Tablet" demandPopin="true">
+                                    <Text text="To Time"/>
+                                </Column>
+                                <Column width="14rem" minScreenWidth="Tablet" demandPopin="true">
+                                    <Text text="Project"/>
+                                </Column>
+                                <Column width="6rem" hAlign="End">
+                                    <Text text="Hours"/>
+                                </Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true">
+                                    <Text text="Task Details"/>
+                                </Column>
+                                <Column width="3.5rem" hAlign="Center" visible="{ui>/editable}">
+                                    <Text text=""/>
+                                </Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem vAlign="Middle">
+                                    <cells>
+                                        <VBox renderType="Bare">
+                                            <Text text="{tsModel>date}" visible="{= !${ui>/editable} }"/>
+                                            <DatePicker value="{tsModel>date}" valueFormat="yyyy-MM-dd" displayFormat="medium"
+                                                placeholder="Select date" visible="{ui>/editable}"/>
+                                        </VBox>
+
+                                        <VBox renderType="Bare">
+                                            <Text text="{tsModel>startTime}" visible="{= !${ui>/editable} }"/>
+                                            <TimePicker value="{tsModel>startTime}" valueFormat="HH:mm:ss" displayFormat="hh:mm a"
+                                                change="onTimeRangeChange" visible="{ui>/editable}"/>
+                                        </VBox>
+
+                                        <VBox renderType="Bare">
+                                            <Text text="{tsModel>endTime}" visible="{= !${ui>/editable} }"/>
+                                            <TimePicker value="{tsModel>endTime}" valueFormat="HH:mm:ss" displayFormat="hh:mm a"
+                                                change="onTimeRangeChange" visible="{ui>/editable}"/>
+                                        </VBox>
+
+                                        <VBox renderType="Bare">
+                                            <Text text="{tsModel>projectDisplay}" visible="{= !${ui>/editable} }"/>
+                                            <ComboBox selectedKey="{tsModel>project_ID}" showSecondaryValues="true"
+                                                placeholder="Select Project" items="{ path: 'tsModel>/projects' }"
+                                                change="onEntryProjectChange" visible="{ui>/editable}" width="100%">
+                                                <core:ListItem key="{tsModel>ID}" text="{tsModel>projectCode} - {tsModel>name}"/>
+                                            </ComboBox>
+                                        </VBox>
+
+                                        <VBox renderType="Bare">
+                                            <Text text="{tsModel>hoursWorked}" visible="{= !${ui>/editable} }"/>
+                                            <Input value="{tsModel>hoursWorked}" type="Number" textAlign="End"
+                                                liveChange="onHoursChange" change="onHoursChange" visible="{ui>/editable}"/>
+                                        </VBox>
+
+                                        <VBox renderType="Bare">
+                                            <ExpandableText text="{tsModel>taskDetails}" maxCharacters="80" visible="{= !${ui>/editable} }"/>
+                                            <TextArea value="{tsModel>taskDetails}" growing="true" growingMaxLines="4"
+                                                width="100%" placeholder="Describe work completed..." visible="{ui>/editable}"/>
+                                        </VBox>
+
+                                        <Button icon="sap-icon://delete" type="Transparent" press="onRemoveEntryRow"
+                                            tooltip="Remove row" visible="{ui>/editable}"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </uxap:ObjectPageSubSection>
+                </uxap:subSections>
             </uxap:ObjectPageSection>
-                    <core:Fragment fragmentName="contractmanagementui.view.fragment.CollaborationSection" type="XML"/>
+
+            <core:Fragment fragmentName="contractmanagementui.view.fragment.CollaborationSection" type="XML"/>
         </uxap:sections>
     </uxap:ObjectPageLayout>
 </mvc:View>
