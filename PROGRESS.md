@@ -1,0 +1,44 @@
+# Production Readiness Progress
+
+Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
+
+## Security and Build
+- [x] Task 1: Whitelist editable profile fields for non-admins on Users, Consultants, BusinessPartners (incl. drafts) — committed
+- [ ] Task 2: Configure trusted proxy for IP extraction & add per-username login failure rate limit
+- [ ] Task 3: One-time CLI command to create first Admin (no default password) + ensure existing users not locked out by `isApproved`
+
+## User Invitations
+- [ ] Task 6: Admin "Invite to log in" on Consultant or Business Partner (no duplicates, server-set role)
+- [ ] Task 7: Single-use hashed token (48h expiry), email link from `APP_URL` + "Copy link" button
+- [ ] Task 8: Admin resend, revoke, disable (immediate access revocation) + "Forgot password" (no enumeration)
+- [ ] Task 9: Remove public registration (UI link and `register` action)
+
+## Workflows
+- [ ] Task 10: Status changes strictly via actions (role + current status + who/when/why); block direct status PATCH incl. drafts
+- [ ] Task 11: Contracts lifecycle (submit, approve, activate, terminate, auto-expire, renew, amend with version history); lock key fields when active
+- [ ] Task 12: Make Project optional on CustomerContracts and handle all code needing it
+- [ ] Task 13: POs: consistent status list (fix `ACTIVE` default), approve, close, enforce contract limits incl. concurrent saves
+- [ ] Task 14: Projects: fix `PLANNED` vs `PLANNING`, add start, hold, complete actions
+- [ ] Task 15: Block new contracts, POs, and invoices for blocked or inactive partners
+
+## Invoices and Payments
+- [ ] Task 16: Contract & PO limit checks count all saved invoices (incl. unsent DRAFT), excluding only cancelled
+- [ ] Task 17: Customer invoices: send, cancel (release timesheets), partial & full payments, automatic overdue
+- [ ] Task 18: Vendor invoices: match to PO & approved timesheets, approve, pay; reject duplicate vendor invoice ref
+- [ ] Task 19: Block invoices against closed POs
+
+## Small-Business Essentials
+- [ ] Task 20: Email reminders 60, 30, and 7 days before contract expiry (sent once each)
+- [ ] Task 21: Excel import with preview & row-level errors + Excel export (permission-scoped)
+- [ ] Task 22: Automated database & attachment backups with documented, tested restore
+- [ ] Task 23: Error logging and alerts without passwords or tokens in logs
+
+## Code Standards
+- [ ] Fix cds lint & UI5 linter errors, then warnings
+- [ ] Remove duplicate annotations in `srv/layouts.cds`
+- [ ] Fix `npm audit` findings without `--force` (list remaining & why)
+- [ ] Move UI and server messages to i18n files
+- [ ] Extract login/invitation logic to its own handler; express access rules in CDS where possible
+- [ ] Check whether MCP & agent packages are needed; remove if unused
+- [ ] Add cds lint, UI5 linter & npm audit to CI
+- [ ] Propose (no implementation) gradual move to OData V4 & Fiori Elements

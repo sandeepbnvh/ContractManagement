@@ -14,8 +14,11 @@ function registerUsersHandlers(srv) {
     const targets = [Users];
     if (Users.drafts) targets.push(Users.drafts);
 
-    // ─── Prevent privilege escalation on self-update ─────────────────────────
-    srv.before('UPDATE', targets, async (req) => {
+    // ─── Prevent privilege escalation & enforce field whitelist on self-update ──
+    const SYSTEM_KEYS = new Set(['ID', 'IsActiveEntity', 'HasActiveEntity', 'HasDraftEntity', 'DraftAdministrativeData_DraftUUID']);
+    const ALLOWED_USER_FIELDS = new Set(['firstName', 'lastName', 'phone', 'email', 'companyName', 'profilePic', 'profilePicMimeType', 'profilePicFileName']);
+
+    srv.before(['UPDATE', 'PATCH'], targets, async (req) => {
         if (req.user.is('Admin')) return;
 
         const currentUser = await getCurrentUser(srv, req.user.id);
@@ -27,11 +30,10 @@ function registerUsersHandlers(srv) {
         if (targetId && targetId !== currentUser.ID) {
             return req.reject(403, 'Forbidden: You can only update your own user record.');
         }
-        if (req.data.userType_code && req.data.userType_code !== currentUser.userType_code) {
-            return req.reject(403, 'Forbidden: You cannot change your own user role.');
-        }
-        if (req.data.isApproved !== undefined && req.data.isApproved !== currentUser.isApproved) {
-            return req.reject(403, 'Forbidden: You cannot change your own approval status.');
+        for (const key of Object.keys(req.data || {})) {
+            if (!SYSTEM_KEYS.has(key) && !ALLOWED_USER_FIELDS.has(key)) {
+                return req.reject(403, `Forbidden: You cannot modify field '${key}'.`);
+            }
         }
     });
 

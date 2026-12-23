@@ -27,6 +27,20 @@ function registerBusinessPartnersHandlers(srv) {
     if (BusinessPartners.drafts) targets.push(BusinessPartners.drafts);
     srv.before(['CREATE', 'NEW'], targets, generateBpNumber);
 
+    // ─── Enforce editable field whitelist for non-Admins (active & draft) ────
+    const SYSTEM_KEYS = new Set(['ID', 'IsActiveEntity', 'HasActiveEntity', 'HasDraftEntity', 'DraftAdministrativeData_DraftUUID']);
+    const ALLOWED_BP_FIELDS = new Set([
+        'phone', 'email', 'website', 'addressLine1', 'addressLine2', 'city', 'state', 'postalCode', 'country_code'
+    ]);
+    srv.before(['UPDATE', 'PATCH'], targets, async (req) => {
+        if (req.user && req.user.is('Admin')) return;
+        for (const key of Object.keys(req.data || {})) {
+            if (!SYSTEM_KEYS.has(key) && !ALLOWED_BP_FIELDS.has(key)) {
+                return req.reject(403, `Forbidden: You cannot modify business partner field '${key}'.`);
+            }
+        }
+    });
+
     // ─── ABAC: Scope BusinessPartners reads for Partner users ─────────────────
     // A Partner user can only see their own BusinessPartner record.
     // Missing businessPartnerId denies access (returns 0 rows).
