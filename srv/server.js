@@ -1,6 +1,5 @@
 'use strict';
 
-const dns = require('node:dns');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
@@ -15,18 +14,27 @@ try {
     // No .env file present
 }
 
-// Configure MongoDB Atlas from MONGODB_URI (e.g., on Render / cloud hosts without .cdsrc-private.json)
-if (process.env.MONGODB_URI) {
-    const mongoConf = {
-        kind: 'anubhav-mongo',
-        impl: '@anubhav-cap-js/mongo',
-        url: process.env.MONGODB_URI.trim(),
-        dbName: process.env.MONGODB_DB_NAME || 'contractmanagement',
-        autoDeploy: process.env.MONGODB_AUTO_DEPLOY === 'true',
-        dnsServers: ['8.8.8.8', '1.1.1.1']
+// Configure PostgreSQL (e.g., Supabase / Render Postgres) from DATABASE_URL
+if (process.env.DATABASE_URL) {
+    const pgUrl = new URL(process.env.DATABASE_URL.trim());
+    const pgConf = {
+        kind: 'postgres',
+        credentials: {
+            host: pgUrl.hostname,
+            port: Number(pgUrl.port || 5432),
+            database: pgUrl.pathname.replace(/^\//, '') || 'postgres',
+            user: decodeURIComponent(pgUrl.username),
+            password: decodeURIComponent(pgUrl.password),
+            ssl: process.env.PG_SSL === 'false' ? false : { rejectUnauthorized: false }
+        },
+        pool: {
+            acquireTimeoutMillis: 15000,
+            min: 0,
+            max: 10
+        }
     };
-    cds.env.requires['anubhav-mongo'] = mongoConf;
-    cds.env.requires.db = mongoConf;
+    cds.env.requires.postgres = pgConf;
+    cds.env.requires.db = pgConf;
 
     // On non-BTP hosts (like Render) with no XSUAA binding, keep custom JWT auth
     if (!process.env.VCAP_SERVICES) {
@@ -35,13 +43,6 @@ if (process.env.MONGODB_URI) {
             impl: 'srv/custom-auth.js'
         };
     }
-}
-
-// Ensure custom DNS servers (e.g. for MongoDB Atlas mongodb+srv:// queryTxt timeouts)
-// are active before the database service connects.
-const mongoDns = cds.env.requires?.['anubhav-mongo']?.dnsServers;
-if (Array.isArray(mongoDns) && mongoDns.length) {
-    dns.setServers(mongoDns);
 }
 
 // Serve Contract Management UI statically at / (minified dist/ in production if built,

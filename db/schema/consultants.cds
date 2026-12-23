@@ -14,7 +14,7 @@ using from './attachments';
 
 entity Users : cuid, managed {
     username           : String(100);
-    password           : String(100) @Common : { Masked:true };
+    password           : String(255) @Common : { Masked:true };
     email              : String(255);
     firstName          : String(100);
     lastName           : String(100);
