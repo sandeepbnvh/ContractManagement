@@ -2,6 +2,7 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 const cds = require('@sap/cds');
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-jwt-secret-value-at-least-32-chars-long';
 const { hashPassword } = require('../srv/handlers/auth-helper');
 
 async function reqJson(baseUrl, method, urlPath, body, headers = {}) {
