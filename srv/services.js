@@ -13,6 +13,7 @@ const { registerStatusCriticalityHandlers } = require('./handlers/status-critica
 const { registerAuditLogHandlers }          = require('./handlers/audit-log-handler');
 const { registerStatusPatchGuard }          = require('./handlers/workflow-helper');
 const { registerContractsHandlers }         = require('./handlers/contracts-handler');
+const { registerProjectsHandlers }          = require('./handlers/projects-handler');
 
 module.exports = cds.service.impl(async function () {
     const name = this.name;
@@ -22,6 +23,7 @@ module.exports = cds.service.impl(async function () {
         registerConsultantsHandlers(this);
     } else if (name === 'MasterDataService') {
         registerStatusPatchGuard(this);
+        registerProjectsHandlers(this);
         registerSequenceHandlers(this);
         registerBusinessPartnersHandlers(this);
         registerConsultantsHandlers(this);

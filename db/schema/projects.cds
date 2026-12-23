@@ -13,7 +13,7 @@ entity Projects : cuid, managed {
     customer       : Association to contractmanagement.BusinessPartners @mandatory; // Always tied to a CUSTOMER BP
     startDate      : Date @mandatory;
     endDate        : Date @mandatory;
-    status_code    : String(20) default 'PLANNED';
+    status_code    : String(20) default 'PLANNING';
     status         : Association to ProjectStatuses on status.code = status_code;
 }
 

@@ -18,7 +18,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [x] Task 11: Contracts lifecycle (submit, approve, activate, terminate, auto-expire, renew, amend with version history); lock key fields when active — committed
 - [x] Task 12: Make Project optional on CustomerContracts and handle all code needing it — committed
 - [x] Task 13: POs: consistent status list (fix `ACTIVE` default), approve, close, enforce contract limits incl. concurrent saves — committed
-- [ ] Task 14: Projects: fix `PLANNED` vs `PLANNING`, add start, hold, complete actions
+- [x] Task 14: Projects: fix `PLANNED` vs `PLANNING`, add start, hold, complete actions — committed
 - [ ] Task 15: Block new contracts, POs, and invoices for blocked or inactive partners
 
 ## Invoices and Payments

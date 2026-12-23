@@ -16,7 +16,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             await oModel.metadataLoaded(true);
             if (sKey === "new") {
                 oUi.setData({ editable: true, isNew: true });
-                const oCtx = oModel.createEntry("/Projects", { properties: { IsActiveEntity: true, status_code: "PLANNED" } });
+                const oCtx = oModel.createEntry("/Projects", { properties: { IsActiveEntity: true, status_code: "PLANNING" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
