@@ -1,11 +1,6 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
-const express = require('express');
-const cds = require('@sap/cds');
-
-// Load local .env automatically (Node 22+ built-in) without failing if absent
+// Load local .env BEFORE requiring @sap/cds so CAP picks up CDS_REQUIRES_* variables
 try {
     if (typeof process.loadEnvFile === 'function') {
         process.loadEnvFile();
@@ -13,6 +8,11 @@ try {
 } catch {
     // No .env file present
 }
+
+const fs = require('node:fs');
+const path = require('node:path');
+const express = require('express');
+const cds = require('@sap/cds');
 
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
 // otherwise webapp/).

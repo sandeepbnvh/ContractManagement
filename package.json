@@ -40,20 +40,29 @@
       "@capire/common/data": {
         "model": "@capire/common"
       },
-      "db": {
-        "kind": "sqlite",
-        "credentials": {
-          "url": "sqlite.db"
-        }
-      },
       "auth": {
         "impl": "srv/custom-auth.js"
+      }
+    },
+    "[development]": {
+      "requires": {
+        "db": {
+          "kind": "sqlite",
+          "credentials": {
+            "url": "sqlite.db"
+          }
+        }
       }
     },
     "[production]": {
       "requires": {
         "db": {
           "kind": "postgres",
+          "credentials": {
+            "ssl": {
+              "rejectUnauthorized": false
+            }
+          },
           "pool": {
             "acquireTimeoutMillis": 15000,
             "min": 0,
