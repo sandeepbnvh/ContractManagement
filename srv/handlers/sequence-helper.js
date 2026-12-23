@@ -1,36 +1,100 @@
 const cds = require('@sap/cds');
 
+// Per-prefix in-process serialization queue so concurrent saves on a single
+// Node instance (or SQLite :memory:) never race on the counter row.
+const _locks = new Map();
+
+function withPrefixLock(key, fn) {
+    const prev = _locks.get(key) || Promise.resolve();
+    const next = prev.catch(() => {}).then(fn);
+    _locks.set(key, next.finally(() => {
+        if (_locks.get(key) === next) _locks.delete(key);
+    }));
+    return next;
+}
+
+async function scanMaxExisting(entity, field, effectivePrefix) {
+    const activeRecords = await SELECT.from(entity).columns(field);
+    let draftRecords = [];
+    if (entity.drafts) {
+        draftRecords = await SELECT.from(entity.drafts).columns(field);
+    }
+    let maxNum = 0;
+    for (const r of [...activeRecords, ...draftRecords]) {
+        const val = r[field];
+        if (typeof val !== 'string' || !val.startsWith(effectivePrefix)) continue;
+        const numPart = val.substring(effectivePrefix.length);
+        if (!/^\d+$/.test(numPart)) continue;
+        const num = parseInt(numPart, 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+    }
+    return maxNum;
+}
+
 /**
- * Returns the next zero-padded sequence value for a given entity/field/prefix.
- * Scans both active and draft tables to guarantee uniqueness across states.
+ * Returns the next zero-padded unique sequence value for an entity/field/prefix.
+ * Uses the DB-backed NumberRanges counter table with retry on conflict/unique errors.
  *
  * Examples:
  *   includeYear = false → EMP0001, BP0001
  *   includeYear = true  → PRJ20260001, CC20260001, CINV20260001
  */
 async function getNextSequenceValue(entity, field, prefix, options = {}) {
-    const { includeYear = false, padLength = 4 } = options;
+    const { includeYear = false, padLength = 4, maxRetries = 20 } = options;
     const effectivePrefix = includeYear ? `${prefix}${new Date().getFullYear()}` : prefix;
 
-    const activeRecords = await SELECT.from(entity).columns(field);
-    let draftRecords = [];
-    if (entity.drafts) {
-        draftRecords = await SELECT.from(entity.drafts).columns(field);
-    }
-    const allVals = [...activeRecords, ...draftRecords]
-        .map(r => r[field])
-        .filter(v => typeof v === 'string' && v.startsWith(effectivePrefix));
+    return withPrefixLock(effectivePrefix, async () => {
+        const dbEntities = cds.entities('contractmanagement');
+        const NumberRanges = dbEntities && dbEntities.NumberRanges;
 
-    let maxNum = 0;
-    for (const val of allVals) {
-        const numPart = val.substring(effectivePrefix.length);
-        if (!/^\d+$/.test(numPart)) continue;
-        const num = parseInt(numPart, 10);
-        if (!isNaN(num) && num > maxNum) {
-            maxNum = num;
+        // Fallback if NumberRanges isn't deployed in a minimal unit test
+        if (!NumberRanges) {
+            const maxNum = await scanMaxExisting(entity, field, effectivePrefix);
+            return `${effectivePrefix}${String(maxNum + 1).padStart(padLength, '0')}`;
         }
-    }
-    return `${effectivePrefix}${String(maxNum + 1).padStart(padLength, '0')}`;
+
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+            try {
+                const existing = await SELECT.one.from(NumberRanges).where({ name: effectivePrefix });
+                if (!existing) {
+                    const initialMax = await scanMaxExisting(entity, field, effectivePrefix);
+                    const nextVal = initialMax + 1;
+                    await INSERT.into(NumberRanges).entries({
+                        name: effectivePrefix,
+                        currentValue: nextVal
+                    });
+                    return `${effectivePrefix}${String(nextVal).padStart(padLength, '0')}`;
+                }
+
+                const nextVal = Number(existing.currentValue || 0) + 1;
+                const updated = await UPDATE(NumberRanges)
+                    .set({ currentValue: nextVal })
+                    .where({ name: effectivePrefix, currentValue: existing.currentValue });
+
+                if (updated === 0) {
+                    // Concurrent writer incremented first — retry
+                    continue;
+                }
+                return `${effectivePrefix}${String(nextVal).padStart(padLength, '0')}`;
+            } catch (err) {
+                const code = err?.code || err?.status;
+                const msg = String(err?.message || '');
+                const isConflict =
+                    code === 'SQLITE_CONSTRAINT' ||
+                    code === 'SQLITE_CONSTRAINT_PRIMARYKEY' ||
+                    code === '23505' ||
+                    code === 301 ||
+                    code === 11000 ||
+                    code === 409 ||
+                    /unique|duplicate|constraint|conflict/i.test(msg);
+                if (isConflict && attempt < maxRetries - 1) {
+                    continue;
+                }
+                throw err;
+            }
+        }
+        throw new Error(`Failed to allocate unique sequence number for prefix '${effectivePrefix}' after ${maxRetries} retries.`);
+    });
 }
 
 function registerSequenceHandlers(srv) {
