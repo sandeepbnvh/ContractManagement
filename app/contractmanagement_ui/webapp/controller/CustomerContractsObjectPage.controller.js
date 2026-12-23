@@ -28,7 +28,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
         onAddContractItem() { this.openChildCreateDialog("ccItemsTable", "CustomerContractItems", "Add Contract Line Item", "contract_ID", ["itemNumber","description","billingModel","targetValue","currency_code"], {"currency_code":"USD"}); },
-        onAddCustomerPO() { this.openChildCreateDialog("ccPOsTable", "CustomerPOs", "Create Customer Purchase Order", "customerContract_ID", ["poNumber","date","status_code"], {"status_code":"DRAFT"}); },
+        onAddCustomerPO() { this.openChildCreateDialog("ccPOsTable", "CustomerPOs", "Create Customer Purchase Order", "customerContract_ID", ["poNumber","date"], {"status_code":"DRAFT"}); },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;

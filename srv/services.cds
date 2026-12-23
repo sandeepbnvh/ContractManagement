@@ -145,7 +145,7 @@ service BillingService {
     @readonly entity TimesheetStatuses as projection on my.TimesheetStatuses;
     @readonly entity TimesheetTypes    as projection on my.TimesheetTypes;
     @readonly entity InvoiceStatuses   as projection on my.InvoiceStatuses;
-    @readonly entity Consultants       as projection on my.Consultants      { ID, employeeId, firstName, lastName, fullName, email, designation, status_code };
+    @readonly entity Consultants       as projection on my.Consultants      { ID, employeeId, firstName, lastName, fullName, email, designation, billingType, status_code };
     @readonly entity BusinessPartners  as projection on my.BusinessPartners { ID, bpNumber, name, legalName, roleType_code, status_code };
     @readonly entity Projects          as projection on my.Projects         { ID, projectCode, name, status_code };
     @readonly entity CustomerContracts       as projection on my.CustomerContracts { ID, contractNumber, description, customer, project, status_code };

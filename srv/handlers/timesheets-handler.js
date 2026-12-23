@@ -26,6 +26,21 @@ function registerTimesheetsHandlers(srv) {
     srv.before(['UPDATE', 'PATCH'], TimesheetHeaders, timesheetHeaderPrepopulation);
     srv.before(['UPDATE', 'PATCH'], 'TimesheetHeaders.drafts', timesheetHeaderPrepopulation);
 
+    // ─── Workflow Guard: Force DRAFT on create & Admin-only Approve/Reject ───
+    const enforceStatusWorkflow = async (req) => {
+        if (req.event === 'CREATE') {
+            req.data.status_code = 'DRAFT';
+            return;
+        }
+        const newStatus = req.data?.status_code;
+        if (newStatus && ['APPROVED', 'REJECTED'].includes(newStatus)) {
+            if (!req.user || !req.user.is('Admin')) {
+                return req.reject(403, `Forbidden: Only Administrators can set timesheet status to '${newStatus}'.`);
+            }
+        }
+    };
+    srv.before(['CREATE', 'UPDATE', 'PATCH'], TimesheetHeaders, enforceStatusWorkflow);
+
     // ─── SAVE validation for TimesheetHeaders ────────────────────────────────
     srv.before('SAVE', TimesheetHeaders, async (req) => {
         const header = req.data;
@@ -36,6 +51,16 @@ function registerTimesheetsHandlers(srv) {
             if (!item.consultant_ID) return req.error(400, 'Consultant must be specified for a Timesheet.');
             if (!item.project_ID)    return req.error(400, 'Project must be specified for a Timesheet.');
             if (!item.date)          return req.error(400, 'Date must be specified for a Timesheet.');
+
+            // Auto-compute hoursWorked from startTime/endTime when omitted or 0
+            if ((item.hoursWorked === undefined || item.hoursWorked === null || Number(item.hoursWorked) === 0)
+                && item.startTime && item.endTime) {
+                const startH = parseTime(item.startTime);
+                const endH = parseTime(item.endTime);
+                if (startH !== null && endH !== null && endH > startH) {
+                    item.hoursWorked = Number((endH - startH).toFixed(2));
+                }
+            }
 
             if (item.hoursWorked !== undefined && item.hoursWorked !== null) {
                 const hrs = parseFloat(item.hoursWorked);
@@ -114,13 +139,15 @@ function registerTimesheetsHandlers(srv) {
     });
 
     // ─── Propagate header status to items ────────────────────────────────────
-    srv.after(['CREATE', 'UPDATE'], TimesheetHeaders, async (data, req) => {
-        if (!req.target.isDraft && data.status_code) {
-            const headerId = data.ID || req.data.ID ||
+    srv.after(['CREATE', 'UPDATE', 'SAVE'], TimesheetHeaders, async (data, req) => {
+        if (!req.target.isDraft && data && data.status_code) {
+            const headerId = data.ID || (req.data && req.data.ID) ||
                 (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
-            await UPDATE(Timesheets)
-                .set({ status_code: data.status_code })
-                .where({ header_ID: headerId });
+            if (headerId) {
+                await UPDATE(Timesheets)
+                    .set({ status_code: data.status_code })
+                    .where({ header_ID: headerId });
+            }
         }
     });
 }
