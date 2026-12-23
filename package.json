@@ -53,10 +53,16 @@
     "[production]": {
       "requires": {
         "db": {
-          "kind": "hana"
+          "kind": "postgres",
+          "pool": {
+            "acquireTimeoutMillis": 15000,
+            "min": 0,
+            "max": 10
+          }
         },
         "auth": {
-          "kind": "xsuaa"
+          "kind": "custom",
+          "impl": "srv/custom-auth.js"
         }
       }
     }
