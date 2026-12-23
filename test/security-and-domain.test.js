@@ -261,7 +261,7 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
             baseUrl,
             'PATCH',
             `/odata/v4/master-data/Projects(ID=${prjRes.data.ID},IsActiveEntity=true)`,
-            { status_code: 'ACTIVE' },
+            { name: 'Audit Test Project Updated' },
             { Authorization: `Bearer ${adminToken}` }
         );
         assert.strictEqual(updRes.status, 200);
@@ -274,8 +274,8 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         );
         assert.strictEqual(auditRes.status, 200);
         assert(
-            (auditRes.data.value || []).some(l => l.attribute === 'status_code' && l.valueChangedFrom === 'PLANNING' && l.valueChangedTo === 'ACTIVE'),
-            'Expected AuditLogs entry for status_code PLANNING -> ACTIVE'
+            (auditRes.data.value || []).some(l => l.attribute === 'name' && l.valueChangedFrom === 'Audit Test Project' && l.valueChangedTo === 'Audit Test Project Updated'),
+            'Expected AuditLogs entry for project name update'
         );
     });
 });
