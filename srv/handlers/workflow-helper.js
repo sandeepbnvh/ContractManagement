@@ -109,7 +109,21 @@ async function transitionStatus({
     return await SELECT.one.from(dbEntity).where({ ID: id });
 }
 
+async function assertPartnerActive(req, bpId, docLabel) {
+    if (!bpId) return;
+    const { BusinessPartners } = cds.entities('contractmanagement');
+    if (!BusinessPartners) return;
+    const bp = await SELECT.one.from(BusinessPartners).columns('ID', 'name', 'status_code').where({ ID: bpId });
+    if (bp && ['BLOCKED', 'INACTIVE'].includes(bp.status_code)) {
+        return req.error(
+            400,
+            `Cannot create ${docLabel}: Business Partner '${bp.name || bpId}' is ${bp.status_code}.`
+        );
+    }
+}
+
 module.exports = {
     registerStatusPatchGuard,
-    transitionStatus
+    transitionStatus,
+    assertPartnerActive
 };

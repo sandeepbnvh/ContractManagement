@@ -19,7 +19,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [x] Task 12: Make Project optional on CustomerContracts and handle all code needing it — committed
 - [x] Task 13: POs: consistent status list (fix `ACTIVE` default), approve, close, enforce contract limits incl. concurrent saves — committed
 - [x] Task 14: Projects: fix `PLANNED` vs `PLANNING`, add start, hold, complete actions — committed
-- [ ] Task 15: Block new contracts, POs, and invoices for blocked or inactive partners
+- [x] Task 15: Block new contracts, POs, and invoices for blocked or inactive partners — committed
 
 ## Invoices and Payments
 - [ ] Task 16: Contract & PO limit checks count all saved invoices (incl. unsent DRAFT), excluding only cancelled
