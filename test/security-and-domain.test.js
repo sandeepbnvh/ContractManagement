@@ -82,7 +82,8 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
             username: 'test_admin',
             password: hashPassword('AdminPassword123!'),
             email: 'test_admin@example.com',
-            userType_code: 'ADMIN'
+            userType_code: 'ADMIN',
+            isApproved: true
         });
 
         const regCons1 = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
@@ -121,6 +122,9 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         adminToken = adminLogin.data.token;
         const claims = JSON.parse(Buffer.from(adminToken.split('.')[1], 'base64url').toString('utf8'));
         assert(claims.exp && claims.iat && claims.exp > claims.iat);
+
+        // Admin approves test_cons1 before login
+        await UPDATE(Users).set({ isApproved: true }).where({ ID: cons1UserId });
 
         const cons1Login = await reqJson(baseUrl, 'POST', '/odata/v4/auth/login', {
             username: 'test_cons1',

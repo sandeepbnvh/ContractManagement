@@ -20,6 +20,7 @@ entity Users : cuid, managed {
     lastName           : String(100);
     phone              : String(30);
     companyName        : String(150);
+    isApproved         : Boolean default false;
     userType_code      : String(20);
     userType           : Association to UserTypes on userType.code = userType_code;
     consultant         : Association to Consultants;

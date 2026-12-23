@@ -1,5 +1,5 @@
 const cds = require('@sap/cds');
-const { hashPassword } = require('./auth-helper');
+const { hashPassword, validatePasswordPolicy } = require('./auth-helper');
 
 async function getCurrentUser(srv, currentUsername) {
     const { Users } = srv.entities;
@@ -30,6 +30,9 @@ function registerUsersHandlers(srv) {
         if (req.data.userType_code && req.data.userType_code !== currentUser.userType_code) {
             return req.reject(403, 'Forbidden: You cannot change your own user role.');
         }
+        if (req.data.isApproved !== undefined && req.data.isApproved !== currentUser.isApproved) {
+            return req.reject(403, 'Forbidden: You cannot change your own approval status.');
+        }
     });
 
     // ─── Admin: Reset Password action ────────────────────────────────────────
@@ -41,6 +44,11 @@ function registerUsersHandlers(srv) {
         const { userId, newPassword } = req.data;
         if (!userId || !newPassword) {
             return req.error(400, 'User ID and new password are required.');
+        }
+
+        const pwCheck = validatePasswordPolicy(newPassword);
+        if (!pwCheck.valid) {
+            return req.error(400, pwCheck.reason);
         }
 
         const targetUser = await SELECT.one.from(Users).where({ ID: userId });
