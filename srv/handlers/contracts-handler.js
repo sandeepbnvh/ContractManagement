@@ -157,6 +157,105 @@ function registerContractsHandlers(srv) {
     setupContract(CustomerContracts, dbCC, 'CUSTOMER', 'CC', 'totalValue', LOCKED_CC_FIELDS);
     setupContract(VendorContracts, dbVC, 'VENDOR', 'VC', 'valueLimit', LOCKED_VC_FIELDS);
 
+    // ─── PO workflow actions (approve / close) + contract limit enforcement ──
+    const { CustomerPOs, VendorPOs, CustomerPOItems, VendorPOItems } = srv.entities;
+    const dbCPO = db.CustomerPOs;
+    const dbVPO = db.VendorPOs;
+    const dbCPOI = db.CustomerPOItems;
+    const dbVPOI = db.VendorPOItems;
+
+    // Simple per-contract mutex to serialize concurrent PO limit checks
+    const _limitLocks = new Map();
+    async function withContractLock(key, fn) {
+        const prev = _limitLocks.get(key) || Promise.resolve();
+        let release;
+        const next = new Promise(res => { release = res; });
+        _limitLocks.set(key, prev.then(() => next));
+        await prev;
+        try {
+            return await fn();
+        } finally {
+            release();
+            if (_limitLocks.get(key) === next) _limitLocks.delete(key);
+        }
+    }
+
+    function setupPO(srvPO, dbPO, entityLabel) {
+        if (!srvPO || !dbPO) return;
+        srv.on('approve', srvPO, async (req) => {
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            return transitionStatus({
+                req, dbEntity: dbPO, entityName: entityLabel, id,
+                allowedFrom: ['DRAFT'], toStatus: 'APPROVED',
+                allowedRoles: ['Admin'], reason: req.data?.reason
+            });
+        });
+        srv.on('close', srvPO, async (req) => {
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            return transitionStatus({
+                req, dbEntity: dbPO, entityName: entityLabel, id,
+                allowedFrom: ['APPROVED', 'DRAFT'], toStatus: 'CLOSED',
+                allowedRoles: ['Admin'], reason: req.data?.reason
+            });
+        });
+    }
+    setupPO(CustomerPOs, dbCPO, 'CustomerPOs');
+    setupPO(VendorPOs, dbVPO, 'VendorPOs');
+
+    if (CustomerPOItems && dbCPOI) {
+        const cpoiTargets = [CustomerPOItems];
+        if (CustomerPOItems.drafts) cpoiTargets.push(CustomerPOItems.drafts);
+        srv.before(['CREATE', 'UPDATE'], cpoiTargets, async (req) => {
+            const poId = req.data?.po_ID;
+            const amt = Number(req.data?.allocatedAmount || 0);
+            if (!poId || !amt) return;
+            const po = await SELECT.one.from(dbCPO).where({ ID: poId });
+            if (!po || !po.customerContract_ID) return;
+            await withContractLock(`cc:${po.customerContract_ID}`, async () => {
+                const cc = await SELECT.one.from(dbCC).where({ ID: po.customerContract_ID });
+                if (!cc || cc.totalValue == null) return;
+                const siblingPOs = await SELECT.from(dbCPO).columns('ID').where({ customerContract_ID: cc.ID });
+                const poIds = siblingPOs.map(p => p.ID);
+                const existing = poIds.length > 0
+                    ? await SELECT.from(dbCPOI).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } })
+                    : [];
+                const total = existing
+                    .filter(i => i.ID !== req.data.ID)
+                    .reduce((s, i) => s + Number(i.allocatedAmount || 0), 0) + amt;
+                if (total > Number(cc.totalValue)) {
+                    req.error(400, `PO allocations (${total}) exceed Customer Contract limit (${cc.totalValue}).`);
+                }
+            });
+        });
+    }
+
+    if (VendorPOItems && dbVPOI) {
+        const vpoiTargets = [VendorPOItems];
+        if (VendorPOItems.drafts) vpoiTargets.push(VendorPOItems.drafts);
+        srv.before(['CREATE', 'UPDATE'], vpoiTargets, async (req) => {
+            const poId = req.data?.po_ID;
+            const amt = Number(req.data?.orderedAmount || 0);
+            if (!poId || !amt) return;
+            const po = await SELECT.one.from(dbVPO).where({ ID: poId });
+            if (!po || !po.vendorContract_ID) return;
+            await withContractLock(`vc:${po.vendorContract_ID}`, async () => {
+                const vc = await SELECT.one.from(dbVC).where({ ID: po.vendorContract_ID });
+                if (!vc || vc.valueLimit == null) return;
+                const siblingPOs = await SELECT.from(dbVPO).columns('ID').where({ vendorContract_ID: vc.ID });
+                const poIds = siblingPOs.map(p => p.ID);
+                const existing = poIds.length > 0
+                    ? await SELECT.from(dbVPOI).columns('ID', 'orderedAmount').where({ po_ID: { in: poIds } })
+                    : [];
+                const total = existing
+                    .filter(i => i.ID !== req.data.ID)
+                    .reduce((s, i) => s + Number(i.orderedAmount || 0), 0) + amt;
+                if (total > Number(vc.valueLimit)) {
+                    req.error(400, `PO allocations (${total}) exceed Vendor Contract limit (${vc.valueLimit}).`);
+                }
+            });
+        });
+    }
+
     // ─── Auto-expire overdue ACTIVE contracts ────────────────────────────────
     srv.on('expireOverdueContracts', async (req) => {
         if (!req.user || !req.user.is('Admin')) {
