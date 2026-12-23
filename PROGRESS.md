@@ -22,7 +22,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [x] Task 15: Block new contracts, POs, and invoices for blocked or inactive partners — committed
 
 ## Invoices and Payments
-- [ ] Task 16: Contract & PO limit checks count all saved invoices (incl. unsent DRAFT), excluding only cancelled
+- [x] Task 16: Contract & PO limit checks count all saved invoices (incl. unsent DRAFT), excluding only cancelled — committed
 - [ ] Task 17: Customer invoices: send, cancel (release timesheets), partial & full payments, automatic overdue
 - [ ] Task 18: Vendor invoices: match to PO & approved timesheets, approve, pay; reject duplicate vendor invoice ref
 - [ ] Task 19: Block invoices against closed POs

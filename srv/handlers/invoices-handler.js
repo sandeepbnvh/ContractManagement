@@ -240,9 +240,9 @@ function registerInvoicesHandlers(srv) {
             return req.error(400, 'Customer Invoice must have at least one line item.');
         }
 
-        // Sum prior non-draft invoices (excluding current)
+        // Sum all saved invoices except CANCELLED (includes unsent DRAFT invoices)
         const priorInvoices = await SELECT.from(CustomerInvoices).where({
-            status_code: { '!=': 'DRAFT' },
+            status_code: { '!=': 'CANCELLED' },
             ID: { '!=': currentInvId }
         });
         const priorInvIds = priorInvoices.map(i => i.ID);
@@ -345,9 +345,9 @@ function registerInvoicesHandlers(srv) {
             return req.error(400, 'Vendor Invoice must have at least one line item.');
         }
 
-        // Sum prior approved/received vendor invoices against the same VendorPO
+        // Sum all saved vendor invoices except CANCELLED (includes unsent DRAFT invoices)
         const priorInvoices = await SELECT.from(VendorInvoices).where({
-            status_code: { '!=': 'DRAFT' },
+            status_code: { '!=': 'CANCELLED' },
             ID: { '!=': currentInvId }
         });
         const priorInvIds = priorInvoices.map(i => i.ID);
