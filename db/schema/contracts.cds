@@ -19,6 +19,7 @@ using from './projects';
 /**
  * Legal agreement between your company and the customer.
  */
+@assert.unique: { contractNumber: [ contractNumber ] }
 entity CustomerContracts : cuid, managed {
   contractNumber : String(100);
   description    : String(500);
@@ -77,6 +78,7 @@ entity CustomerPOItems : cuid, managed {
 /**
  * Frame agreement with a vendor/subcontractor agency supplying workforce.
  */
+@assert.unique: { contractNumber: [ contractNumber ] }
 entity VendorContracts : cuid, managed {
   contractNumber : String(100);
   description    : String(500);
@@ -107,6 +109,7 @@ entity VendorContractItems : cuid, managed {
 /**
  * Purchase Order issued BY your company TO the vendor.
  */
+@assert.unique: { poNumber: [ poNumber ] }
 entity VendorPOs : cuid, managed {
   poNumber       : String(100); // Auto-generated (VPO prefix)
   date           : Date;

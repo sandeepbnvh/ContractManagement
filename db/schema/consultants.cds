@@ -33,6 +33,7 @@ entity Users : cuid, managed {
     profilePicFileName : String(255);
 }
 
+@assert.unique: { employeeId: [ employeeId ] }
 entity Consultants : cuid, managed {
     firstName          : String(100) @mandatory;
     lastName           : String(100) @mandatory;
