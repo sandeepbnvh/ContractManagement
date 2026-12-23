@@ -23,6 +23,8 @@ entity CustomerInvoices : cuid, managed {
     billingPeriodEnd   : Date;
     totalAmount        : Decimal(15, 2) @mandatory;
     taxAmount          : Decimal(15, 2);
+    paidAmount         : Decimal(15, 2) default 0;
+    paidAt             : Timestamp;
     currency           : Currency @mandatory;
     dueDate            : Date @mandatory;
     status_code        : String(20) default 'DRAFT'; // DRAFT / SENT / PAID / OVERDUE
@@ -59,6 +61,8 @@ entity VendorInvoices : cuid, managed {
     vendorPO           : Association to contractmanagement.VendorPOs          @mandatory;  // Draws down PO balance
     totalAmount        : Decimal(15, 2) @mandatory;
     taxAmount          : Decimal(15, 2);
+    paidAmount         : Decimal(15, 2) default 0;
+    paidAt             : Timestamp;
     currency           : Currency @mandatory;
     receivedDate       : Date;
     dueDate            : Date; // Calculated from vendor payment terms

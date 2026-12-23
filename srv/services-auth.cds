@@ -140,6 +140,7 @@ annotate BillingService.VendorInvoiceItems with @restrict: [
     { grant: '*', to: 'Admin' },
     { grant: 'READ', to: 'Partner', where: 'invoice.vendor_ID = $user.businessPartnerId' }
 ];
+annotate BillingService.markOverdueInvoices with @(requires: 'Admin');
 annotate BillingService.TimesheetStatuses with @(requires: 'authenticated-user');
 annotate BillingService.TimesheetTypes    with @(requires: 'authenticated-user');
 annotate BillingService.InvoiceStatuses   with @(requires: ['Admin', 'Partner']);
