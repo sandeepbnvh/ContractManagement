@@ -1288,27 +1288,15 @@ annotate service.Users with {
 // UUID FOREIGN KEY TEXT & TEXT-ARRANGEMENT (#TextOnly — never show raw UUIDs)
 // =============================================================================
 
-annotate service.BusinessPartners with {
-    ID @Common.Text : name @Common.TextArrangement : #TextOnly;
-};
-
 annotate service.Consultants with {
-    ID     @Common.Text : fullName @Common.TextArrangement : #TextOnly;
     vendor @Common.Text : vendor.name @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.Projects with {
-    ID       @Common.Text : name @Common.TextArrangement : #TextOnly;
     customer @Common.Text : customer.name @Common.TextArrangement : #TextOnly;
 };
 
-annotate service.ProjectAssignments with {
-    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
-    project    @Common.Text : project.name @Common.TextArrangement : #TextOnly;
-};
-
 annotate service.CustomerContracts with {
-    ID       @Common.Text : contractNumber @Common.TextArrangement : #TextOnly;
     customer @Common.Text : customer.name @Common.TextArrangement : #TextOnly;
     project  @Common.Text : project.name @Common.TextArrangement : #TextOnly;
 };
@@ -1323,12 +1311,10 @@ annotate service.CustomerPOs with {
 };
 
 annotate service.CustomerPOItems with {
-    ID           @Common.Text : itemNumber @Common.TextArrangement : #TextOnly;
-    contractItem @Common.Text : contractItem.itemNumber @Common.TextArrangement : #TextOnly;
+    ID @Common.Text : itemNumber @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.VendorContracts with {
-    ID      @Common.Text : contractNumber @Common.TextArrangement : #TextOnly;
     vendor  @Common.Text : vendor.name @Common.TextArrangement : #TextOnly;
     project @Common.Text : project.name @Common.TextArrangement : #TextOnly;
 };
@@ -1343,44 +1329,20 @@ annotate service.VendorPOs with {
 };
 
 annotate service.VendorPOItems with {
-    ID                 @Common.Text : itemNumber @Common.TextArrangement : #TextOnly;
-    project            @Common.Text : project.name @Common.TextArrangement : #TextOnly;
-    vendorContractItem @Common.Text : vendorContractItem.itemNumber @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.TimesheetHeaders with {
-    ID         @Common.Text : timesheetNumber @Common.TextArrangement : #TextOnly;
-    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.Timesheets with {
-    consultant @Common.Text : consultant.fullName @Common.TextArrangement : #TextOnly;
-    project    @Common.Text : project.name @Common.TextArrangement : #TextOnly;
+    ID @Common.Text : itemNumber @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.CustomerInvoices with {
-    ID               @Common.Text : invoiceNumber @Common.TextArrangement : #TextOnly;
     customer         @Common.Text : customer.name @Common.TextArrangement : #TextOnly;
     project          @Common.Text : project.name @Common.TextArrangement : #TextOnly;
     customerContract @Common.Text : customerContract.contractNumber @Common.TextArrangement : #TextOnly;
     customerPO       @Common.Text : customerPO.poNumber @Common.TextArrangement : #TextOnly;
 };
 
-annotate service.CustomerInvoiceItems with {
-    project              @Common.Text : project.name @Common.TextArrangement : #TextOnly;
-    customerContractItem @Common.Text : customerContractItem.itemNumber @Common.TextArrangement : #TextOnly;
-    customerPOItem       @Common.Text : customerPOItem.itemNumber @Common.TextArrangement : #TextOnly;
-};
-
 annotate service.VendorInvoices with {
-    ID             @Common.Text : invoiceNumber @Common.TextArrangement : #TextOnly;
     vendor         @Common.Text : vendor.name @Common.TextArrangement : #TextOnly;
     vendorContract @Common.Text : vendorContract.contractNumber @Common.TextArrangement : #TextOnly;
     vendorPO       @Common.Text : vendorPO.poNumber @Common.TextArrangement : #TextOnly;
-};
-
-annotate service.VendorInvoiceItems with {
-    vendorPOItem @Common.Text : vendorPOItem.itemNumber @Common.TextArrangement : #TextOnly;
 };
 
 annotate service.Users with {
