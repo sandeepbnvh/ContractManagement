@@ -50,8 +50,8 @@ describe('Phase 1.1: Registration approval, password policy & rate limiting', ()
         if (server) server.close();
     });
 
-    it('rejects weak passwords on register and resetPassword (400)', async () => {
-        const weakReg = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
+    it('rejects weak passwords on resetPassword (400) and confirms register is removed (404)', async () => {
+        const regGone = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
             username: 'weak_cons',
             password: 'password123',
             email: 'weak_cons@example.com',
@@ -59,7 +59,7 @@ describe('Phase 1.1: Registration approval, password policy & rate limiting', ()
             firstName: 'Weak',
             lastName: 'Pass'
         });
-        assert.strictEqual(weakReg.status, 400);
+        assert.strictEqual(regGone.status, 404);
 
         const weakReset = await reqJson(baseUrl, 'POST', '/odata/v4/auth/resetPassword', {
             userId: cds.utils.uuid(),
@@ -68,17 +68,17 @@ describe('Phase 1.1: Registration approval, password policy & rate limiting', ()
         assert.strictEqual(weakReset.status, 400);
     });
 
-    it('blocks self-registered CONSULTANT from logging in until Admin approves', async () => {
-        const regRes = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
+    it('blocks unapproved CONSULTANT from logging in until Admin approves', async () => {
+        const { Users } = cds.entities('contractmanagement');
+        const pendingId = cds.utils.uuid();
+        await INSERT.into(Users).entries({
+            ID: pendingId,
             username: 'pending_cons',
-            password: 'StrongUser!2026',
+            password: hashPassword('StrongUser!2026'),
             email: 'pending_cons@example.com',
-            userType: 'CONSULTANT',
-            firstName: 'Pending',
-            lastName: 'Consultant'
+            userType_code: 'CONSULTANT',
+            isApproved: false
         });
-        assert.strictEqual(regRes.status, 200);
-        assert.strictEqual(regRes.data.isApproved, false);
 
         const blockedLogin = await reqJson(baseUrl, 'POST', '/odata/v4/auth/login', {
             username: 'pending_cons',
@@ -87,8 +87,7 @@ describe('Phase 1.1: Registration approval, password policy & rate limiting', ()
         assert.strictEqual(blockedLogin.status, 403);
 
         // Admin approves the account
-        const { Users } = cds.entities('contractmanagement');
-        await UPDATE(Users).set({ isApproved: true }).where({ ID: regRes.data.ID });
+        await UPDATE(Users).set({ isApproved: true }).where({ ID: pendingId });
 
         const okLogin = await reqJson(baseUrl, 'POST', '/odata/v4/auth/login', {
             username: 'pending_cons',
@@ -113,22 +112,17 @@ describe('Phase 1.1: Registration approval, password policy & rate limiting', ()
         assert.strictEqual(saw429, true, 'Expected 429 Too Many Requests on repeated failed logins');
     });
 
-    it('rate-limits repeated register attempts (429)', async () => {
+    it('rate-limits repeated forgotPassword attempts (429)', async () => {
         let saw429 = false;
-        for (let i = 0; i < 10; i++) {
-            const r = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
-                username: `rl_reg_${i}`,
-                password: 'StrongUser!2026',
-                email: `rl_reg_${i}@example.com`,
-                userType: 'CONSULTANT',
-                firstName: 'Rate',
-                lastName: 'Limited'
+        for (let i = 0; i < 15; i++) {
+            const r = await reqJson(baseUrl, 'POST', '/odata/v4/auth/forgotPassword', {
+                email: `rl_fp_${i}@example.com`
             });
             if (r.status === 429) {
                 saw429 = true;
                 break;
             }
         }
-        assert.strictEqual(saw429, true, 'Expected 429 Too Many Requests on repeated register calls');
+        assert.strictEqual(saw429, true, 'Expected 429 Too Many Requests on repeated forgotPassword calls');
     });
 });

@@ -67,47 +67,53 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         assert.strictEqual(picRes.status, 401);
     });
 
-    it('blocks public ADMIN registration, registers users without exposing password, and issues exp-bound JWTs on login', async () => {
-        const blockedAdmin = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
+    it('confirms public register is removed and issues exp-bound JWTs on login without exposing password', async () => {
+        const blockedReg = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
             username: 'evil_admin',
             password: 'AdminPassword123!',
             email: 'evil_admin@example.com',
             userType: 'ADMIN'
         });
-        assert.strictEqual(blockedAdmin.status, 403);
+        assert.strictEqual(blockedReg.status, 404);
 
-        // Seed test admin directly (as done in initial DB setup)
-        const { Users } = cds.entities('contractmanagement');
-        await INSERT.into(Users).entries({
-            ID: cds.utils.uuid(),
-            username: 'test_admin',
-            password: hashPassword('AdminPassword123!'),
-            email: 'test_admin@example.com',
-            userType_code: 'ADMIN',
-            isApproved: true
-        });
-
-        const regCons1 = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
-            username: 'test_cons1',
-            password: 'ConsPassword123!',
-            email: 'test_cons1@example.com',
-            userType: 'CONSULTANT',
-            firstName: 'Alice',
-            lastName: 'Tester'
-        });
-        assert.strictEqual(regCons1.status, 200);
-        cons1UserId = regCons1.data.ID;
-
-        const regCons2 = await reqJson(baseUrl, 'POST', '/odata/v4/auth/register', {
-            username: 'test_cons2',
-            password: 'ConsPassword456!',
-            email: 'test_cons2@example.com',
-            userType: 'CONSULTANT',
-            firstName: 'Bob',
-            lastName: 'Tester'
-        });
-        assert.strictEqual(regCons2.status, 200);
-        cons2UserId = regCons2.data.ID;
+        // Seed test users directly (public registration removed in Task 9)
+        const { Users, Consultants } = cds.entities('contractmanagement');
+        const c1Id = cds.utils.uuid();
+        const c2Id = cds.utils.uuid();
+        await INSERT.into(Consultants).entries([
+            { ID: c1Id, employeeId: 'EMP9001', firstName: 'Alice', lastName: 'Tester', fullName: 'EMP9001 - Alice Tester', email: 'test_cons1@example.com', billingType: 'HOURLY', status_code: 'ACTIVE' },
+            { ID: c2Id, employeeId: 'EMP9002', firstName: 'Bob', lastName: 'Tester', fullName: 'EMP9002 - Bob Tester', email: 'test_cons2@example.com', billingType: 'HOURLY', status_code: 'ACTIVE' }
+        ]);
+        cons1UserId = cds.utils.uuid();
+        cons2UserId = cds.utils.uuid();
+        await INSERT.into(Users).entries([
+            {
+                ID: cds.utils.uuid(),
+                username: 'test_admin',
+                password: hashPassword('AdminPassword123!'),
+                email: 'test_admin@example.com',
+                userType_code: 'ADMIN',
+                isApproved: true
+            },
+            {
+                ID: cons1UserId,
+                username: 'test_cons1',
+                password: hashPassword('ConsPassword123!'),
+                email: 'test_cons1@example.com',
+                userType_code: 'CONSULTANT',
+                consultant_ID: c1Id,
+                isApproved: false
+            },
+            {
+                ID: cons2UserId,
+                username: 'test_cons2',
+                password: hashPassword('ConsPassword456!'),
+                email: 'test_cons2@example.com',
+                userType_code: 'CONSULTANT',
+                consultant_ID: c2Id,
+                isApproved: false
+            }
+        ]);
 
         const badLogin = await reqJson(baseUrl, 'POST', '/odata/v4/auth/login', {
             username: 'test_admin',
