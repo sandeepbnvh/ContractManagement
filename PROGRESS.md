@@ -4,7 +4,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 
 ## Security and Build
 - [x] Task 1: Whitelist editable profile fields for non-admins on Users, Consultants, BusinessPartners (incl. drafts) — committed
-- [ ] Task 2: Configure trusted proxy for IP extraction & add per-username login failure rate limit
+- [x] Task 2: Configure trusted proxy for IP extraction & add per-username login failure rate limit — committed
 - [ ] Task 3: One-time CLI command to create first Admin (no default password) + ensure existing users not locked out by `isApproved`
 
 ## User Invitations
