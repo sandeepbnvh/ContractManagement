@@ -179,7 +179,7 @@ service BillingService {
 
     @odata.draft.enabled
     entity CustomerInvoices     as projection on my.CustomerInvoices actions {
-        action send(reason : String) returns CustomerInvoices;
+        action sendInvoice(reason : String) returns CustomerInvoices;
         action cancel(reason : String) returns CustomerInvoices;
         action recordPayment(amount : Decimal(15, 2), reason : String) returns CustomerInvoices;
     };
