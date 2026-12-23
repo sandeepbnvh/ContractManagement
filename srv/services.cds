@@ -151,6 +151,9 @@ service ContractingService {
     action expireOverdueContracts() returns {
         expiredCount : Integer;
     };
+    action sendExpiryReminders() returns {
+        sentCount : Integer;
+    };
     entity VendorContractItems   as projection on my.VendorContractItems;
     entity VendorPOs             as projection on my.VendorPOs actions {
         action approve(reason : String) returns VendorPOs;

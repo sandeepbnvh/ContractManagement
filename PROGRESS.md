@@ -28,7 +28,7 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [x] Task 19: Block invoices against closed POs — committed
 
 ## Small-Business Essentials
-- [ ] Task 20: Email reminders 60, 30, and 7 days before contract expiry (sent once each)
+- [x] Task 20: Email reminders 60, 30, and 7 days before contract expiry (sent once each) — committed
 - [ ] Task 21: Excel import with preview & row-level errors + Excel export (permission-scoped)
 - [ ] Task 22: Automated database & attachment backups with documented, tested restore
 - [ ] Task 23: Error logging and alerts without passwords or tokens in logs

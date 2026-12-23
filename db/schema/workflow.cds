@@ -27,3 +27,15 @@ entity ContractVersions : cuid {
     changedBy      : String(100) @mandatory;
     changedAt      : Timestamp   @mandatory;
 }
+
+/**
+ * Tracks sent contract expiry reminders (60/30/7 days) so each is sent at most once.
+ */
+@assert.unique: { oncePerWindow: [ contractType, contractId, daysBefore ] }
+entity ContractExpiryReminders : cuid {
+    contractType : String(20)  @mandatory; // 'CUSTOMER' | 'VENDOR'
+    contractId   : UUID        @mandatory;
+    daysBefore   : Integer     @mandatory; // 60 | 30 | 7
+    sentTo       : String(255) @mandatory;
+    sentAt       : Timestamp   @mandatory;
+}
