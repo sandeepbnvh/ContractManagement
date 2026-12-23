@@ -3,6 +3,7 @@
 const cds = require('@sap/cds');
 const { transitionStatus, assertPartnerActive } = require('./workflow-helper');
 const { getNextSequenceValue } = require('./sequence-helper');
+const { sendEmail } = require('./email-helper');
 
 const LOCKED_CC_FIELDS = ['customer_ID', 'project_ID', 'startDate', 'endDate', 'totalValue', 'currency_code'];
 const LOCKED_VC_FIELDS = ['vendor_ID', 'project_ID', 'startDate', 'endDate', 'valueLimit', 'currency_code'];
@@ -305,6 +306,63 @@ function registerContractsHandlers(srv) {
             }
         }
         return { expiredCount };
+    });
+
+    // ─── Contract expiry email reminders (60, 30, 7 days, sent once each) ────
+    srv.on('sendExpiryReminders', async (req) => {
+        if (!req.user || !req.user.is('Admin')) {
+            return req.reject(403, 'Only Administrators can send expiry reminders.');
+        }
+        const dbReminders = db.ContractExpiryReminders;
+        const dbBP = db.BusinessPartners;
+        const dbUsers = db.Users;
+        const adminUsers = await SELECT.from(dbUsers).columns('email').where({ userType_code: 'ADMIN', isDisabled: { '!=': true } });
+        const fallbackEmail = (adminUsers[0] && adminUsers[0].email) || 'admin@localhost';
+        const windows = [60, 30, 7];
+        const todayMs = new Date(new Date().toISOString().slice(0, 10)).getTime();
+        let sentCount = 0;
+
+        for (const [contractType, dbEntity, bpField] of [
+            ['CUSTOMER', dbCC, 'customer_ID'],
+            ['VENDOR', dbVC, 'vendor_ID']
+        ]) {
+            const active = await SELECT.from(dbEntity).where({ status_code: 'ACTIVE' });
+            for (const c of active) {
+                if (!c.endDate) continue;
+                const daysLeft = Math.ceil((new Date(c.endDate).getTime() - todayMs) / (24 * 60 * 60 * 1000));
+                if (daysLeft < 0) continue;
+
+                // Pick the tightest matching threshold (7, else 30, else 60)
+                const matchedWindow = windows.slice().sort((a, b) => a - b).find(w => daysLeft <= w);
+                if (!matchedWindow) continue;
+
+                const already = await SELECT.one.from(dbReminders).columns('ID').where({
+                    contractType, contractId: c.ID, daysBefore: matchedWindow
+                });
+                if (already) continue;
+
+                const bp = c[bpField] ? await SELECT.one.from(dbBP).columns('name', 'email').where({ ID: c[bpField] }) : null;
+                const sentTo = (bp && bp.email) || fallbackEmail;
+
+                await INSERT.into(dbReminders).entries({
+                    ID: cds.utils.uuid(),
+                    contractType,
+                    contractId: c.ID,
+                    daysBefore: matchedWindow,
+                    sentTo,
+                    sentAt: new Date().toISOString()
+                });
+
+                await sendEmail({
+                    to: sentTo,
+                    subject: `Contract ${c.contractNumber} expires in ${daysLeft} days`,
+                    template: 'contract-expiry-reminder',
+                    text: `Reminder: ${contractType} contract ${c.contractNumber} expires on ${c.endDate} (${daysLeft} days remaining).`
+                });
+                sentCount++;
+            }
+        }
+        return { sentCount };
     });
 }
 
