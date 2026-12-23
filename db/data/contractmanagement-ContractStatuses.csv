@@ -1,5 +1,7 @@
 code,name,descr
 DRAFT,Draft,Contract is in draft
+SUBMITTED,Submitted,Contract is submitted for approval
+APPROVED,Approved,Contract is approved and ready to activate
 ACTIVE,Active,Contract is active and in effect
 EXPIRED,Expired,Contract validity has expired
 TERMINATED,Terminated,Contract has been terminated
