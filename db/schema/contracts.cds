@@ -24,7 +24,7 @@ entity CustomerContracts : cuid, managed {
   contractNumber : String(100);
   description    : String(500);
   customer       : Association to contractmanagement.BusinessPartners @mandatory;
-  project        : Association to contractmanagement.Projects         @mandatory;
+  project        : Association to contractmanagement.Projects; // Optional – master frame agreement
   startDate      : Date                                               @mandatory;
   endDate        : Date                                               @mandatory;
   totalValue     : Decimal(15, 2)                                     @mandatory;
