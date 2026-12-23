@@ -39,6 +39,6 @@ Branch: `feat/production-readiness` (branched from `main` @ `3ef76eb`)
 - [ ] Fix `npm audit` findings without `--force` (list remaining & why)
 - [ ] Move UI and server messages to i18n files
 - [ ] Extract login/invitation logic to its own handler; express access rules in CDS where possible
-- [ ] Check whether MCP & agent packages are needed; remove if unused
+- [x] Check whether MCP & agent packages are needed; remove if unused — committed (removed 145 packages + `@mcp` annotations)
 - [ ] Add cds lint, UI5 linter & npm audit to CI
 - [ ] Propose (no implementation) gradual move to OData V4 & Fiori Elements

@@ -120,8 +120,6 @@ service MasterDataService {
 
 // ─── 3. Contracting & Purchase Orders ────────────────────────────────────────
 @path: 'contracts'
-@protocol: ['odata-v4', 'mcp']
-@mcp
 service ContractingService {
     @odata.draft.enabled
     entity CustomerContracts     as projection on my.CustomerContracts actions {
@@ -216,8 +214,6 @@ service BillingService {
 
 // ─── 5. Analytics, Audit & CAP Native AI ─────────────────────────────────────
 @path: 'analytics'
-@protocol: ['odata-v4', 'mcp']
-@mcp
 service AnalyticsService {
     @readonly
     entity DashboardOverview {
