@@ -21,6 +21,13 @@ entity Users : cuid, managed {
     phone              : String(30);
     companyName        : String(150);
     isApproved         : Boolean default false;
+    isDisabled         : Boolean default false;
+    inviteTokenHash    : String(64);
+    inviteTokenExpires : Timestamp;
+    inviteSentAt       : Timestamp;
+    inviteAcceptedAt   : Timestamp;
+    resetTokenHash     : String(64);
+    resetTokenExpires  : Timestamp;
     userType_code      : String(20);
     userType           : Association to UserTypes on userType.code = userType_code;
     consultant         : Association to Consultants;

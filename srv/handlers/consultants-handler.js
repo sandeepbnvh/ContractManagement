@@ -1,4 +1,5 @@
 const cds = require('@sap/cds');
+const crypto = require('node:crypto');
 const { getNextSequenceValue } = require('./sequence-helper');
 const {
     generateJWT,
@@ -10,6 +11,21 @@ const {
     recordAuthRateLimitFailure,
     clearAuthRateLimit
 } = require('./auth-helper');
+const { getAppUrl, sendEmail } = require('./email-helper');
+
+const INVITE_TTL_MS = 48 * 60 * 60 * 1000;
+
+function hashToken(rawToken) {
+    return crypto.createHash('sha256').update(String(rawToken)).digest('hex');
+}
+
+function generateRawToken() {
+    return crypto.randomBytes(32).toString('base64url');
+}
+
+function buildInviteLink(rawToken) {
+    return `${getAppUrl()}/#/set-password?token=${encodeURIComponent(rawToken)}`;
+}
 
 function getClientIp(req) {
     const httpReq = req.http?.req;
@@ -171,6 +187,10 @@ function registerConsultantsHandlers(srv) {
 
         clearAuthRateLimit('login-user', normalizedUser);
 
+        if (user.isDisabled === true) {
+            return req.reject(403, 'Your account has been disabled. Please contact an Administrator.');
+        }
+
         if (user.isApproved === false) {
             return req.reject(403, 'Your account is pending Administrator approval.');
         }
@@ -192,6 +212,100 @@ function registerConsultantsHandlers(srv) {
             username: user.username,
             consultantId: user.consultant_ID || null,
             businessPartnerId: user.businessPartner_ID || null
+        };
+    });
+
+    // ─── Custom Action: inviteUser (Admin only) ───────────────────────────────
+    srv.on('inviteUser', async (req) => {
+        if (!req.user || !req.user.is('Admin')) {
+            return req.reject(403, 'Only Administrators can invite users.');
+        }
+
+        const { entityType, recordId, email, username } = req.data || {};
+        const role = String(entityType || '').trim().toUpperCase();
+        if (!['CONSULTANT', 'PARTNER'].includes(role)) {
+            return req.error(400, "entityType must be 'CONSULTANT' or 'PARTNER'.");
+        }
+        if (!recordId) {
+            return req.error(400, 'recordId is required.');
+        }
+
+        let targetRecord = null;
+        let existingLink = null;
+        if (role === 'CONSULTANT') {
+            targetRecord = await SELECT.one.from(dbConsultants).where({ ID: recordId });
+            if (!targetRecord) return req.error(404, 'Consultant not found.');
+            existingLink = await SELECT.one.from(dbUsers).columns('ID', 'username').where({ consultant_ID: recordId });
+        } else {
+            targetRecord = await SELECT.one.from(dbBusinessPartners).where({ ID: recordId });
+            if (!targetRecord) return req.error(404, 'Business Partner not found.');
+            existingLink = await SELECT.one.from(dbUsers).columns('ID', 'username').where({ businessPartner_ID: recordId });
+        }
+
+        if (existingLink) {
+            return req.reject(409, `A user account ('${existingLink.username}') is already linked to this ${role === 'CONSULTANT' ? 'Consultant' : 'Business Partner'}.`);
+        }
+
+        const inviteEmail = String(email || targetRecord.email || '').trim();
+        if (!inviteEmail) {
+            return req.error(400, 'Email address is required to send an invitation.');
+        }
+
+        let inviteUsername = String(username || '').trim();
+        if (!inviteUsername) {
+            const base = inviteEmail.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '_').toLowerCase() || role.toLowerCase();
+            inviteUsername = base;
+            const taken = await SELECT.one.from(dbUsers).columns('ID').where({ username: inviteUsername });
+            if (taken) {
+                inviteUsername = `${base}_${crypto.randomBytes(2).toString('hex')}`;
+            }
+        } else {
+            const taken = await SELECT.one.from(dbUsers).columns('ID').where({ username: inviteUsername });
+            if (taken) {
+                return req.reject(409, `Username '${inviteUsername}' is already taken.`);
+            }
+        }
+
+        const rawToken = generateRawToken();
+        const tokenHash = hashToken(rawToken);
+        const nowIso = new Date().toISOString();
+        const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
+        const userId = cds.utils.uuid();
+        const inviteLink = buildInviteLink(rawToken);
+
+        await INSERT.into(dbUsers).entries({
+            ID: userId,
+            username: inviteUsername,
+            password: hashPassword(generateRawToken() + '!Aa1'),
+            email: inviteEmail,
+            firstName: targetRecord.firstName || null,
+            lastName: targetRecord.lastName || null,
+            phone: targetRecord.phone || null,
+            companyName: role === 'PARTNER' ? (targetRecord.name || null) : null,
+            isApproved: true,
+            isDisabled: false,
+            userType_code: role,
+            consultant_ID: role === 'CONSULTANT' ? recordId : null,
+            businessPartner_ID: role === 'PARTNER' ? recordId : null,
+            inviteTokenHash: tokenHash,
+            inviteTokenExpires: expiresAt,
+            inviteSentAt: nowIso
+        });
+
+        await sendEmail({
+            to: inviteEmail,
+            subject: 'You are invited to Contract Management',
+            template: 'user-invite',
+            text: `Hello,\n\nYou have been invited to Contract Management.\nSet your password within 48 hours using this link:\n${inviteLink}\n\nUsername: ${inviteUsername}`
+        });
+
+        return {
+            userId,
+            username: inviteUsername,
+            email: inviteEmail,
+            userType: role,
+            inviteLink,
+            expiresAt
         };
     });
 
