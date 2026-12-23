@@ -1,4 +1,5 @@
 const cds = require('@sap/cds');
+const { assertPartnerActive } = require('./workflow-helper');
 
 function registerInvoicesHandlers(srv) {
     const {
@@ -217,6 +218,10 @@ function registerInvoicesHandlers(srv) {
      */
     srv.before(['CREATE', 'UPDATE'], CustomerInvoices, async (req) => {
         if (req.target.isDraft) return;
+        if (req.event === 'CREATE') {
+            await assertPartnerActive(req, req.data?.customer_ID, 'Customer Invoice');
+            if (req.errors?.length) return;
+        }
 
         const { customerContract_ID, totalAmount } = req.data;
         if (!customerContract_ID) {

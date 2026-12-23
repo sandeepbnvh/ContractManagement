@@ -1,7 +1,7 @@
 'use strict';
 
 const cds = require('@sap/cds');
-const { transitionStatus } = require('./workflow-helper');
+const { transitionStatus, assertPartnerActive } = require('./workflow-helper');
 const { getNextSequenceValue } = require('./sequence-helper');
 
 const LOCKED_CC_FIELDS = ['customer_ID', 'project_ID', 'startDate', 'endDate', 'totalValue', 'currency_code'];
@@ -253,6 +253,28 @@ function registerContractsHandlers(srv) {
                     req.error(400, `PO allocations (${total}) exceed Vendor Contract limit (${vc.valueLimit}).`);
                 }
             });
+        });
+    }
+
+    // ─── Block new contracts & POs for BLOCKED/INACTIVE partners ─────────────
+    if (CustomerContracts) {
+        srv.before('CREATE', CustomerContracts, (req) => assertPartnerActive(req, req.data?.customer_ID, 'Customer Contract'));
+    }
+    if (VendorContracts) {
+        srv.before('CREATE', VendorContracts, (req) => assertPartnerActive(req, req.data?.vendor_ID, 'Vendor Contract'));
+    }
+    if (CustomerPOs) {
+        srv.before('CREATE', CustomerPOs, async (req) => {
+            if (!req.data?.customerContract_ID) return;
+            const cc = await SELECT.one.from(dbCC).columns('customer_ID').where({ ID: req.data.customerContract_ID });
+            if (cc) return assertPartnerActive(req, cc.customer_ID, 'Customer PO');
+        });
+    }
+    if (VendorPOs) {
+        srv.before('CREATE', VendorPOs, async (req) => {
+            if (!req.data?.vendorContract_ID) return;
+            const vc = await SELECT.one.from(dbVC).columns('vendor_ID').where({ ID: req.data.vendorContract_ID });
+            if (vc) return assertPartnerActive(req, vc.vendor_ID, 'Vendor PO');
         });
     }
 
