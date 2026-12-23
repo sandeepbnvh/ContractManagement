@@ -309,6 +309,46 @@ function registerConsultantsHandlers(srv) {
         };
     });
 
+    // ─── Custom Action: acceptInvite (public, single-use hashed token) ────────
+    srv.on('acceptInvite', async (req) => {
+        const clientIp = getClientIp(req);
+        if (!checkAuthRateLimit('accept-invite', clientIp, 15)) {
+            return req.reject(429, 'Too many attempts. Please try again later.');
+        }
+
+        const { token, newPassword } = req.data || {};
+        if (!token || !newPassword) {
+            return req.error(400, 'Invitation token and new password are required.');
+        }
+
+        const pwCheck = validatePasswordPolicy(newPassword);
+        if (!pwCheck.valid) {
+            return req.error(400, pwCheck.reason);
+        }
+
+        const tokenHash = hashToken(token);
+        const user = await SELECT.one.from(dbUsers).where({ inviteTokenHash: tokenHash });
+        if (!user || user.isDisabled === true) {
+            return req.error(400, 'Invalid or expired invitation link.');
+        }
+
+        const expiresMs = user.inviteTokenExpires ? new Date(user.inviteTokenExpires).getTime() : 0;
+        if (!expiresMs || Date.now() > expiresMs) {
+            return req.error(400, 'Invalid or expired invitation link.');
+        }
+
+        const nowIso = new Date().toISOString();
+        await UPDATE(dbUsers).set({
+            password: hashPassword(newPassword),
+            inviteTokenHash: null,
+            inviteTokenExpires: null,
+            inviteAcceptedAt: nowIso,
+            isApproved: true
+        }).where({ ID: user.ID });
+
+        return 'Password set successfully. You can now sign in.';
+    });
+
     } // end if (Users)
 
     if (!Consultants) return;
