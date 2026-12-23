@@ -54,7 +54,7 @@ entity CustomerContractItems : cuid, managed {
 entity CustomerPOs : cuid, managed {
   poNumber         : String(100)                      @mandatory; // Customer-issued PO reference
   date             : Date                             @mandatory;
-  status_code      : String(20) default 'ACTIVE';
+  status_code      : String(20) default 'DRAFT';
   status           : Association to POStatuses
                        on status.code = status_code;
   customerContract : Association to CustomerContracts @mandatory;

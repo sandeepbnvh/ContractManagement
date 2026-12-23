@@ -129,7 +129,10 @@ service ContractingService {
         action amend(newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns CustomerContracts;
     };
     entity CustomerContractItems as projection on my.CustomerContractItems;
-    entity CustomerPOs           as projection on my.CustomerPOs;
+    entity CustomerPOs           as projection on my.CustomerPOs actions {
+        action approve(reason : String) returns CustomerPOs;
+        action close(reason : String) returns CustomerPOs;
+    };
     entity CustomerPOItems       as projection on my.CustomerPOItems;
 
     @odata.draft.enabled
@@ -145,7 +148,10 @@ service ContractingService {
         expiredCount : Integer;
     };
     entity VendorContractItems   as projection on my.VendorContractItems;
-    entity VendorPOs             as projection on my.VendorPOs;
+    entity VendorPOs             as projection on my.VendorPOs actions {
+        action approve(reason : String) returns VendorPOs;
+        action close(reason : String) returns VendorPOs;
+    };
     entity VendorPOItems         as projection on my.VendorPOItems;
 
     @readonly entity ContractStatuses as projection on my.ContractStatuses;
