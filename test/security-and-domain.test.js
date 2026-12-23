@@ -171,7 +171,7 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         assert.strictEqual(ownPic.status, 200);
     });
 
-    it('enforces Consultants ABAC, DashboardOverview, askAssistant, and rejects forged googleAuth', async () => {
+    it('enforces Consultants ABAC, DashboardOverview, askAssistant, and confirms googleAuth is removed', async () => {
         const consRead = await reqJson(baseUrl, 'GET', '/odata/v4/master-data/Consultants', undefined, {
             Authorization: `Bearer ${cons1Token}`
         });
@@ -186,12 +186,10 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         assert.strictEqual(dashRes.data.value[0].ID, 'CURRENT');
         assert.strictEqual(dashRes.data.value[0].totalConsultants, 2);
 
-        const fakeHeader = Buffer.from(JSON.stringify({ alg: 'none' })).toString('base64url');
-        const fakePayload = Buffer.from(JSON.stringify({ email: 'test_admin@example.com' })).toString('base64url');
         const googleRes = await reqJson(baseUrl, 'POST', '/odata/v4/auth/googleAuth', {
-            idToken: `${fakeHeader}.${fakePayload}.fakesig`
+            idToken: 'any-token'
         });
-        assert.strictEqual(googleRes.status, 401);
+        assert.strictEqual(googleRes.status, 404, 'googleAuth action must no longer exist');
 
         const aiRes = await reqJson(
             baseUrl,
