@@ -54,6 +54,12 @@ service AuthService {
         expiresAt  : Timestamp;
     };
 
+    @(requires: 'any')
+    action acceptInvite(
+        token       : String,
+        newPassword : String
+    ) returns String;
+
     action resetPassword(
         userId      : UUID,
         newPassword : String
