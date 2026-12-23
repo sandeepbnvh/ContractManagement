@@ -1,15 +1,13 @@
 const crypto = require('crypto');
 
-const DEV_FALLBACK_SECRET = 'dev-only-contract-mgmt-jwt-secret-change-in-prod';
+const MIN_JWT_SECRET_LENGTH = 32;
 
 function getJwtSecret() {
-    if (process.env.JWT_SECRET) {
-        return process.env.JWT_SECRET;
+    const secret = process.env.JWT_SECRET;
+    if (!secret || secret.length < MIN_JWT_SECRET_LENGTH) {
+        throw new Error(`JWT_SECRET environment variable must be set and at least ${MIN_JWT_SECRET_LENGTH} characters long.`);
     }
-    if (process.env.NODE_ENV === 'production') {
-        throw new Error('JWT_SECRET environment variable must be set in production.');
-    }
-    return DEV_FALLBACK_SECRET;
+    return secret;
 }
 
 /**
