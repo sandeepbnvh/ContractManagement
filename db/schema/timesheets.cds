@@ -28,6 +28,7 @@ entity Timesheets : cuid, managed {
     type                : Association to TimesheetTypes on type.code = type_code;
 }
 
+@assert.unique: { timesheetNumber: [ timesheetNumber ] }
 entity TimesheetHeaders : cuid, managed {
     timesheetNumber : String(50);
     consultant      : Association to contractmanagement.Consultants @mandatory;
