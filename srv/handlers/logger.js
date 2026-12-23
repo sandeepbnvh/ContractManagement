@@ -47,7 +47,16 @@ function formatErrorLog(context, err, meta = {}) {
 }
 
 function logError(context, err, meta = {}) {
-    console.error(formatErrorLog(context, err, meta));
+    const line = formatErrorLog(context, err, meta);
+    console.error(line);
+    const webhookUrl = process.env.ALERT_WEBHOOK_URL;
+    if (webhookUrl && typeof fetch === 'function') {
+        fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: line
+        }).catch(() => { /* never crash on alert delivery failure */ });
+    }
 }
 
 module.exports = {
