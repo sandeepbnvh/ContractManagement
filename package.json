@@ -6,10 +6,8 @@
   },
   "dependencies": {
     "@cap-js-community/odata-v2-adapter": "^1.16.3",
-    "@cap-js/agents": "^0.9.11",
     "@cap-js/change-tracking": "^2.2.3",
     "@cap-js/hana": "^2",
-    "@cap-js/mcp": "^1.6.0",
     "@cap-js/postgres": "^3.1.3",
     "@sap/cds": "^10",
     "@sap/cds-common-content": "^3.2.0",
@@ -20,7 +18,6 @@
     "passport-jwt": "^4.0.1"
   },
   "devDependencies": {
-    "@cap-js/mcp-server": "^0.0.8",
     "@cap-js/sqlite": "^2.4",
     "@sap/cds-dk": "^10",
     "cds-plugin-ui5": "^0.17.5"
@@ -29,6 +26,7 @@
     "build:ui": "npm --prefix app/contractmanagement_ui run build",
     "start": "cds-serve",
     "test": "node --test test/*.test.js",
+    "watch:supabase": "CDS_ENV=supabase cds watch --livereload false",
     "watch-contractmanagement_ui": "cds watch --open contractmanagementui/index.html?sap-ui-xx-viewCache=false --livereload false"
   },
   "private": true,
@@ -54,11 +52,30 @@
         }
       }
     },
+    "[supabase]": {
+      "requires": {
+        "db": {
+          "kind": "postgres",
+          "credentials": {
+            "url": null,
+            "ssl": {
+              "rejectUnauthorized": false
+            }
+          },
+          "pool": {
+            "acquireTimeoutMillis": 15000,
+            "min": 0,
+            "max": 10
+          }
+        }
+      }
+    },
     "[production]": {
       "requires": {
         "db": {
           "kind": "postgres",
           "credentials": {
+            "url": null,
             "ssl": {
               "rejectUnauthorized": false
             }
