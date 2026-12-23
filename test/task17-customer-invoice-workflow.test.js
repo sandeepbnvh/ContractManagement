@@ -80,7 +80,7 @@ describe('Task 17: Customer invoice send, cancel (release timesheets), partial/f
     after(() => { if (server) server.close(); });
 
     it('sends invoice, marks overdue past dueDate, records partial and full payment', async () => {
-        const sent = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)/BillingService.send`, { reason: 'Issued' }, adminToken);
+        const sent = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)/BillingService.sendInvoice`, { reason: 'Issued' }, adminToken);
         assert.strictEqual(sent.status, 200);
         assert.strictEqual(sent.data.status_code, 'SENT');
 

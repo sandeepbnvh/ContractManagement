@@ -310,7 +310,7 @@ function registerInvoicesHandlers(srv) {
     // ─── Customer Invoice workflow actions (send / cancel / recordPayment / overdue) ──
     const dbCI = cds.entities('contractmanagement').CustomerInvoices;
     if (CustomerInvoices && dbCI) {
-        srv.on('send', CustomerInvoices, async (req) => {
+        srv.on('sendInvoice', CustomerInvoices, async (req) => {
             const id = req.params?.[0]?.ID || req.params?.[0];
             return transitionStatus({
                 req, dbEntity: dbCI, entityName: 'CustomerInvoices', id,
