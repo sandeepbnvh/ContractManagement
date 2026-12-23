@@ -1,5 +1,5 @@
 const cds = require('@sap/cds');
-const { assertPartnerActive } = require('./workflow-helper');
+const { assertPartnerActive, transitionStatus } = require('./workflow-helper');
 
 function registerInvoicesHandlers(srv) {
     const {
@@ -299,6 +299,91 @@ function registerInvoicesHandlers(srv) {
             }
         }
     });
+
+    // ─── Customer Invoice workflow actions (send / cancel / recordPayment / overdue) ──
+    const dbCI = cds.entities('contractmanagement').CustomerInvoices;
+    if (CustomerInvoices && dbCI) {
+        srv.on('send', CustomerInvoices, async (req) => {
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            return transitionStatus({
+                req, dbEntity: dbCI, entityName: 'CustomerInvoices', id,
+                allowedFrom: ['DRAFT'], toStatus: 'SENT',
+                allowedRoles: ['Admin'], reason: req.data?.reason
+            });
+        });
+
+        srv.on('cancel', CustomerInvoices, async (req) => {
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            const updated = await transitionStatus({
+                req, dbEntity: dbCI, entityName: 'CustomerInvoices', id,
+                allowedFrom: ['DRAFT', 'SENT', 'OVERDUE'], toStatus: 'CANCELLED',
+                allowedRoles: ['Admin'], reason: req.data?.reason
+            });
+            if (updated) {
+                const items = await SELECT.from(CustomerInvoiceItems).columns('ID').where({ invoice_ID: id });
+                const itemIds = items.map(i => i.ID);
+                if (itemIds.length > 0) {
+                    await UPDATE(Timesheets)
+                        .set({ customerInvoiceItem_ID: null, customerInvoice_ID: null })
+                        .where({ customerInvoiceItem_ID: { in: itemIds } });
+                }
+                await UPDATE(Timesheets)
+                    .set({ customerInvoiceItem_ID: null, customerInvoice_ID: null })
+                    .where({ customerInvoice_ID: id });
+            }
+            return updated;
+        });
+
+        srv.on('recordPayment', CustomerInvoices, async (req) => {
+            if (!req.user || !req.user.is('Admin')) {
+                return req.reject(403, 'Only Administrators can record payments.');
+            }
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            const amt = Number(req.data?.amount || 0);
+            if (!(amt > 0)) {
+                return req.error(400, 'Payment amount must be greater than zero.');
+            }
+            const inv = await SELECT.one.from(dbCI).where({ ID: id });
+            if (!inv) return req.error(404, 'Customer Invoice not found.');
+            if (!['SENT', 'PARTIALLY_PAID', 'OVERDUE'].includes(inv.status_code)) {
+                return req.reject(409, `Cannot record payment for invoice in status '${inv.status_code}'.`);
+            }
+            const newPaid = Number((Number(inv.paidAmount || 0) + amt).toFixed(2));
+            const total = Number(inv.totalAmount || 0);
+            if (newPaid > total + 0.009) {
+                return req.error(400, `Payment (${amt}) exceeds remaining balance (${(total - Number(inv.paidAmount || 0)).toFixed(2)}).`);
+            }
+            const toStatus = newPaid >= total - 0.009 ? 'PAID' : 'PARTIALLY_PAID';
+            const extraSet = { paidAmount: newPaid };
+            if (toStatus === 'PAID') extraSet.paidAt = new Date().toISOString();
+
+            return transitionStatus({
+                req, dbEntity: dbCI, entityName: 'CustomerInvoices', id,
+                allowedFrom: ['SENT', 'PARTIALLY_PAID', 'OVERDUE'], toStatus,
+                allowedRoles: ['Admin'], reason: req.data?.reason || `Payment of ${amt}`,
+                extraSet
+            });
+        });
+
+        srv.on('markOverdueInvoices', async (req) => {
+            if (!req.user || !req.user.is('Admin')) {
+                return req.reject(403, 'Only Administrators can run overdue check.');
+            }
+            const today = new Date().toISOString().slice(0, 10);
+            const overdue = await SELECT.from(dbCI).columns('ID').where({
+                status_code: { in: ['SENT', 'PARTIALLY_PAID'] },
+                dueDate: { '<': today }
+            });
+            for (const row of overdue) {
+                await transitionStatus({
+                    req, dbEntity: dbCI, entityName: 'CustomerInvoices', id: row.ID,
+                    allowedFrom: ['SENT', 'PARTIALLY_PAID'], toStatus: 'OVERDUE',
+                    allowedRoles: ['Admin'], reason: 'Auto-marked overdue past dueDate'
+                });
+            }
+            return { overdueCount: overdue.length };
+        });
+    }
 
     // ─── ABAC: Scope CustomerInvoice reads for Partner users ─────────────────
     srv.before('READ', CustomerInvoices, async (req) => {

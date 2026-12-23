@@ -177,8 +177,16 @@ service BillingService {
     entity Timesheets           as projection on my.Timesheets;
 
     @odata.draft.enabled
-    entity CustomerInvoices     as projection on my.CustomerInvoices;
+    entity CustomerInvoices     as projection on my.CustomerInvoices actions {
+        action send(reason : String) returns CustomerInvoices;
+        action cancel(reason : String) returns CustomerInvoices;
+        action recordPayment(amount : Decimal(15, 2), reason : String) returns CustomerInvoices;
+    };
     entity CustomerInvoiceItems as projection on my.CustomerInvoiceItems;
+
+    action markOverdueInvoices() returns {
+        overdueCount : Integer;
+    };
 
     @odata.draft.enabled
     entity VendorInvoices       as projection on my.VendorInvoices;
