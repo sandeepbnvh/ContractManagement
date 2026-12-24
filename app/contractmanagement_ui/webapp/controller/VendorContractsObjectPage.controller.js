@@ -57,6 +57,31 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onApproveContract() { this._contractAction("approve", "Approve Contract", false); },
         onActivateContract() { this._contractAction("activate", "Activate Contract", false); },
         onTerminateContract() { this._contractAction("terminate", "Terminate Contract", true); },
+        onRenewContract() {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Renew Vendor Contract",
+                message: "Enter the new end date to renew this vendor contract.",
+                requireReason: true,
+                extraInputs: [{ key: "newEndDate", label: "New End Date (YYYY-MM-DD)", placeholder: "2027-12-31", required: true }],
+                url: `/odata/v4/contracts/VendorContracts(${sId})/ContractingService.renew`
+            });
+        },
+        onAmendContract() {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Amend Vendor Contract",
+                message: "Update vendor contract value limit or end date (creates version history).",
+                requireReason: true,
+                extraInputs: [
+                    { key: "newValueLimit", label: "New Value Limit", type: "Number", placeholder: "e.g. 80000" },
+                    { key: "newEndDate", label: "New End Date (YYYY-MM-DD)", placeholder: "2027-12-31" }
+                ],
+                url: `/odata/v4/contracts/VendorContracts(${sId})/ContractingService.amend`
+            });
+        },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;
