@@ -57,7 +57,7 @@
             </tnt:sideContent>
 
             <tnt:mainContents>
-                <App class="sapUiSizeCompact" id="app"/>
+                <App id="app"/>
             </tnt:mainContents>
         </tnt:ToolPage>
     </App>

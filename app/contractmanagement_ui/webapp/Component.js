@@ -1,9 +1,10 @@
 sap.ui.define([
     "sap/ui/core/UIComponent",
+    "sap/ui/Device",
     "contractmanagementui/model/models",
     "sap/m/IllustrationPool",
     "sap/ui/core/IconPool"
-], (UIComponent, models, IllustrationPool, IconPool) => {
+], (UIComponent, Device, models, IllustrationPool, IconPool) => {
     "use strict";
 
     return UIComponent.extend("contractmanagementui.Component", {
@@ -18,6 +19,11 @@ sap.ui.define([
             UIComponent.prototype.init.apply(this, arguments);
 
             this.setModel(models.createDeviceModel(), "device");
+
+            // Apply compact density only on desktop; cozy on touch devices (tablet/phone)
+            if (document && document.body) {
+                document.body.classList.add(Device.system.desktop ? "sapUiSizeCompact" : "sapUiSizeCozy");
+            }
 
             const oTntSet = {
                 setFamily: "tnt",
