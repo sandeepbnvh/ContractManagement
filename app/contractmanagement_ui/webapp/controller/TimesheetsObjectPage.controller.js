@@ -461,19 +461,20 @@ sap.ui.define([
             }
         },
 
-        async _transitionStatus(sNewStatus, sLabel) {
+        async _transitionStatus(sAction, sLabel, sReason) {
             const sId = this.getView().getModel("tsModel").getProperty("/header/ID");
             if (!sId) return;
             this.getView().setBusy(true);
             try {
+                const oBody = sReason ? { reason: sReason } : {};
                 await this._apiFetch(
-                    `/odata/v4/billing/TimesheetHeaders(${sId})`,
-                    { method: "PATCH", body: JSON.stringify({ status_code: sNewStatus }) }
+                    `/odata/v4/billing/TimesheetHeaders(${sId})/BillingService.${sAction}`,
+                    { method: "POST", body: JSON.stringify(oBody) }
                 );
                 MessageToast.show(`Timesheet ${sLabel}.`);
                 await this._loadTimesheet(sId);
             } catch (err) {
-                MessageBox.error(err.message || `Failed to update status to ${sNewStatus}.`);
+                MessageBox.error(err.message || `Failed to ${sAction} timesheet.`);
             } finally {
                 this.getView().setBusy(false);
             }
@@ -483,7 +484,7 @@ sap.ui.define([
             MessageBox.confirm("Submit this timesheet for approval?", {
                 onClose: (sAction) => {
                     if (sAction === MessageBox.Action.OK) {
-                        this._transitionStatus("SUBMITTED", "submitted for approval");
+                        this._transitionStatus("submit", "submitted for approval");
                     }
                 }
             });
@@ -493,19 +494,21 @@ sap.ui.define([
             MessageBox.confirm("Approve this timesheet for billing?", {
                 onClose: (sAction) => {
                     if (sAction === MessageBox.Action.OK) {
-                        this._transitionStatus("APPROVED", "approved");
+                        this._transitionStatus("approve", "approved");
                     }
                 }
             });
         },
 
         onRejectTimesheet() {
-            MessageBox.confirm("Reject this timesheet and send it back for correction?", {
-                onClose: (sAction) => {
-                    if (sAction === MessageBox.Action.OK) {
-                        this._transitionStatus("REJECTED", "rejected");
-                    }
-                }
+            const sId = this.getView().getModel("tsModel").getProperty("/header/ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Reject Timesheet",
+                message: "Please enter a reason for rejecting this timesheet.",
+                requireReason: true,
+                url: `/odata/v4/billing/TimesheetHeaders(${sId})/BillingService.rejectTimesheet`,
+                onSuccess: () => this._loadTimesheet(sId)
             });
         },
 

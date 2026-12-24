@@ -167,7 +167,11 @@ service ContractingService {
 // ─── 4. Billing & Timesheets ─────────────────────────────────────────────────
 @path: 'billing'
 service BillingService {
-    entity TimesheetHeaders     as projection on my.TimesheetHeaders;
+    entity TimesheetHeaders     as projection on my.TimesheetHeaders actions {
+        action submit(reason : String)  returns TimesheetHeaders;
+        action approve(reason : String)         returns TimesheetHeaders;
+        action rejectTimesheet(reason : String) returns TimesheetHeaders;
+    };
     entity Timesheets           as projection on my.Timesheets;
 
     entity CustomerInvoices     as projection on my.CustomerInvoices actions {
