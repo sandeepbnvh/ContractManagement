@@ -200,9 +200,14 @@
 					"target": "Login"
 				},
 				{
-					"name": "Registrationform",
-					"pattern": "Registration",
-					"target": "Registrationform"
+					"name": "SetPassword",
+					"pattern": "set-password:?query:",
+					"target": "SetPassword"
+				},
+				{
+					"name": "ResetPassword",
+					"pattern": "reset-password:?query:",
+					"target": "ResetPassword"
 				},
 				{
 					"name": "dashboard",
@@ -340,9 +345,13 @@
 					"viewName": "Login",
 					"viewId": "Login"
 				},
-				"Registrationform": {
-					"viewName": "Registrationform",
-					"viewId": "Registrationform"
+				"SetPassword": {
+					"viewName": "SetPassword",
+					"viewId": "SetPassword"
+				},
+				"ResetPassword": {
+					"viewName": "ResetPassword",
+					"viewId": "ResetPassword"
 				},
 				"dashboard": {
 					"viewName": "dashboard",
