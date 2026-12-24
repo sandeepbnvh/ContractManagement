@@ -1,10 +1,12 @@
 'use strict';
 
+const nodemailer = require('nodemailer');
+
 /**
- * Lightweight email helper.
- * When SMTP_HOST is not configured, emails are captured in an in-memory outbox
- * (safe for development/tests) and only non-sensitive metadata is logged.
- * NEVER logs raw passwords, invite tokens, or reset tokens.
+ * Production-ready email helper using nodemailer with mandatory TLS.
+ * In development/test (when SMTP_HOST is not set), emails are captured in an
+ * in-memory outbox. In production, missing SMTP configuration fails clearly.
+ * NEVER logs raw passwords, invite tokens, reset tokens, or message bodies.
  */
 
 const _outbox = [];
@@ -14,25 +16,67 @@ function getAppUrl() {
     return raw.replace(/\/+$/, '');
 }
 
+function getSmtpConfig() {
+    const host = process.env.SMTP_HOST;
+    const port = Number(process.env.SMTP_PORT || 587);
+    const user = process.env.SMTP_USER;
+    const pass = process.env.SMTP_PASS;
+    const from = process.env.MAIL_FROM;
+    return { host, port, user, pass, from };
+}
+
+function hasFullSmtpConfig(cfg) {
+    return Boolean(cfg.host && cfg.port && cfg.user && cfg.pass && cfg.from);
+}
+
 async function sendEmail({ to, subject, text, template }) {
-    const message = {
-        to,
-        subject,
-        text,
-        template: template || 'generic',
-        sentAt: new Date().toISOString()
-    };
+    const cfg = getSmtpConfig();
+    const isProd = process.env.NODE_ENV === 'production';
 
-    _outbox.push(message);
-
-    // Keep outbox bounded in long-running dev processes
-    if (_outbox.length > 500) {
-        _outbox.shift();
+    if (!cfg.host) {
+        if (isProd) {
+            throw new Error('SMTP configuration is missing in production. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and MAIL_FROM.');
+        }
+        const message = {
+            to,
+            subject,
+            text,
+            template: template || 'generic',
+            sentAt: new Date().toISOString()
+        };
+        _outbox.push(message);
+        if (_outbox.length > 500) _outbox.shift();
+        console.info(`[email] outbox template=${message.template} to=${to} subject="${subject}"`);
+        return { mode: 'outbox', sent: true, sentAt: message.sentAt };
     }
 
-    // Log ONLY non-sensitive metadata (no body/links/tokens)
-    console.info(`[email] queued template=${message.template} to=${to} subject="${subject}"`);
-    return { queued: true, sentAt: message.sentAt };
+    if (!hasFullSmtpConfig(cfg)) {
+        throw new Error('Incomplete SMTP configuration. Required: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM.');
+    }
+
+    const transporter = nodemailer.createTransport({
+        host: cfg.host,
+        port: cfg.port,
+        secure: cfg.port === 465,
+        requireTLS: true,
+        tls: {
+            minVersion: 'TLSv1.2'
+        },
+        auth: {
+            user: cfg.user,
+            pass: cfg.pass
+        }
+    });
+
+    const info = await transporter.sendMail({
+        from: cfg.from,
+        to,
+        subject,
+        text
+    });
+
+    console.info(`[email] smtp template=${template || 'generic'} to=${to} subject="${subject}" id=${info.messageId || 'n/a'}`);
+    return { mode: 'smtp', sent: true, messageId: info.messageId, sentAt: new Date().toISOString() };
 }
 
 function getOutbox() {
@@ -45,6 +89,7 @@ function clearOutbox() {
 
 module.exports = {
     getAppUrl,
+    getSmtpConfig,
     sendEmail,
     getOutbox,
     clearOutbox
