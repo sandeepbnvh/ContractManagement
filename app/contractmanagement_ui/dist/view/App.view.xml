@@ -32,21 +32,32 @@
             <tnt:sideContent>
                 <tnt:SideNavigation id="sidenav" expanded="{uiModel>/sideExpanded}" visible="{uiModel>/authenticated}" itemSelect="onItemSelect">
                     <tnt:NavigationList>
-                        <tnt:NavigationListItem icon="sap-icon://home" text="Business Overview" key="home"/>
-                     
-                        <tnt:NavigationListItem icon="sap-icon://group" text="Business Partners" key="businesspartners" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://employee" text="Consultants" key="consultants" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://project-definition-triangle" text="Projects" key="projects" visible="true"/>
-                        <tnt:NavigationListItem icon="sap-icon://customer-and-contacts" text="Customer Contracts" key="customercontracts" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://customer-financial-agreement" text="Vendor Contracts" key="vendorcontracts" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://sales-order" text="Customer POs" key="customerpos" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://supplier" text="Vendor POs" key="vendorpos" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://money-bills" text="Customer Invoices (AR)" key="customerinvoices" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://receipt" text="Vendor Invoices (AP)" key="vendorinvoices" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://timesheet" text="Timesheets" key="timesheets" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'CONSULTANT' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://bar-chart" text="Reports &amp; Exports" key="reports" visible="true"/>
-                        <tnt:NavigationListItem icon="sap-icon://history" text="Audit Trail (Change Logs)" key="auditlogs" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
-                        <tnt:NavigationListItem icon="sap-icon://user-settings" text="User Management" key="users" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
+                        <tnt:NavigationListItem icon="sap-icon://home" text="Home" key="home"/>
+
+                        <tnt:NavigationListGroup text="Sales" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }">
+                            <tnt:NavigationListItem icon="sap-icon://customer-and-contacts" text="Customer Contracts" key="customercontracts"/>
+                            <tnt:NavigationListItem icon="sap-icon://sales-order" text="Customer Orders" key="customerpos"/>
+                            <tnt:NavigationListItem icon="sap-icon://money-bills" text="Customer Invoices" key="customerinvoices"/>
+                        </tnt:NavigationListGroup>
+
+                        <tnt:NavigationListGroup text="Purchases" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }">
+                            <tnt:NavigationListItem icon="sap-icon://customer-financial-agreement" text="Vendor Contracts" key="vendorcontracts"/>
+                            <tnt:NavigationListItem icon="sap-icon://supplier" text="Vendor Orders" key="vendorpos"/>
+                            <tnt:NavigationListItem icon="sap-icon://receipt" text="Vendor Bills" key="vendorinvoices"/>
+                        </tnt:NavigationListGroup>
+
+                        <tnt:NavigationListGroup text="Work">
+                            <tnt:NavigationListItem icon="sap-icon://project-definition-triangle" text="Projects" key="projects"/>
+                            <tnt:NavigationListItem icon="sap-icon://timesheet" text="Timesheets" key="timesheets" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'CONSULTANT' }"/>
+                            <tnt:NavigationListItem icon="sap-icon://employee" text="Consultants" key="consultants" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
+                            <tnt:NavigationListItem icon="sap-icon://bar-chart" text="Reports" key="reports"/>
+                        </tnt:NavigationListGroup>
+
+                        <tnt:NavigationListGroup text="Admin" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }">
+                            <tnt:NavigationListItem icon="sap-icon://group" text="Companies" key="businesspartners"/>
+                            <tnt:NavigationListItem icon="sap-icon://user-settings" text="Users" key="users" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
+                            <tnt:NavigationListItem icon="sap-icon://history" text="Activity Log" key="auditlogs" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
+                        </tnt:NavigationListGroup>
                     </tnt:NavigationList>
                     <tnt:fixedItem>
                         <tnt:NavigationList>
@@ -57,7 +68,7 @@
             </tnt:sideContent>
 
             <tnt:mainContents>
-                <App class="sapUiSizeCompact" id="app"/>
+                <App id="app"/>
             </tnt:mainContents>
         </tnt:ToolPage>
     </App>
