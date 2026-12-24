@@ -16,6 +16,9 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             await oModel.metadataLoaded(true);
             if (sKey === "new") {
                 oUi.setData({ editable: true, isNew: true });
+                if (oModel.hasPendingChanges && oModel.hasPendingChanges()) {
+                    oModel.resetChanges();
+                }
                 const oCtx = oModel.createEntry("/Users", { properties: { IsActiveEntity: true, userType_code: "CONSULTANT" } });
                 this.getView().setBindingContext(oCtx);
             } else {
@@ -24,7 +27,14 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 this.loadCollaborationData(sKey);
             }
         },
-        onBackToList() { this.getRouter().navTo("UsersList"); },
+        onBackToList() {
+            const oModel = this.getView().getModel();
+            const oCtx = this.getView().getBindingContext();
+            if (this.getView().getModel("ui").getProperty("/isNew") && oCtx && oModel.deleteCreatedEntry) {
+                oModel.deleteCreatedEntry(oCtx);
+            }
+            this.getRouter().navTo("UsersList");
+        },
         onEdit() { this.getView().getModel("ui").setProperty("/editable", true); },
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
