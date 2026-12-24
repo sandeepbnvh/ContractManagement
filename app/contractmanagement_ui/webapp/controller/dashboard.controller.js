@@ -108,7 +108,7 @@ sap.ui.define([
                 const [rPrj, rTsH, rTs] = await Promise.all([
                     fetch("/odata/v4/master-data/Projects?$top=50", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
                     fetch("/odata/v4/billing/TimesheetHeaders?$top=50&$orderby=modifiedAt desc", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
-                    fetch("/odata/v4/billing/Timesheets?$top=500&$select=ID,hoursWorked,status_code", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
+                    fetch("/odata/v4/billing/Timesheets?$select=ID,hoursWorked,status_code", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
                 ]);
 
                 const aPrj = rPrj?.value || [];
