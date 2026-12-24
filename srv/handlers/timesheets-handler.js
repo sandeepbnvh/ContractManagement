@@ -116,6 +116,45 @@ function registerTimesheetsHandlers(srv) {
         }
     });
 
+    // ─── Non-Admin Edit/Delete Lock: only DRAFT or REJECTED timesheets ───────
+    const EDITABLE_TS_STATUSES = new Set(['DRAFT', 'REJECTED']);
+    srv.before(['UPDATE', 'PATCH', 'DELETE'], TimesheetHeaders, async (req) => {
+        if (req.user && req.user.is('Admin')) return;
+        const headerId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
+        if (!headerId) return;
+        const hdr = await SELECT.one.from(TimesheetHeaders).columns('ID', 'status_code').where({ ID: headerId });
+        if (hdr && !EDITABLE_TS_STATUSES.has(hdr.status_code)) {
+            return req.reject(403, `Forbidden: Timesheet is '${hdr.status_code}'. Only DRAFT or REJECTED timesheets can be modified or deleted.`);
+        }
+    });
+
+    srv.before(['CREATE', 'UPDATE', 'PATCH', 'DELETE'], Timesheets, async (req) => {
+        if (req.user && req.user.is('Admin')) return;
+        if (req.event === 'CREATE') {
+            const parentId = req.data?.header_ID;
+            if (parentId) {
+                const hdr = await SELECT.one.from(TimesheetHeaders).columns('ID', 'status_code').where({ ID: parentId });
+                if (hdr && !EDITABLE_TS_STATUSES.has(hdr.status_code)) {
+                    return req.reject(403, `Forbidden: Cannot add entries to a '${hdr.status_code}' timesheet.`);
+                }
+            }
+            return;
+        }
+        const targetId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
+        if (!targetId) return;
+        const existing = await SELECT.one.from(Timesheets).columns('ID', 'status_code', 'header_ID').where({ ID: targetId });
+        if (!existing) return;
+        if (!EDITABLE_TS_STATUSES.has(existing.status_code)) {
+            return req.reject(403, `Forbidden: Timesheet entry is '${existing.status_code}'. Only DRAFT or REJECTED entries can be modified or deleted.`);
+        }
+        if (existing.header_ID) {
+            const hdr = await SELECT.one.from(TimesheetHeaders).columns('ID', 'status_code').where({ ID: existing.header_ID });
+            if (hdr && !EDITABLE_TS_STATUSES.has(hdr.status_code)) {
+                return req.reject(403, `Forbidden: Timesheet header is '${hdr.status_code}'. Only DRAFT or REJECTED entries can be modified or deleted.`);
+            }
+        }
+    });
+
     // ─── Billing Lock: Prevent editing or deleting already-billed timesheets ─
     const preventBilledTimesheetMutation = async (req) => {
         const targetId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
