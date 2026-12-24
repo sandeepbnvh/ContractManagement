@@ -22,7 +22,9 @@ describe('Phase 2.1: Draft CustomerInvoice timesheet release', () => {
     let baseUrl;
     let adminHeaders;
     let db;
+    let bpId;
     let ccId;
+    let ccItemId;
     let tsId;
 
     before(async () => {
@@ -40,7 +42,7 @@ describe('Phase 2.1: Draft CustomerInvoice timesheet release', () => {
         const login = await reqJson(baseUrl, 'POST', '/odata/v4/auth/login', { username: 'p2_admin', password: 'StrongAdmin!2026' });
         adminHeaders = { Authorization: `Bearer ${login.data.token}` };
 
-        const bpId = cds.utils.uuid();
+        bpId = cds.utils.uuid();
         const consId = cds.utils.uuid();
         const projId = cds.utils.uuid();
         ccId = cds.utils.uuid();
@@ -51,67 +53,43 @@ describe('Phase 2.1: Draft CustomerInvoice timesheet release', () => {
         await INSERT.into(db.Projects).entries({ ID: projId, projectCode: 'PRJ20260001', name: 'Alpha', customer_ID: bpId, status_code: 'ACTIVE' });
         await INSERT.into(db.ProjectAssignments).entries({ ID: cds.utils.uuid(), project_ID: projId, consultant_ID: consId, customSellRate: 100, currency_code: 'USD' });
         await INSERT.into(db.CustomerContracts).entries({ ID: ccId, contractNumber: 'CC20260001', customer_ID: bpId, project_ID: projId, totalValue: 50000, currency_code: 'USD', status_code: 'ACTIVE' });
-        await INSERT.into(db.CustomerContractItems).entries({ ID: cds.utils.uuid(), contract_ID: ccId, itemNumber: '10', targetValue: 50000, currency_code: 'USD' });
+        ccItemId = cds.utils.uuid();
+        await INSERT.into(db.CustomerContractItems).entries({ ID: ccItemId, contract_ID: ccId, itemNumber: '10', targetValue: 50000, currency_code: 'USD' });
         await INSERT.into(db.Timesheets).entries({ ID: tsId, consultant_ID: consId, project_ID: projId, date: '2026-06-01', hoursWorked: 8, taskDetails: 'Work', status_code: 'APPROVED' });
     });
 
     after(() => { if (server) server.close(); });
 
-    it('releases timesheets when a draft CustomerInvoice is discarded', async () => {
-        const draft = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', { status_code: 'DRAFT' }, adminHeaders);
-        assert.strictEqual(draft.status, 201);
-        const draftId = draft.data.ID;
+    it('disables OData draft editing on CustomerInvoices (draftEdit returns 404)', async () => {
+        const inv = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
+            customer_ID: bpId, customerContract_ID: ccId, totalAmount: 800, currency_code: 'USD', dueDate: '2026-07-01', status_code: 'DRAFT',
+            items: [{ itemNumber: '10', description: 'Work', quantity: 8, rate: 100, amount: 800, customerContractItem_ID: ccItemId }]
+        }, adminHeaders);
+        assert.strictEqual(inv.status, 201);
+        const invId = inv.data.ID;
 
-        const patch = await reqJson(baseUrl, 'PATCH', `/odata/v4/billing/CustomerInvoices(ID=${draftId},IsActiveEntity=false)`, { customerContract_ID: ccId }, adminHeaders);
-        assert.strictEqual(patch.status, 200);
+        const edit = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invId})/BillingService.draftEdit`, {}, adminHeaders);
+        assert.strictEqual(edit.status, 404, 'draftEdit must not exist once drafts are removed');
 
-        const tsLinked = await SELECT.one.from(db.Timesheets).where({ ID: tsId });
-        assert.ok(tsLinked.customerInvoiceItem_ID, 'Expected draft PATCH to link timesheet');
-
-        // Discard draft
-        const del = await reqJson(baseUrl, 'DELETE', `/odata/v4/billing/CustomerInvoices(ID=${draftId},IsActiveEntity=false)`, undefined, adminHeaders);
+        const del = await reqJson(baseUrl, 'DELETE', `/odata/v4/billing/CustomerInvoices(${invId})`, undefined, adminHeaders);
         assert.ok([200, 204].includes(del.status));
-
-        const ts = await SELECT.one.from(db.Timesheets).where({ ID: tsId });
-        assert.strictEqual(ts.customerInvoiceItem_ID, null, 'Timesheet must be released when draft invoice is discarded');
-        assert.strictEqual(ts.customerInvoice_ID, null, 'Timesheet helper invoice link must be cleared');
     });
 
-    it('releases timesheets when contract is cleared on a draft CustomerInvoice', async () => {
-        const draft = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', { status_code: 'DRAFT' }, adminHeaders);
-        const draftId = draft.data.ID;
+    it('keeps timesheets unlinked when cancelling a DRAFT CustomerInvoice', async () => {
+        const inv = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
+            customer_ID: bpId, customerContract_ID: ccId, totalAmount: 800, currency_code: 'USD', dueDate: '2026-07-01', status_code: 'DRAFT',
+            items: [{ itemNumber: '10', description: 'Work', quantity: 8, rate: 100, amount: 800, customerContractItem_ID: ccItemId }]
+        }, adminHeaders);
+        assert.strictEqual(inv.status, 201);
+        const invId = inv.data.ID;
 
-        await reqJson(baseUrl, 'PATCH', `/odata/v4/billing/CustomerInvoices(ID=${draftId},IsActiveEntity=false)`, { customerContract_ID: ccId }, adminHeaders);
-        const tsLinked = await SELECT.one.from(db.Timesheets).where({ ID: tsId });
-        assert.ok(tsLinked.customerInvoiceItem_ID);
+        await UPDATE(db.Timesheets).set({ customerInvoice_ID: invId }).where({ ID: tsId });
 
-        await reqJson(baseUrl, 'PATCH', `/odata/v4/billing/CustomerInvoices(ID=${draftId},IsActiveEntity=false)`, { customerContract_ID: null }, adminHeaders);
-        const tsReleased = await SELECT.one.from(db.Timesheets).where({ ID: tsId });
-        assert.strictEqual(tsReleased.customerInvoiceItem_ID, null);
-        assert.strictEqual(tsReleased.customerInvoice_ID, null);
-
-        await reqJson(baseUrl, 'DELETE', `/odata/v4/billing/CustomerInvoices(ID=${draftId},IsActiveEntity=false)`, undefined, adminHeaders);
-    });
-
-    it('releases timesheets when a draft CustomerInvoiceItem is deleted', async () => {
-        const draft = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', { status_code: 'DRAFT' }, adminHeaders);
-        assert.strictEqual(draft.status, 201);
-        const draftId = draft.data.ID;
-
-        await reqJson(baseUrl, 'PATCH', `/odata/v4/billing/CustomerInvoices(ID=${draftId},IsActiveEntity=false)`, { customerContract_ID: ccId }, adminHeaders);
-
-        const itemsRes = await reqJson(baseUrl, 'GET', `/odata/v4/billing/CustomerInvoices(ID=${draftId},IsActiveEntity=false)/items`, undefined, adminHeaders);
-        assert.strictEqual(itemsRes.data.value.length, 1);
-        const itemId = itemsRes.data.value[0].ID;
-
-        const delItem = await reqJson(baseUrl, 'DELETE', `/odata/v4/billing/CustomerInvoiceItems(ID=${itemId},IsActiveEntity=false)`, undefined, adminHeaders);
-        assert.ok([200, 204].includes(delItem.status));
+        const cancel = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invId})/BillingService.cancel`, { reason: 'Release' }, adminHeaders);
+        assert.strictEqual(cancel.status, 200);
 
         const ts = await SELECT.one.from(db.Timesheets).where({ ID: tsId });
-        assert.strictEqual(ts.customerInvoiceItem_ID, null, 'Timesheet must be released when its draft invoice item is deleted');
+        assert.strictEqual(ts.customerInvoiceItem_ID, null);
         assert.strictEqual(ts.customerInvoice_ID, null);
-
-        // Clean up draft
-        await reqJson(baseUrl, 'DELETE', `/odata/v4/billing/CustomerInvoices(ID=${draftId},IsActiveEntity=false)`, undefined, adminHeaders);
     });
 });

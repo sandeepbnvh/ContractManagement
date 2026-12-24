@@ -46,8 +46,9 @@ function registerInvoicesHandlers(srv) {
     }
 
     /**
-     * Release timesheets when a draft CustomerInvoice is discarded.
+     * Draft-only handlers (registered only when @odata.draft.enabled is active).
      */
+    if (CustomerInvoices.drafts && CustomerInvoiceItems.drafts) {
     srv.before('DELETE', CustomerInvoices.drafts, async (req) => {
         const draftId = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
         await releaseTimesheetsForDraftInvoice(draftId);
@@ -212,6 +213,7 @@ function registerInvoicesHandlers(srv) {
             })
             .where({ ID: draftId });
     });
+    } // end draft-only handlers
 
     /**
      * Before activation of a CustomerInvoice: validate contract cap and PO allocation.

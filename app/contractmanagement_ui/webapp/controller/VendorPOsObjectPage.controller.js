@@ -18,11 +18,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/VendorPOs", { properties: { IsActiveEntity: true, status_code: "DRAFT" } });
+                const oCtx = oModel.createEntry("/VendorPOs", { properties: { status_code: "DRAFT" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/VendorPOs(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "vendorContract,status" } });
+                this.getView().bindElement({ path: `/VendorPOs(guid'${sKey}')`, parameters: { expand: "vendorContract,status" } });
                 this.loadCollaborationData(sKey);
             }
         },

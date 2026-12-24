@@ -48,26 +48,25 @@ describe('Task 14: Projects PLANNING default & start/hold/complete actions', () 
             name: 'Workflow Project',
             customer_ID: bpId,
             startDate: '2026-01-01',
-            endDate: '2026-12-31',
-            IsActiveEntity: true
+            endDate: '2026-12-31'
         }, adminToken);
         assert.strictEqual(res.status, 201);
         assert.strictEqual(res.data.status_code, 'PLANNING', 'Default must be PLANNING, not PLANNED');
         projId = res.data.ID;
 
-        const started = await reqJson(baseUrl, 'POST', `/odata/v4/master-data/Projects(ID=${projId},IsActiveEntity=true)/MasterDataService.start`, { reason: 'Kickoff' }, adminToken);
+        const started = await reqJson(baseUrl, 'POST', `/odata/v4/master-data/Projects(${projId})/MasterDataService.start`, { reason: 'Kickoff' }, adminToken);
         assert.strictEqual(started.status, 200);
         assert.strictEqual(started.data.status_code, 'ACTIVE');
 
-        const held = await reqJson(baseUrl, 'POST', `/odata/v4/master-data/Projects(ID=${projId},IsActiveEntity=true)/MasterDataService.hold`, { reason: 'Budget pause' }, adminToken);
+        const held = await reqJson(baseUrl, 'POST', `/odata/v4/master-data/Projects(${projId})/MasterDataService.hold`, { reason: 'Budget pause' }, adminToken);
         assert.strictEqual(held.status, 200);
         assert.strictEqual(held.data.status_code, 'ON_HOLD');
 
-        const resumed = await reqJson(baseUrl, 'POST', `/odata/v4/master-data/Projects(ID=${projId},IsActiveEntity=true)/MasterDataService.start`, { reason: 'Resume' }, adminToken);
+        const resumed = await reqJson(baseUrl, 'POST', `/odata/v4/master-data/Projects(${projId})/MasterDataService.start`, { reason: 'Resume' }, adminToken);
         assert.strictEqual(resumed.status, 200);
         assert.strictEqual(resumed.data.status_code, 'ACTIVE');
 
-        const done = await reqJson(baseUrl, 'POST', `/odata/v4/master-data/Projects(ID=${projId},IsActiveEntity=true)/MasterDataService.complete`, { reason: 'Delivered' }, adminToken);
+        const done = await reqJson(baseUrl, 'POST', `/odata/v4/master-data/Projects(${projId})/MasterDataService.complete`, { reason: 'Delivered' }, adminToken);
         assert.strictEqual(done.status, 200);
         assert.strictEqual(done.data.status_code, 'COMPLETED');
     });

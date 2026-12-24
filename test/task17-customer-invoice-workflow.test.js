@@ -80,7 +80,7 @@ describe('Task 17: Customer invoice send, cancel (release timesheets), partial/f
     after(() => { if (server) server.close(); });
 
     it('sends invoice, marks overdue past dueDate, records partial and full payment', async () => {
-        const sent = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)/BillingService.sendInvoice`, { reason: 'Issued' }, adminToken);
+        const sent = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invId})/BillingService.sendInvoice`, { reason: 'Issued' }, adminToken);
         assert.strictEqual(sent.status, 200);
         assert.strictEqual(sent.data.status_code, 'SENT');
 
@@ -88,19 +88,19 @@ describe('Task 17: Customer invoice send, cancel (release timesheets), partial/f
         assert.strictEqual(overdue.status, 200);
         assert.ok(overdue.data.overdueCount >= 1);
 
-        const part = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)/BillingService.recordPayment`, { amount: 400, reason: 'Wire 1' }, adminToken);
+        const part = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invId})/BillingService.recordPayment`, { amount: 400, reason: 'Wire 1' }, adminToken);
         assert.strictEqual(part.status, 200);
         assert.strictEqual(part.data.status_code, 'PARTIALLY_PAID');
         assert.strictEqual(Number(part.data.paidAmount), 400);
 
-        const full = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)/BillingService.recordPayment`, { amount: 600, reason: 'Wire 2' }, adminToken);
+        const full = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invId})/BillingService.recordPayment`, { amount: 600, reason: 'Wire 2' }, adminToken);
         assert.strictEqual(full.status, 200);
         assert.strictEqual(full.data.status_code, 'PAID');
         assert.strictEqual(Number(full.data.paidAmount), 1000);
     });
 
     it('cancelling a customer invoice releases linked timesheets', async () => {
-        const can = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invCancelId},IsActiveEntity=true)/BillingService.cancel`, { reason: 'Billing error' }, adminToken);
+        const can = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invCancelId})/BillingService.cancel`, { reason: 'Billing error' }, adminToken);
         assert.strictEqual(can.status, 200);
         assert.strictEqual(can.data.status_code, 'CANCELLED');
 

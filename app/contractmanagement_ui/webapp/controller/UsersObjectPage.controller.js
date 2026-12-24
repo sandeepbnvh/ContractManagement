@@ -19,11 +19,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/Users", { properties: { IsActiveEntity: true, userType_code: "CONSULTANT" } });
+                const oCtx = oModel.createEntry("/Users", { properties: { userType_code: "CONSULTANT" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/Users(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "userType,consultant,businessPartner" } });
+                this.getView().bindElement({ path: `/Users(guid'${sKey}')`, parameters: { expand: "userType,consultant,businessPartner" } });
                 this.loadCollaborationData(sKey);
             }
         },

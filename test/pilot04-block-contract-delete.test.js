@@ -59,22 +59,22 @@ describe('Pilot Task 4: Block DELETE on non-DRAFT contracts or contracts with PO
     after(() => { if (server) server.close(); });
 
     it('blocks deleting a SUBMITTED contract (409)', async () => {
-        const res = await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(ID=${ccSubmittedId},IsActiveEntity=true)`, undefined, adminToken);
+        const res = await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(${ccSubmittedId})`, undefined, adminToken);
         assert.strictEqual(res.status, 409);
     });
 
     it('blocks deleting a DRAFT contract that has POs (409)', async () => {
-        const res = await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(ID=${ccWithPoId},IsActiveEntity=true)`, undefined, adminToken);
+        const res = await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(${ccWithPoId})`, undefined, adminToken);
         assert.strictEqual(res.status, 409);
     });
 
     it('blocks deleting a DRAFT contract that has invoices (409)', async () => {
-        const res = await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(ID=${ccWithInvId},IsActiveEntity=true)`, undefined, adminToken);
+        const res = await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(${ccWithInvId})`, undefined, adminToken);
         assert.strictEqual(res.status, 409);
     });
 
     it('allows deleting an empty DRAFT contract with no POs or invoices (204)', async () => {
-        const res = await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(ID=${ccEmptyDraftId},IsActiveEntity=true)`, undefined, adminToken);
+        const res = await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(${ccEmptyDraftId})`, undefined, adminToken);
         assert.strictEqual(res.status, 204);
     });
 });

@@ -121,7 +121,9 @@ function registerConsultantsHandlers(srv) {
         }
     };
     srv.before(['CREATE', 'UPDATE', 'PATCH'], Consultants, calculateFullName);
-    srv.before(['CREATE', 'UPDATE', 'PATCH'], 'Consultants.drafts', calculateFullName);
+    if (Consultants.drafts) {
+        srv.before(['CREATE', 'UPDATE', 'PATCH'], 'Consultants.drafts', calculateFullName);
+    }
 
     // ─── Validate EXTERNAL_VENDOR consultant has a vendor link ───────────────
     srv.before(['CREATE', 'UPDATE'], Consultants, async (req) => {

@@ -49,8 +49,7 @@ describe('Task 12: Project is optional on CustomerContracts', () => {
             startDate: '2026-01-01',
             endDate: '2026-12-31',
             totalValue: 200000,
-            currency_code: 'USD',
-            IsActiveEntity: true
+            currency_code: 'USD'
         }, adminToken);
         assert.strictEqual(res.status, 201, `Expected 201, got ${res.status}: ${JSON.stringify(res.data)}`);
         assert.strictEqual(res.data.project_ID || null, null);

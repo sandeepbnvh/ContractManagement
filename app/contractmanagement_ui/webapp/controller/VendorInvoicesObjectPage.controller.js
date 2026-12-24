@@ -19,11 +19,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/VendorInvoices", { properties: { IsActiveEntity: true, status_code: "RECEIVED", currency_code: "USD" } });
+                const oCtx = oModel.createEntry("/VendorInvoices", { properties: { status_code: "RECEIVED", currency_code: "USD" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/VendorInvoices(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "vendor,vendorContract,vendorPO,currency,status" } });
+                this.getView().bindElement({ path: `/VendorInvoices(guid'${sKey}')`, parameters: { expand: "vendor,vendorContract,vendorPO,currency,status" } });
                 this.loadCollaborationData(sKey);
             }
         },
@@ -45,7 +45,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             this.runWorkflowAction({
                 title: "Approve Vendor Invoice",
                 message: "Approve this Vendor Invoice for payment?",
-                url: `/odata/v4/billing/VendorInvoices(ID=${sId},IsActiveEntity=true)/BillingService.approve`
+                url: `/odata/v4/billing/VendorInvoices(${sId})/BillingService.approve`
             });
         },
         onPayInvoice() {
@@ -55,7 +55,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 title: "Pay Vendor Invoice",
                 message: "Record full payment for this Vendor Invoice?",
                 requireReason: true,
-                url: `/odata/v4/billing/VendorInvoices(ID=${sId},IsActiveEntity=true)/BillingService.pay`
+                url: `/odata/v4/billing/VendorInvoices(${sId})/BillingService.pay`
             });
         },
         onCancelInvoice() {
@@ -65,7 +65,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 title: "Cancel Vendor Invoice",
                 message: "Cancel this Vendor Invoice?",
                 requireReason: true,
-                url: `/odata/v4/billing/VendorInvoices(ID=${sId},IsActiveEntity=true)/BillingService.cancel`
+                url: `/odata/v4/billing/VendorInvoices(${sId})/BillingService.cancel`
             });
         },
         onDelete() {

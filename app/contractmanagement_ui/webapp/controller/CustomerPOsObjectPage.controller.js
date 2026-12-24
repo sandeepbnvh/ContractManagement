@@ -18,11 +18,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/CustomerPOs", { properties: { IsActiveEntity: true, status_code: "ACTIVE" } });
+                const oCtx = oModel.createEntry("/CustomerPOs", { properties: { status_code: "ACTIVE" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/CustomerPOs(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "customerContract,status" } });
+                this.getView().bindElement({ path: `/CustomerPOs(guid'${sKey}')`, parameters: { expand: "customerContract,status" } });
                 this.loadCollaborationData(sKey);
             }
         },

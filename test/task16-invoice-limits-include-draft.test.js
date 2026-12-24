@@ -81,7 +81,7 @@ describe('Task 16: Invoice limits count saved DRAFT invoices, exclude only CANCE
     it('rejects a new invoice of 4000 when a saved DRAFT of 7000 already exists (cap 10000)', async () => {
         const res = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
             customer_ID: bpId, project_ID: projId, customerContract_ID: ccId,
-            totalAmount: 4000, currency_code: 'USD', dueDate: '2026-07-01', IsActiveEntity: true,
+            totalAmount: 4000, currency_code: 'USD', dueDate: '2026-07-01',
             items: [{ itemNumber: '10', description: 'New line', quantity: 40, rate: 100, amount: 4000, project_ID: projId, customerContractItem_ID: ccItemId }]
         }, adminToken);
         assert.strictEqual(res.status, 400, `Expected 400 because DRAFT (7000) + 4000 > 10000, got ${res.status}`);
@@ -90,7 +90,7 @@ describe('Task 16: Invoice limits count saved DRAFT invoices, exclude only CANCE
     it('allows a new invoice of 3000 (DRAFT 7000 + 3000 = 10000, CANCELLED 9000 ignored)', async () => {
         const res = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
             customer_ID: bpId, project_ID: projId, customerContract_ID: ccId,
-            totalAmount: 3000, currency_code: 'USD', dueDate: '2026-07-01', IsActiveEntity: true,
+            totalAmount: 3000, currency_code: 'USD', dueDate: '2026-07-01',
             items: [{ itemNumber: '10', description: 'Exact fit', quantity: 30, rate: 100, amount: 3000, project_ID: projId, customerContractItem_ID: ccItemId }]
         }, adminToken);
         assert.strictEqual(res.status, 201, `Expected 201, got ${res.status}: ${JSON.stringify(res.data)}`);

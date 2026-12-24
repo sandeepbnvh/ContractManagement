@@ -58,7 +58,7 @@ describe('Task 15: Block new contracts, POs, and invoices for blocked/inactive p
     it('blocks new CustomerContract for BLOCKED customer (400)', async () => {
         const res = await reqJson(baseUrl, 'POST', '/odata/v4/contracts/CustomerContracts', {
             description: 'Should fail', customer_ID: blockedBpId,
-            startDate: '2026-01-01', endDate: '2026-12-31', totalValue: 5000, currency_code: 'USD', IsActiveEntity: true
+            startDate: '2026-01-01', endDate: '2026-12-31', totalValue: 5000, currency_code: 'USD'
         }, adminToken);
         assert.strictEqual(res.status, 400);
     });
@@ -66,7 +66,7 @@ describe('Task 15: Block new contracts, POs, and invoices for blocked/inactive p
     it('blocks new VendorContract for INACTIVE vendor (400)', async () => {
         const res = await reqJson(baseUrl, 'POST', '/odata/v4/contracts/VendorContracts', {
             description: 'Should fail', vendor_ID: inactiveBpId,
-            startDate: '2026-01-01', endDate: '2026-12-31', valueLimit: 5000, currency_code: 'USD', IsActiveEntity: true
+            startDate: '2026-01-01', endDate: '2026-12-31', valueLimit: 5000, currency_code: 'USD'
         }, adminToken);
         assert.strictEqual(res.status, 400);
     });
@@ -74,7 +74,7 @@ describe('Task 15: Block new contracts, POs, and invoices for blocked/inactive p
     it('blocks new CustomerInvoice for BLOCKED customer (400)', async () => {
         const res = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
             customer_ID: blockedBpId, project_ID: projId, customerContract_ID: activeCcId,
-            totalAmount: 500, currency_code: 'USD', dueDate: '2026-06-01', IsActiveEntity: true
+            totalAmount: 500, currency_code: 'USD', dueDate: '2026-06-01'
         }, adminToken);
         assert.strictEqual(res.status, 400);
         assert.match(res.data?.error?.message || '', /BLOCKED|INACTIVE/i);

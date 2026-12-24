@@ -5,7 +5,6 @@ using { sap.changelog } from '@cap-js/change-tracking';
 @path: 'auth'
 @cds.server.body_parser.limit: '5mb'
 service AuthService {
-    @odata.draft.enabled
     entity Users as projection on my.Users excluding { password, inviteTokenHash, resetTokenHash };
 
     @readonly entity UserTypes               as projection on my.UserTypes;
@@ -94,13 +93,10 @@ service AuthService {
 // ─── 2. Master Data ──────────────────────────────────────────────────────────
 @path: 'master-data'
 service MasterDataService {
-    @odata.draft.enabled
     entity BusinessPartners   as projection on my.BusinessPartners;
 
-    @odata.draft.enabled
     entity Consultants        as projection on my.Consultants;
 
-    @odata.draft.enabled
     entity Projects           as projection on my.Projects actions {
         action start(reason : String) returns Projects;
         action hold(reason : String) returns Projects;
@@ -121,7 +117,6 @@ service MasterDataService {
 // ─── 3. Contracting & Purchase Orders ────────────────────────────────────────
 @path: 'contracts'
 service ContractingService {
-    @odata.draft.enabled
     entity CustomerContracts     as projection on my.CustomerContracts actions {
         action submit(reason : String) returns CustomerContracts;
         action approve(reason : String) returns CustomerContracts;
@@ -137,7 +132,6 @@ service ContractingService {
     };
     entity CustomerPOItems       as projection on my.CustomerPOItems;
 
-    @odata.draft.enabled
     entity VendorContracts       as projection on my.VendorContracts actions {
         action submit(reason : String) returns VendorContracts;
         action approve(reason : String) returns VendorContracts;
@@ -173,11 +167,9 @@ service ContractingService {
 // ─── 4. Billing & Timesheets ─────────────────────────────────────────────────
 @path: 'billing'
 service BillingService {
-    @odata.draft.enabled
     entity TimesheetHeaders     as projection on my.TimesheetHeaders;
     entity Timesheets           as projection on my.Timesheets;
 
-    @odata.draft.enabled
     entity CustomerInvoices     as projection on my.CustomerInvoices actions {
         action sendInvoice(reason : String) returns CustomerInvoices;
         action cancel(reason : String) returns CustomerInvoices;
@@ -189,7 +181,6 @@ service BillingService {
         overdueCount : Integer;
     };
 
-    @odata.draft.enabled
     entity VendorInvoices       as projection on my.VendorInvoices actions {
         action approve(reason : String) returns VendorInvoices;
         action pay(reason : String) returns VendorInvoices;

@@ -19,11 +19,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/Consultants", { properties: { IsActiveEntity: true, billingType: "HOURLY", source_code: "INTERNAL", status_code: "ACTIVE", currency_code: "USD" } });
+                const oCtx = oModel.createEntry("/Consultants", { properties: { billingType: "HOURLY", source_code: "INTERNAL", status_code: "ACTIVE", currency_code: "USD" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/Consultants(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "status,vendor,currency,country" } });
+                this.getView().bindElement({ path: `/Consultants(guid'${sKey}')`, parameters: { expand: "status,vendor,currency,country" } });
                 this.loadCollaborationData(sKey);
             }
         },
