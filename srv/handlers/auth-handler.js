@@ -211,12 +211,12 @@ function registerAuthHandlers(srv) {
         const tokenHash = hashToken(token);
         const user = await SELECT.one.from(dbUsers).where({ inviteTokenHash: tokenHash });
         if (!user || user.isDisabled === true) {
-            return req.error(400, 'Invalid or expired invitation link.');
+            return req.error(400, 'This invitation link is invalid or has already been used.');
         }
 
         const expiresMs = user.inviteTokenExpires ? new Date(user.inviteTokenExpires).getTime() : 0;
         if (!expiresMs || Date.now() > expiresMs) {
-            return req.error(400, 'Invalid or expired invitation link.');
+            return req.error(400, 'This invitation link has expired. Please ask your Administrator to resend it.');
         }
 
         await UPDATE(dbUsers).set({
@@ -348,11 +348,11 @@ function registerAuthHandlers(srv) {
         const tokenHash = hashToken(token);
         const user = await SELECT.one.from(dbUsers).where({ resetTokenHash: tokenHash });
         if (!user || user.isDisabled === true) {
-            return req.error(400, 'Invalid or expired reset link.');
+            return req.error(400, 'This password reset link is invalid or has already been used.');
         }
         const expiresMs = user.resetTokenExpires ? new Date(user.resetTokenExpires).getTime() : 0;
         if (!expiresMs || Date.now() > expiresMs) {
-            return req.error(400, 'Invalid or expired reset link.');
+            return req.error(400, 'This password reset link has expired. Please request a new reset link.');
         }
 
         await UPDATE(dbUsers).set({
