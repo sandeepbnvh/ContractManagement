@@ -72,7 +72,7 @@ describe('Pilot Task 5: Limits, concurrent saves, partial payments, cancellation
     it('rejects invoice exceeding PO item allocation even when contract cap has headroom', async () => {
         const res = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
             customer_ID: bpId, project_ID: projId, customerContract_ID: ccId, customerPO_ID: poId,
-            totalAmount: 2500, currency_code: 'USD', dueDate: '2026-06-01', IsActiveEntity: true,
+            totalAmount: 2500, currency_code: 'USD', dueDate: '2026-06-01',
             items: [{
                 itemNumber: '10', description: 'Over PO', quantity: 25, rate: 100, amount: 2500,
                 project_ID: projId, customerContractItem_ID: ccItemId, customerPOItem_ID: poItemId
@@ -85,17 +85,15 @@ describe('Pilot Task 5: Limits, concurrent saves, partial payments, cancellation
     it('serializes concurrent PO item additions so total never exceeds contract limit', async () => {
         // Existing PO item is 2000; contract cap is 10000 -> remaining 8000.
         // Fire two concurrent 6000 additions; at most ONE may succeed.
-        await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.draftEdit`, {}, adminToken);
         const [r1, r2] = await Promise.all([
-            reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(ID=${poId},IsActiveEntity=false)/items`, {
+            reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(${poId})/items`, {
                 itemNumber: '20', allocatedAmount: 6000, currency_code: 'USD', contractItem_ID: ccItemId
             }, adminToken),
-            reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(ID=${poId},IsActiveEntity=false)/items`, {
+            reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(${poId})/items`, {
                 itemNumber: '30', allocatedAmount: 6000, currency_code: 'USD', contractItem_ID: ccItemId
             }, adminToken)
         ]);
         const successes = [r1, r2].filter(r => r.status >= 200 && r.status < 300).length;
-        await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=false)`, undefined, adminToken);
         assert.ok(successes <= 1, `Concurrent PO additions must not both succeed beyond cap (succeeded: ${successes})`);
     });
 
@@ -103,34 +101,34 @@ describe('Pilot Task 5: Limits, concurrent saves, partial payments, cancellation
         const db = cds.entities('contractmanagement');
         const inv1 = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
             customer_ID: bpId, project_ID: projId, customerContract_ID: ccId,
-            totalAmount: 1000, currency_code: 'USD', dueDate: '2026-07-01', IsActiveEntity: true,
+            totalAmount: 1000, currency_code: 'USD', dueDate: '2026-07-01',
             items: [{ itemNumber: '10', description: 'Pay test', quantity: 10, rate: 100, amount: 1000, project_ID: projId, customerContractItem_ID: ccItemId }]
         }, adminToken);
         assert.strictEqual(inv1.status, 201);
         const id1 = inv1.data.ID;
 
-        await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${id1},IsActiveEntity=true)/BillingService.sendInvoice`, {}, adminToken);
+        await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${id1})/BillingService.sendInvoice`, {}, adminToken);
 
-        const over = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${id1},IsActiveEntity=true)/BillingService.recordPayment`, { amount: 1100 }, adminToken);
+        const over = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${id1})/BillingService.recordPayment`, { amount: 1100 }, adminToken);
         assert.strictEqual(over.status, 400);
 
-        const p1 = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${id1},IsActiveEntity=true)/BillingService.recordPayment`, { amount: 400 }, adminToken);
+        const p1 = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${id1})/BillingService.recordPayment`, { amount: 400 }, adminToken);
         assert.strictEqual(p1.data.status_code, 'PARTIALLY_PAID');
-        const p2 = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${id1},IsActiveEntity=true)/BillingService.recordPayment`, { amount: 600 }, adminToken);
+        const p2 = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${id1})/BillingService.recordPayment`, { amount: 600 }, adminToken);
         assert.strictEqual(p2.data.status_code, 'PAID');
 
         // Cancellation releases timesheet
         const tsId = cds.utils.uuid();
         const inv2 = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
             customer_ID: bpId, project_ID: projId, customerContract_ID: ccId,
-            totalAmount: 500, currency_code: 'USD', dueDate: '2026-08-01', IsActiveEntity: true,
+            totalAmount: 500, currency_code: 'USD', dueDate: '2026-08-01',
             items: [{ itemNumber: '10', description: 'TS bill', quantity: 5, rate: 100, amount: 500, project_ID: projId, customerContractItem_ID: ccItemId }]
         }, adminToken);
         await INSERT.into(db.Timesheets).entries({
             ID: tsId, consultant_ID: consId, project_ID: projId, workDate: '2026-03-01', hours: 5,
             status_code: 'APPROVED', customerInvoice_ID: inv2.data.ID
         });
-        const cancelled = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${inv2.data.ID},IsActiveEntity=true)/BillingService.cancel`, { reason: 'Reissue' }, adminToken);
+        const cancelled = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${inv2.data.ID})/BillingService.cancel`, { reason: 'Reissue' }, adminToken);
         assert.strictEqual(cancelled.data.status_code, 'CANCELLED');
         const ts = await SELECT.one.from(db.Timesheets).where({ ID: tsId });
         assert.strictEqual(ts.customerInvoice_ID, null);

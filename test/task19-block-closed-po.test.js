@@ -78,7 +78,7 @@ describe('Task 19: Block invoices against CLOSED POs', () => {
     it('blocks CustomerInvoice against CLOSED CustomerPO (400)', async () => {
         const res = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
             customer_ID: custId, project_ID: projId, customerContract_ID: ccId, customerPO_ID: closedCpoId,
-            totalAmount: 1000, currency_code: 'USD', dueDate: '2026-06-01', IsActiveEntity: true,
+            totalAmount: 1000, currency_code: 'USD', dueDate: '2026-06-01',
             items: [{ itemNumber: '10', description: 'Line', quantity: 10, rate: 100, amount: 1000, project_ID: projId, customerContractItem_ID: ccItemId }]
         }, adminToken);
         assert.strictEqual(res.status, 400);
@@ -89,7 +89,7 @@ describe('Task 19: Block invoices against CLOSED POs', () => {
         const res = await reqJson(baseUrl, 'POST', '/odata/v4/billing/VendorInvoices', {
             vendorInvoiceRef: 'CLOSED-REF-1',
             vendor_ID: vendId, vendorContract_ID: vcId, vendorPO_ID: closedVpoId,
-            totalAmount: 1000, currency_code: 'USD', IsActiveEntity: true,
+            totalAmount: 1000, currency_code: 'USD',
             items: [{ itemNumber: '10', description: 'Line', amount: 1000, vendorPOItem_ID: vpoiId }]
         }, adminToken);
         assert.strictEqual(res.status, 400);

@@ -149,7 +149,7 @@ sap.ui.define([
                 oUserModel.setProperty("/initials", computeInitials(sFullName));
 
                 if (oRec.profilePicMimeType) {
-                    const oPicRes = await fetch(`/odata/v4/auth/Users(ID=${oRec.ID},IsActiveEntity=true)/profilePic`, {
+                    const oPicRes = await fetch(`/odata/v4/auth/Users(${oRec.ID})/profilePic`, {
                         headers: this.getAuthHeaders(false)
                     });
                     if (oPicRes.ok) {

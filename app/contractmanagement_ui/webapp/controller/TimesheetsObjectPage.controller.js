@@ -106,19 +106,6 @@ sap.ui.define([
             return oData;
         },
 
-        async _ensureDraft(sId) {
-            try {
-                await this._apiFetch(
-                    `/odata/v4/billing/TimesheetHeaders(ID=${sId},IsActiveEntity=true)/BillingService.draftEdit`,
-                    { method: "POST", body: JSON.stringify({ PreserveChanges: true }) }
-                );
-            } catch (err) {
-                if (!/draft.*already exists/i.test((err && err.message) || "")) {
-                    throw err;
-                }
-            }
-        },
-
         async _onMatched(oEvent) {
             const sKey = oEvent.getParameter("arguments").key;
             const oUi = this.getView().getModel("ui");
@@ -183,36 +170,9 @@ sap.ui.define([
 
         async _loadTimesheet(sKey) {
             const sExpand = "$expand=consultant,items($expand=project)";
-            let oData = null;
-            let bIsDraftOnly = false;
-            try {
-                oData = await this._apiFetch(
-                    `/odata/v4/billing/TimesheetHeaders(ID=${sKey},IsActiveEntity=true)?${sExpand}`
-                );
-            } catch {
-                // Draft-only timesheet (not yet activated)
-                oData = await this._apiFetch(
-                    `/odata/v4/billing/TimesheetHeaders(ID=${sKey},IsActiveEntity=false)?${sExpand}`
-                );
-                bIsDraftOnly = true;
-            }
-            // Only load unsaved draft entries if the active record is still editable (DRAFT/REJECTED);
-            // once SUBMITTED or APPROVED, always show the authoritative active record.
-            if (!bIsDraftOnly && oData && oData.HasDraftEntity && ["DRAFT", "REJECTED"].includes(oData.status_code)) {
-                try {
-                    const oDraft = await this._apiFetch(
-                        `/odata/v4/billing/TimesheetHeaders(ID=${sKey},IsActiveEntity=false)?${sExpand}`
-                    );
-                    if (oDraft) {
-                        oData = oDraft;
-                    }
-                } catch {
-                    // Fall back to active record
-                }
-            }
-            if (bIsDraftOnly) {
-                this.getView().getModel("ui").setProperty("/editable", true);
-            }
+            const oData = await this._apiFetch(
+                `/odata/v4/billing/TimesheetHeaders(${sKey})?${sExpand}`
+            );
             const oTs = this.getView().getModel("tsModel");
             const aItems = (oData.items || []).map((it) => ({
                 ID: it.ID,
@@ -437,18 +397,13 @@ sap.ui.define([
                             items: aCleanItems
                         })
                     });
-                    const oActivated = await this._apiFetch(
-                        `/odata/v4/billing/TimesheetHeaders(ID=${oCreated.ID},IsActiveEntity=false)/BillingService.draftActivate`,
-                        { method: "POST", body: JSON.stringify({}) }
-                    );
-                    MessageToast.show(`Timesheet ${oActivated.timesheetNumber || ""} created.`);
-                    this.getRouter().navTo("TimesheetsObjectPage", { key: oActivated.ID }, true);
+                    MessageToast.show(`Timesheet ${oCreated.timesheetNumber || ""} created.`);
+                    this.getRouter().navTo("TimesheetsObjectPage", { key: oCreated.ID }, true);
                 } else {
                     const sId = oHeader.ID;
-                    await this._ensureDraft(sId);
 
                     await this._apiFetch(
-                        `/odata/v4/billing/TimesheetHeaders(ID=${sId},IsActiveEntity=false)`,
+                        `/odata/v4/billing/TimesheetHeaders(${sId})`,
                         {
                             method: "PATCH",
                             body: JSON.stringify({
@@ -460,21 +415,21 @@ sap.ui.define([
                         }
                     );
 
-                    // Remove any explicitly deleted rows + orphaned stale draft items not in current UI list
-                    const oDraftState = await this._apiFetch(
-                        `/odata/v4/billing/TimesheetHeaders(ID=${sId},IsActiveEntity=false)?$select=ID&$expand=items($select=ID)`
+                    // Remove any explicitly deleted rows + orphaned items not in current UI list
+                    const oState = await this._apiFetch(
+                        `/odata/v4/billing/TimesheetHeaders(${sId})?$select=ID&$expand=items($select=ID)`
                     );
                     const oKeepIds = new Set(aCleanItems.filter((it) => it.ID).map((it) => it.ID));
-                    const aDraftIdsToDelete = new Set(this._aDeletedItemIds);
-                    for (const dIt of ((oDraftState && oDraftState.items) || [])) {
+                    const aIdsToDelete = new Set(this._aDeletedItemIds);
+                    for (const dIt of ((oState && oState.items) || [])) {
                         if (dIt.ID && !oKeepIds.has(dIt.ID)) {
-                            aDraftIdsToDelete.add(dIt.ID);
+                            aIdsToDelete.add(dIt.ID);
                         }
                     }
 
-                    for (const sDelId of aDraftIdsToDelete) {
+                    for (const sDelId of aIdsToDelete) {
                         await this._apiFetch(
-                            `/odata/v4/billing/Timesheets(ID=${sDelId},IsActiveEntity=false)`,
+                            `/odata/v4/billing/Timesheets(${sDelId})`,
                             { method: "DELETE" }
                         ).catch(() => {});
                     }
@@ -483,21 +438,16 @@ sap.ui.define([
                         if (oIt.ID) {
                             const { ID, ...oPatch } = oIt;
                             await this._apiFetch(
-                                `/odata/v4/billing/Timesheets(ID=${ID},IsActiveEntity=false)`,
+                                `/odata/v4/billing/Timesheets(${ID})`,
                                 { method: "PATCH", body: JSON.stringify(oPatch) }
                             );
                         } else {
                             await this._apiFetch(
-                                `/odata/v4/billing/TimesheetHeaders(ID=${sId},IsActiveEntity=false)/items`,
+                                `/odata/v4/billing/TimesheetHeaders(${sId})/items`,
                                 { method: "POST", body: JSON.stringify(oIt) }
                             );
                         }
                     }
-
-                    await this._apiFetch(
-                        `/odata/v4/billing/TimesheetHeaders(ID=${sId},IsActiveEntity=false)/BillingService.draftActivate`,
-                        { method: "POST", body: JSON.stringify({}) }
-                    );
 
                     this._aDeletedItemIds = [];
                     oUi.setProperty("/editable", false);
@@ -516,14 +466,9 @@ sap.ui.define([
             if (!sId) return;
             this.getView().setBusy(true);
             try {
-                await this._ensureDraft(sId);
                 await this._apiFetch(
-                    `/odata/v4/billing/TimesheetHeaders(ID=${sId},IsActiveEntity=false)`,
+                    `/odata/v4/billing/TimesheetHeaders(${sId})`,
                     { method: "PATCH", body: JSON.stringify({ status_code: sNewStatus }) }
-                );
-                await this._apiFetch(
-                    `/odata/v4/billing/TimesheetHeaders(ID=${sId},IsActiveEntity=false)/BillingService.draftActivate`,
-                    { method: "POST", body: JSON.stringify({}) }
                 );
                 MessageToast.show(`Timesheet ${sLabel}.`);
                 await this._loadTimesheet(sId);
@@ -602,7 +547,7 @@ sap.ui.define([
                     this.getView().setBusy(true);
                     try {
                         await this._apiFetch(
-                            `/odata/v4/billing/TimesheetHeaders(ID=${sId},IsActiveEntity=true)`,
+                            `/odata/v4/billing/TimesheetHeaders(${sId})`,
                             { method: "DELETE" }
                         );
                         MessageToast.show("Timesheet deleted.");

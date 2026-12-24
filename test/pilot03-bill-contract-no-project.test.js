@@ -57,7 +57,6 @@ describe('Pilot Task 3: CustomerContracts without a project are billable end-to-
             totalAmount: 5000,
             currency_code: 'USD',
             dueDate: '2026-06-30',
-            IsActiveEntity: true,
             items: [{
                 itemNumber: '10',
                 description: 'Monthly retainer',
@@ -69,11 +68,11 @@ describe('Pilot Task 3: CustomerContracts without a project are billable end-to-
         }, adminToken);
         assert.strictEqual(inv.status, 201, `Expected 201, got ${inv.status}: ${JSON.stringify(inv.data)}`);
 
-        const sent = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${inv.data.ID},IsActiveEntity=true)/BillingService.sendInvoice`, { reason: 'Issued' }, adminToken);
+        const sent = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${inv.data.ID})/BillingService.sendInvoice`, { reason: 'Issued' }, adminToken);
         assert.strictEqual(sent.status, 200);
         assert.strictEqual(sent.data.status_code, 'SENT');
 
-        const paid = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${inv.data.ID},IsActiveEntity=true)/BillingService.recordPayment`, { amount: 5000, reason: 'Paid in full' }, adminToken);
+        const paid = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${inv.data.ID})/BillingService.recordPayment`, { amount: 5000, reason: 'Paid in full' }, adminToken);
         assert.strictEqual(paid.status, 200);
         assert.strictEqual(paid.data.status_code, 'PAID');
     });

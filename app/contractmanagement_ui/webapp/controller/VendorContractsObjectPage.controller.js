@@ -18,11 +18,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/VendorContracts", { properties: { IsActiveEntity: true, status_code: "DRAFT", currency_code: "USD" } });
+                const oCtx = oModel.createEntry("/VendorContracts", { properties: { status_code: "DRAFT", currency_code: "USD" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/VendorContracts(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "vendor,project,currency,status" } });
+                this.getView().bindElement({ path: `/VendorContracts(guid'${sKey}')`, parameters: { expand: "vendor,project,currency,status" } });
                 this.loadCollaborationData(sKey);
             }
         },
@@ -46,7 +46,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 title: sTitle,
                 message: `Perform '${sTitle}' on this Vendor Contract?`,
                 requireReason: bReason,
-                url: `/odata/v4/contracts/VendorContracts(ID=${sId},IsActiveEntity=true)/ContractingService.${sAction}`
+                url: `/odata/v4/contracts/VendorContracts(${sId})/ContractingService.${sAction}`
             });
         },
         onSubmitContract() { this._contractAction("submit", "Submit Contract", false); },

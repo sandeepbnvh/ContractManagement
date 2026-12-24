@@ -19,11 +19,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/CustomerInvoices", { properties: { IsActiveEntity: true, status_code: "DRAFT", currency_code: "USD" } });
+                const oCtx = oModel.createEntry("/CustomerInvoices", { properties: { status_code: "DRAFT", currency_code: "USD" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/CustomerInvoices(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "customer,project,customerContract,customerPO,currency,status" } });
+                this.getView().bindElement({ path: `/CustomerInvoices(guid'${sKey}')`, parameters: { expand: "customer,project,customerContract,customerPO,currency,status" } });
                 this.loadCollaborationData(sKey);
             }
         },
@@ -45,7 +45,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             this.runWorkflowAction({
                 title: "Send Invoice",
                 message: "Mark this Customer Invoice as SENT?",
-                url: `/odata/v4/billing/CustomerInvoices(ID=${sId},IsActiveEntity=true)/BillingService.sendInvoice`
+                url: `/odata/v4/billing/CustomerInvoices(${sId})/BillingService.sendInvoice`
             });
         },
         onRecordPayment() {
@@ -56,7 +56,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 message: "Enter the payment amount received.",
                 requireReason: true,
                 extraInputs: [{ key: "amount", label: "Payment Amount", type: "Number", required: true, placeholder: "e.g. 5000" }],
-                url: `/odata/v4/billing/CustomerInvoices(ID=${sId},IsActiveEntity=true)/BillingService.recordPayment`
+                url: `/odata/v4/billing/CustomerInvoices(${sId})/BillingService.recordPayment`
             });
         },
         onCancelInvoice() {
@@ -66,7 +66,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 title: "Cancel Invoice",
                 message: "Cancel this invoice and release any linked timesheets?",
                 requireReason: true,
-                url: `/odata/v4/billing/CustomerInvoices(ID=${sId},IsActiveEntity=true)/BillingService.cancel`
+                url: `/odata/v4/billing/CustomerInvoices(${sId})/BillingService.cancel`
             });
         },
         onDelete() {

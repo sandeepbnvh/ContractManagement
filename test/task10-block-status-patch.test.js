@@ -60,31 +60,26 @@ describe('Task 10: Block direct status_code PATCH (active & drafts) and record S
     after(() => { if (server) server.close(); });
 
     it('blocks direct PATCH of status_code on active CustomerContracts (403)', async () => {
-        const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)`, {
+        const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/contracts/CustomerContracts(${ccId})`, {
             status_code: 'ACTIVE'
         }, adminToken);
         assert.strictEqual(res.status, 403);
     });
 
-    it('blocks direct PATCH of status_code on draft CustomerContracts (403)', async () => {
-        const edit = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.draftEdit`, {}, adminToken);
-        assert.strictEqual(edit.status, 201);
-        const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=false)`, {
-            status_code: 'ACTIVE'
-        }, adminToken);
-        assert.strictEqual(res.status, 403);
-        await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=false)`, undefined, adminToken);
+    it('no longer exposes draftEdit on CustomerContracts (drafts disabled)', async () => {
+        const edit = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.draftEdit`, {}, adminToken);
+        assert.strictEqual(edit.status, 404);
     });
 
     it('blocks direct PATCH of status_code on active Projects (403)', async () => {
-        const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Projects(ID=${projId},IsActiveEntity=true)`, {
+        const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Projects(${projId})`, {
             status_code: 'ACTIVE'
         }, adminToken);
         assert.strictEqual(res.status, 403);
     });
 
     it('blocks direct PATCH of status_code on active CustomerInvoices (403)', async () => {
-        const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)`, {
+        const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/billing/CustomerInvoices(${invId})`, {
             status_code: 'PAID'
         }, adminToken);
         assert.strictEqual(res.status, 403);

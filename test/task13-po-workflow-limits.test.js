@@ -63,26 +63,22 @@ describe('Task 13: PO consistent status default, approve/close actions, and cont
             ID: poId, poNumber: 'CPO-1301', date: '2026-02-01', customerContract_ID: ccId, status_code: 'DRAFT'
         });
 
-        const app = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(ID=${poId},IsActiveEntity=true)/ContractingService.approve`, { reason: 'OK' }, adminToken);
+        const app = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(${poId})/ContractingService.approve`, { reason: 'OK' }, adminToken);
         assert.strictEqual(app.status, 200, `approve failed: ${JSON.stringify(app.data)}`);
         assert.strictEqual(app.data.status_code, 'APPROVED');
 
-        const clo = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(ID=${poId},IsActiveEntity=true)/ContractingService.close`, { reason: 'Done' }, adminToken);
+        const clo = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(${poId})/ContractingService.close`, { reason: 'Done' }, adminToken);
         assert.strictEqual(clo.status, 200, `close failed: ${JSON.stringify(clo.data)}`);
         assert.strictEqual(clo.data.status_code, 'CLOSED');
     });
 
-    it('blocks PO items that exceed contract totalValue via ContractingService draft', async () => {
-        // Test through CustomerContracts draftEdit -> CustomerPOs(false)/items
-        const edit = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.draftEdit`, {}, adminToken);
-        assert.strictEqual(edit.status, 201, `draftEdit failed: ${JSON.stringify(edit.data)}`);
-        const itemRes = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(ID=${poId},IsActiveEntity=false)/items`, {
+    it('blocks PO items that exceed contract totalValue via ContractingService', async () => {
+        const itemRes = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(${poId})/items`, {
             itemNumber: '10',
             allocatedAmount: 15000,
             currency_code: 'USD',
             contractItem_ID: ccItemId
         }, adminToken);
         assert.strictEqual(itemRes.status, 400, `Expected 400 for exceeding limit, got ${itemRes.status}: ${JSON.stringify(itemRes.data)}`);
-        await reqJson(baseUrl, 'DELETE', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=false)`, undefined, adminToken);
     });
 });

@@ -18,11 +18,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/CustomerContracts", { properties: { IsActiveEntity: true, status_code: "DRAFT", currency_code: "USD" } });
+                const oCtx = oModel.createEntry("/CustomerContracts", { properties: { status_code: "DRAFT", currency_code: "USD" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/CustomerContracts(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "customer,project,currency,status" } });
+                this.getView().bindElement({ path: `/CustomerContracts(guid'${sKey}')`, parameters: { expand: "customer,project,currency,status" } });
                 this.loadCollaborationData(sKey);
             }
         },
@@ -46,7 +46,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 title: sTitle,
                 message: `Perform '${sTitle}' on this Customer Contract?`,
                 requireReason: bReason,
-                url: `/odata/v4/contracts/CustomerContracts(ID=${sId},IsActiveEntity=true)/ContractingService.${sAction}`
+                url: `/odata/v4/contracts/CustomerContracts(${sId})/ContractingService.${sAction}`
             });
         },
         onSubmitContract() { this._contractAction("submit", "Submit Contract", false); },

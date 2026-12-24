@@ -88,7 +88,7 @@ describe('Pilot Task 14: Full End-to-End Pilot Flow', () => {
         // 4. Admin creates & activates Customer Contract
         const cc = await reqJson(baseUrl, 'POST', '/odata/v4/contracts/CustomerContracts', {
             description: 'Pilot Agreement', customer_ID: bpId, project_ID: projId,
-            startDate: '2026-01-01', endDate: '2026-12-31', totalValue: 50000, currency_code: 'USD', IsActiveEntity: true,
+            startDate: '2026-01-01', endDate: '2026-12-31', totalValue: 50000, currency_code: 'USD',
             items: [{ itemNumber: '10', description: 'Consulting', billingModel: 'TIME_MATERIAL', targetValue: 50000, currency_code: 'USD' }]
         }, adminToken);
         assert.strictEqual(cc.status, 201);
@@ -96,14 +96,14 @@ describe('Pilot Task 14: Full End-to-End Pilot Flow', () => {
         const ccItems = await SELECT.from(db.CustomerContractItems).where({ contract_ID: ccId });
         const ccItemId = ccItems[0].ID;
 
-        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.submit`, {}, adminToken)).data.status_code, 'SUBMITTED');
-        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.approve`, {}, adminToken)).data.status_code, 'APPROVED');
-        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.activate`, {}, adminToken)).data.status_code, 'ACTIVE');
+        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.submit`, {}, adminToken)).data.status_code, 'SUBMITTED');
+        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.approve`, {}, adminToken)).data.status_code, 'APPROVED');
+        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.activate`, {}, adminToken)).data.status_code, 'ACTIVE');
 
         // 5. Create & approve PO
         const poId = cds.utils.uuid();
         await INSERT.into(db.CustomerPOs).entries({ ID: poId, poNumber: 'CPO-E2E-1', date: '2026-01-15', customerContract_ID: ccId, status_code: 'DRAFT' });
-        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(ID=${poId},IsActiveEntity=true)/ContractingService.approve`, {}, adminToken)).data.status_code, 'APPROVED');
+        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(${poId})/ContractingService.approve`, {}, adminToken)).data.status_code, 'APPROVED');
 
         // 6. Timesheet entry recorded
         const tsId = cds.utils.uuid();
@@ -114,16 +114,16 @@ describe('Pilot Task 14: Full End-to-End Pilot Flow', () => {
         // 7. Create Customer Invoice, send, partial + full pay
         const invoice = await reqJson(baseUrl, 'POST', '/odata/v4/billing/CustomerInvoices', {
             customer_ID: bpId, project_ID: projId, customerContract_ID: ccId, customerPO_ID: poId,
-            totalAmount: 1200, currency_code: 'USD', dueDate: '2026-06-01', IsActiveEntity: true,
+            totalAmount: 1200, currency_code: 'USD', dueDate: '2026-06-01',
             items: [{ itemNumber: '10', description: '10h Consulting', quantity: 10, rate: 120, amount: 1200, project_ID: projId, customerContractItem_ID: ccItemId }]
         }, adminToken);
         assert.strictEqual(invoice.status, 201);
         const invId = invoice.data.ID;
 
-        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)/BillingService.sendInvoice`, {}, adminToken)).data.status_code, 'SENT');
-        const p1 = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)/BillingService.recordPayment`, { amount: 500, reason: 'Part 1' }, adminToken);
+        assert.strictEqual((await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invId})/BillingService.sendInvoice`, {}, adminToken)).data.status_code, 'SENT');
+        const p1 = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invId})/BillingService.recordPayment`, { amount: 500, reason: 'Part 1' }, adminToken);
         assert.strictEqual(p1.data.status_code, 'PARTIALLY_PAID');
-        const p2 = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(ID=${invId},IsActiveEntity=true)/BillingService.recordPayment`, { amount: 700, reason: 'Final' }, adminToken);
+        const p2 = await reqJson(baseUrl, 'POST', `/odata/v4/billing/CustomerInvoices(${invId})/BillingService.recordPayment`, { amount: 700, reason: 'Final' }, adminToken);
         assert.strictEqual(p2.data.status_code, 'PAID');
     });
 });

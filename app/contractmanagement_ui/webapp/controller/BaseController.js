@@ -682,17 +682,12 @@ sap.ui.define([
                     let iOk = 0, iFail = 0;
                     for (const oObj of aObjs) {
                         try {
-                            if (oMeta && oMeta.rootKey && oObj[oMeta.rootKey]) {
-                                const sDelUrl = `/odata/v4/${oMeta.svc}/${sEntitySet}(ID=${oObj.ID},IsActiveEntity=false)`;
-                                await this._executeDraftChildWrite(oMeta, oObj[oMeta.rootKey], sDelUrl, "DELETE");
-                                iOk++;
-                            } else {
-                                const oRes = await fetch(`/odata/v4/${sSvcPath}/${sEntitySet}(ID=${oObj.ID},IsActiveEntity=true)`, {
-                                    method: "DELETE",
-                                    headers: this.getAuthHeaders(false)
-                                });
-                                if (oRes.ok) iOk++; else iFail++;
-                            }
+                            const sSvc = (oMeta && oMeta.svc) || sSvcPath;
+                            const oRes = await fetch(`/odata/v4/${sSvc}/${sEntitySet}(${oObj.ID})`, {
+                                method: "DELETE",
+                                headers: this.getAuthHeaders(false)
+                            });
+                            if (oRes.ok) iOk++; else iFail++;
                         } catch {
                             iFail++;
                         }
@@ -752,43 +747,16 @@ sap.ui.define([
             return oPayload;
         },
 
-        async _executeDraftChildWrite(oMeta, sRootId, sTargetPath, sMethod, oPayload) {
+        async _executeDraftChildWrite(_oMeta, _sRootId, sTargetPath, sMethod, oPayload) {
             const oHeaders = this.getAuthHeaders();
-            const sBase = `/odata/v4/${oMeta.svc}/${oMeta.root}(ID=${sRootId},IsActiveEntity=true)/${oMeta.srvName}.draftEdit`;
-            const sDraftRoot = `/odata/v4/${oMeta.svc}/${oMeta.root}(ID=${sRootId},IsActiveEntity=false)`;
-
-            const rEdit = await fetch(sBase, {
-                method: "POST",
-                headers: oHeaders,
-                body: JSON.stringify({ PreserveChanges: true })
+            const rWrite = await fetch(sTargetPath, {
+                method: sMethod,
+                headers: sMethod === "DELETE" ? this.getAuthHeaders(false) : oHeaders,
+                body: sMethod === "DELETE" ? undefined : JSON.stringify(oPayload)
             });
-            if (!rEdit.ok) {
-                throw new Error(this.extractODataError({ responseText: await rEdit.text(), message: `draftEdit failed (${rEdit.status})` }));
-            }
-
-            try {
-                const rWrite = await fetch(sTargetPath, {
-                    method: sMethod,
-                    headers: sMethod === "DELETE" ? this.getAuthHeaders(false) : oHeaders,
-                    body: sMethod === "DELETE" ? undefined : JSON.stringify(oPayload)
-                });
-                if (!rWrite.ok) {
-                    const sErr = await rWrite.text().catch(() => "");
-                    throw new Error(this.extractODataError({ responseText: sErr, message: `${sMethod} failed (${rWrite.status})` }));
-                }
-                const rAct = await fetch(`${sDraftRoot}/${oMeta.srvName}.draftActivate`, {
-                    method: "POST",
-                    headers: oHeaders,
-                    body: JSON.stringify({})
-                });
-                if (!rAct.ok) {
-                    const sErr = await rAct.text().catch(() => "");
-                    throw new Error(this.extractODataError({ responseText: sErr, message: `draftActivate failed (${rAct.status})` }));
-                }
-            } catch (err) {
-                // Best-effort draft cleanup so we don't leave orphaned drafts behind
-                await fetch(sDraftRoot, { method: "DELETE", headers: this.getAuthHeaders(false) }).catch(() => {});
-                throw err;
+            if (!rWrite.ok) {
+                const sErr = await rWrite.text().catch(() => "");
+                throw new Error(this.extractODataError({ responseText: sErr, message: `${sMethod} failed (${rWrite.status})` }));
             }
         },
 
@@ -802,7 +770,7 @@ sap.ui.define([
                 return;
             }
 
-            const oProps = Object.assign({ IsActiveEntity: true }, oDefaults || {});
+            const oProps = Object.assign({}, oDefaults || {});
             if (sParentFk) {
                 oProps[sParentFk] = sParentId;
             }
@@ -842,9 +810,9 @@ sap.ui.define([
                                 MessageBox.error(`Please select the required parent reference before saving.`);
                                 return;
                             }
-                            let sTarget = `/odata/v4/${oMeta.svc}/${oMeta.root}(ID=${sRootId},IsActiveEntity=false)/${oMeta.nav}`;
+                            let sTarget = `/odata/v4/${oMeta.svc}/${oMeta.root}(${sRootId})/${oMeta.nav}`;
                             if (oMeta.parentNav && oMeta.parentEntity) {
-                                sTarget = `/odata/v4/${oMeta.svc}/${oMeta.parentEntity}(ID=${sParentId},IsActiveEntity=false)/${oMeta.nav}`;
+                                sTarget = `/odata/v4/${oMeta.svc}/${oMeta.parentEntity}(${sParentId})/${oMeta.nav}`;
                             }
                             // Remove the draft root FK from the nested POST payload (it's implied by the URL)
                             if (oMeta.rootKey) delete oPayload[oMeta.rootKey];
@@ -930,7 +898,7 @@ sap.ui.define([
                     if (sAction !== MessageBox.Action.OK) return;
                     if (oMeta && sChildId) {
                         const sRootId = oMeta.rootKey ? (oRow[oMeta.rootKey] || (oParentCtx && oParentCtx.getProperty("ID"))) : (oParentCtx && oParentCtx.getProperty(oMeta.grandKey));
-                        const sDelUrl = `/odata/v4/${oMeta.svc}/${sEntitySet}(ID=${sChildId},IsActiveEntity=false)`;
+                        const sDelUrl = `/odata/v4/${oMeta.svc}/${sEntitySet}(${sChildId})`;
                         oView.setBusy(true);
                         try {
                             await this._executeDraftChildWrite(oMeta, sRootId, sDelUrl, "DELETE");

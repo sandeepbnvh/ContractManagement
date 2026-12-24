@@ -63,13 +63,13 @@ describe('Task 1: Whitelist editable profile fields for non-admins (incl. drafts
 
     it('blocks Partner from changing businessPartner_ID on Users (active & draft)', async () => {
         const h = { Authorization: `Bearer ${partnerToken}` };
-        const patchActive = await reqJson(baseUrl, 'PATCH', `/odata/v4/auth/Users(ID=${partnerUserId},IsActiveEntity=true)`, {
+        const patchActive = await reqJson(baseUrl, 'PATCH', `/odata/v4/auth/Users(${partnerUserId})`, {
             businessPartner_ID: bpBId
         }, h);
         assert.strictEqual(patchActive.status, 403, `Expected 403, got ${patchActive.status}`);
 
         // Allowed profile field succeeds
-        const okPatch = await reqJson(baseUrl, 'PATCH', `/odata/v4/auth/Users(ID=${partnerUserId},IsActiveEntity=true)`, {
+        const okPatch = await reqJson(baseUrl, 'PATCH', `/odata/v4/auth/Users(${partnerUserId})`, {
             phone: '+91 9876543210'
         }, h);
         assert.strictEqual(okPatch.status, 200);
@@ -83,15 +83,15 @@ describe('Task 1: Whitelist editable profile fields for non-admins (incl. drafts
             { status_code: 'INACTIVE' },
             { vendor_ID: bpBId }
         ]) {
-            const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Consultants(ID=${consId},IsActiveEntity=true)`, payload, h);
+            const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Consultants(${consId})`, payload, h);
             assert.strictEqual(res.status, 403, `Expected 403 for ${JSON.stringify(payload)}, got ${res.status}`);
         }
         // @readonly employeeId is silently stripped by CAP or rejected with 403 — must never change in DB
-        const empRes = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Consultants(ID=${consId},IsActiveEntity=true)`, { employeeId: 'EMP9999' }, h);
+        const empRes = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Consultants(${consId})`, { employeeId: 'EMP9999' }, h);
         assert.ok([200, 403].includes(empRes.status));
         const consRow = await SELECT.one.from(cds.entities('contractmanagement').Consultants).where({ ID: consId });
         assert.strictEqual(consRow.employeeId, 'EMP0001', 'employeeId must not be modifiable by Consultant');
-        const ok = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Consultants(ID=${consId},IsActiveEntity=true)`, { phone: '+91 9000011111' }, h);
+        const ok = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Consultants(${consId})`, { phone: '+91 9000011111' }, h);
         assert.strictEqual(ok.status, 200);
     });
 
@@ -101,15 +101,15 @@ describe('Task 1: Whitelist editable profile fields for non-admins (incl. drafts
             { roleType_code: 'BOTH' },
             { status_code: 'BLOCKED' }
         ]) {
-            const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(ID=${bpAId},IsActiveEntity=true)`, payload, h);
+            const res = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(${bpAId})`, payload, h);
             assert.strictEqual(res.status, 403, `Expected 403 for ${JSON.stringify(payload)}, got ${res.status}`);
         }
         // @readonly bpNumber is silently stripped by CAP or rejected with 403 — must never change in DB
-        const bpRes = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(ID=${bpAId},IsActiveEntity=true)`, { bpNumber: 'CUST9999' }, h);
+        const bpRes = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(${bpAId})`, { bpNumber: 'CUST9999' }, h);
         assert.ok([200, 403].includes(bpRes.status));
         const bpRow = await SELECT.one.from(cds.entities('contractmanagement').BusinessPartners).where({ ID: bpAId });
         assert.strictEqual(bpRow.bpNumber, 'CUST0001', 'bpNumber must not be modifiable by Partner');
-        const ok = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(ID=${bpAId},IsActiveEntity=true)`, { phone: '+91 9111122222' }, h);
+        const ok = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(${bpAId})`, { phone: '+91 9111122222' }, h);
         assert.strictEqual(ok.status, 200);
     });
 });

@@ -19,11 +19,11 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/Projects", { properties: { IsActiveEntity: true, status_code: "PLANNING" } });
+                const oCtx = oModel.createEntry("/Projects", { properties: { status_code: "PLANNING" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
-                this.getView().bindElement({ path: `/Projects(ID=guid'${sKey}',IsActiveEntity=true)`, parameters: { expand: "customer,status" } });
+                this.getView().bindElement({ path: `/Projects(guid'${sKey}')`, parameters: { expand: "customer,status" } });
                 this.loadCollaborationData(sKey);
             }
         },
@@ -46,7 +46,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 title: sTitle,
                 message: `Perform '${sTitle}' on this Project?`,
                 requireReason: bReason,
-                url: `/odata/v4/master-data/Projects(ID=${sId},IsActiveEntity=true)/MasterDataService.${sAction}`
+                url: `/odata/v4/master-data/Projects(${sId})/MasterDataService.${sAction}`
             });
         },
         onStartProject() { this._projectAction("start", "Start Project", false); },

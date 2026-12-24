@@ -54,26 +54,26 @@ describe('Task 11: Contracts lifecycle, active field lock, auto-expire, renew, a
     after(() => { if (server) server.close(); });
 
     it('runs submit -> approve -> activate -> locks key fields -> amend w/ version -> renew -> terminate', async () => {
-        const sub = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.submit`, { reason: 'Ready' }, adminToken);
+        const sub = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.submit`, { reason: 'Ready' }, adminToken);
         assert.strictEqual(sub.status, 200);
         assert.strictEqual(sub.data.status_code, 'SUBMITTED');
 
-        const app = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.approve`, { reason: 'Approved' }, adminToken);
+        const app = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.approve`, { reason: 'Approved' }, adminToken);
         assert.strictEqual(app.status, 200);
         assert.strictEqual(app.data.status_code, 'APPROVED');
 
-        const act = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.activate`, { reason: 'Effective' }, adminToken);
+        const act = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.activate`, { reason: 'Effective' }, adminToken);
         assert.strictEqual(act.status, 200);
         assert.strictEqual(act.data.status_code, 'ACTIVE');
 
         // Key field lock once ACTIVE
-        const lockPatch = await reqJson(baseUrl, 'PATCH', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)`, {
+        const lockPatch = await reqJson(baseUrl, 'PATCH', `/odata/v4/contracts/CustomerContracts(${ccId})`, {
             totalValue: 999999
         }, adminToken);
         assert.strictEqual(lockPatch.status, 403, 'Key fields must be locked once ACTIVE');
 
         // Amend creates a version snapshot and updates value
-        const amend = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.amend`, {
+        const amend = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.amend`, {
             newEndDate: '2027-06-30',
             newTotalValue: 150000,
             reason: 'Scope extension'
@@ -89,7 +89,7 @@ describe('Task 11: Contracts lifecycle, active field lock, auto-expire, renew, a
         assert.ok(hist.length >= 3, 'StatusHistory must record submit/approve/activate');
 
         // Renew creates a new DRAFT renewal contract
-        const renew = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.renew`, {
+        const renew = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.renew`, {
             newStartDate: '2027-07-01',
             newEndDate: '2028-06-30',
             newTotalValue: 180000,
@@ -99,7 +99,7 @@ describe('Task 11: Contracts lifecycle, active field lock, auto-expire, renew, a
         assert.strictEqual(renew.data.status_code, 'DRAFT');
 
         // Terminate active contract
-        const term = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(ID=${ccId},IsActiveEntity=true)/ContractingService.terminate`, {
+        const term = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.terminate`, {
             reason: 'Customer request'
         }, adminToken);
         assert.strictEqual(term.status, 200);

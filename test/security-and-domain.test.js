@@ -251,8 +251,7 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
                 customer_ID: '00000000-0000-0000-0000-000000000001',
                 startDate: '2026-01-01',
                 endDate: '2026-12-31',
-                status_code: 'PLANNING',
-                IsActiveEntity: true
+                status_code: 'PLANNING'
             },
             { Authorization: `Bearer ${adminToken}` }
         );
@@ -260,7 +259,7 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         const updRes = await reqJson(
             baseUrl,
             'PATCH',
-            `/odata/v4/master-data/Projects(ID=${prjRes.data.ID},IsActiveEntity=true)`,
+            `/odata/v4/master-data/Projects(${prjRes.data.ID})`,
             { name: 'Audit Test Project Updated' },
             { Authorization: `Bearer ${adminToken}` }
         );

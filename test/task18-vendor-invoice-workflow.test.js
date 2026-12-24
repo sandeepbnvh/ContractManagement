@@ -70,7 +70,7 @@ describe('Task 18: Vendor invoice approve, pay, duplicate vendorInvoiceRef rejec
         const inv1 = await reqJson(baseUrl, 'POST', '/odata/v4/billing/VendorInvoices', {
             vendorInvoiceRef: 'VEND-REF-999',
             vendor_ID: vendorId, vendorContract_ID: vcId, vendorPO_ID: vpoId,
-            totalAmount: 2000, currency_code: 'USD', IsActiveEntity: true,
+            totalAmount: 2000, currency_code: 'USD',
             items: [{ itemNumber: '10', description: 'Line 1', amount: 2000, vendorPOItem_ID: vpoiId }]
         }, adminToken);
         assert.strictEqual(inv1.status, 201, `inv1 failed: ${JSON.stringify(inv1.data)}`);
@@ -79,16 +79,16 @@ describe('Task 18: Vendor invoice approve, pay, duplicate vendorInvoiceRef rejec
         const dup = await reqJson(baseUrl, 'POST', '/odata/v4/billing/VendorInvoices', {
             vendorInvoiceRef: 'VEND-REF-999',
             vendor_ID: vendorId, vendorContract_ID: vcId, vendorPO_ID: vpoId,
-            totalAmount: 1000, currency_code: 'USD', IsActiveEntity: true,
+            totalAmount: 1000, currency_code: 'USD',
             items: [{ itemNumber: '10', description: 'Dup line', amount: 1000, vendorPOItem_ID: vpoiId }]
         }, adminToken);
         assert.strictEqual(dup.status, 409, `Duplicate vendorInvoiceRef must be rejected with 409, got ${dup.status}`);
 
-        const app = await reqJson(baseUrl, 'POST', `/odata/v4/billing/VendorInvoices(ID=${viId},IsActiveEntity=true)/BillingService.approve`, { reason: 'Matched to PO' }, adminToken);
+        const app = await reqJson(baseUrl, 'POST', `/odata/v4/billing/VendorInvoices(${viId})/BillingService.approve`, { reason: 'Matched to PO' }, adminToken);
         assert.strictEqual(app.status, 200);
         assert.strictEqual(app.data.status_code, 'APPROVED');
 
-        const paid = await reqJson(baseUrl, 'POST', `/odata/v4/billing/VendorInvoices(ID=${viId},IsActiveEntity=true)/BillingService.pay`, { reason: 'ACH sent' }, adminToken);
+        const paid = await reqJson(baseUrl, 'POST', `/odata/v4/billing/VendorInvoices(${viId})/BillingService.pay`, { reason: 'ACH sent' }, adminToken);
         assert.strictEqual(paid.status, 200);
         assert.strictEqual(paid.data.status_code, 'PAID');
         assert.strictEqual(Number(paid.data.paidAmount), 2000);

@@ -24,7 +24,9 @@ function registerTimesheetsHandlers(srv) {
     };
 
     srv.before(['UPDATE', 'PATCH'], TimesheetHeaders, timesheetHeaderPrepopulation);
-    srv.before(['UPDATE', 'PATCH'], 'TimesheetHeaders.drafts', timesheetHeaderPrepopulation);
+    if (TimesheetHeaders.drafts) {
+        srv.before(['UPDATE', 'PATCH'], 'TimesheetHeaders.drafts', timesheetHeaderPrepopulation);
+    }
 
     // ─── Workflow Guard: Force DRAFT on create & Admin-only Approve/Reject ───
     const enforceStatusWorkflow = async (req) => {
