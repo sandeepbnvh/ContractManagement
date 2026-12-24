@@ -99,8 +99,7 @@
                             class="authPrimaryBtn"/>
 
                         <HBox alignItems="Center" justifyContent="Center" class="authSwitchRow" renderType="Bare">
-                            <Text text="Don't have an account?" class="authSwitchText"/>
-                            <Link id="idRegisterBtn" text="Create account" press="onPressRegistration" class="authSwitchLink"/>
+                            <Link id="idForgotPassLink" text="Forgot password?" press="onPressForgotPassword" class="authSwitchLink"/>
                         </HBox>
                     </VBox>
                 </VBox>
