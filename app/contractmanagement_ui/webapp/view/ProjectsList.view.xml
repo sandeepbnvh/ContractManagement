@@ -22,11 +22,11 @@
                     <smartTable:customToolbar>
                         <OverflowToolbar>
                             <ToolbarSpacer/>
-                            <Button text="Create" icon="sap-icon://add" type="Emphasized" press="onCreatePress"/>
-                            <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDeleteSelected"/>
+                            <Button text="Create" icon="sap-icon://add" type="Emphasized" press="onCreatePress" visible="{= ${userModel>/Role} === 'ADMIN' }"/>
+                            <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDeleteSelected" visible="{= ${userModel>/Role} === 'ADMIN' }"/>
                         </OverflowToolbar>
                     </smartTable:customToolbar>
-                    <Table mode="MultiSelect" itemPress="onRowPress">
+                    <Table mode="{= ${userModel>/Role} === 'ADMIN' ? 'MultiSelect' : 'None' }" itemPress="onRowPress">
                         <noData>
                             <IllustratedMessage illustrationType="sapIllus-NoData" title="No records found" description="Try adjusting your filters or create a new record."/>
                         </noData>

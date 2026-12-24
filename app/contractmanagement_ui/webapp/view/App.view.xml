@@ -10,7 +10,8 @@
                     <Button icon="sap-icon://menu2" id="sideNavigationToggleButton" press="onSideNavButtonPress" type="Transparent"/>
                     <Title text="Contract Management Panel" level="H2"/>
                     <ToolbarSpacer/>
-                    <Button icon="sap-icon://da-2"  press="onAiCopilotPress" type="Emphasized" class="sapUiTinyMarginEnd"/>
+                    <Button icon="sap-icon://ai" tooltip="ContractIQ Assistant" press="onAiCopilotPress" type="Emphasized" class="ciqAiIconBtn"/>
+                    <ToolbarSpacer/>
                     <HBox alignItems="Center" class="sapUiTinyMarginEnd">
                         <Avatar
                             src="{userModel>/profilePicUrl}"

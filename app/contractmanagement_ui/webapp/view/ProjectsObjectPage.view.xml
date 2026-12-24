@@ -17,10 +17,10 @@
                     <Button text="Start" icon="sap-icon://begin" type="Accept" press="onStartProject" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'PLANNING' || ${status_code} === 'ON_HOLD') }"/>
                     <Button text="Hold" icon="sap-icon://pause" type="Attention" press="onHoldProject" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'ACTIVE' }"/>
                     <Button text="Complete" icon="sap-icon://complete" type="Accept" press="onCompleteProject" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'ACTIVE' || ${status_code} === 'ON_HOLD') }"/>
-                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
+                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/>
                     <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
                     <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
-                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} }"/>
+                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/>
                 </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
         </uxap:headerTitle>

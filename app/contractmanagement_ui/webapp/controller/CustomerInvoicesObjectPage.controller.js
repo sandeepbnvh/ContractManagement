@@ -38,7 +38,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onEdit() { this.getView().getModel("ui").setProperty("/editable", true); },
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
-        onAddCustomerInvoiceItem() { this.openChildCreateDialog("ciItemsTable", "CustomerInvoiceItems", "Add Customer Invoice Line Item", "invoice_ID", ["itemNumber","description","quantity","rate","amount","project_ID","customerContractItem_ID","customerPOItem_ID"], {}); },
+        onAddCustomerInvoiceItem() { this.openChildCreateDialog("ciItemsTable", "CustomerInvoiceItems", "Add Customer Invoice Line Item", "invoice_ID", ["description","quantity","rate","amount","project_ID","customerContractItem_ID","customerPOItem_ID"], {}); },
         onSendInvoice() {
             const sId = this.getView().getBindingContext()?.getProperty("ID");
             if (!sId) return;

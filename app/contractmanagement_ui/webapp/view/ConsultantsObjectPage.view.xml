@@ -51,8 +51,8 @@
                             <smartForm:GroupElement><smartField:SmartField value="{vendor_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
                         </smartForm:Group>
                         <smartForm:Group label="Rates &amp; Banking">
-                            <smartForm:GroupElement><smartField:SmartField value="{buyRate}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{sellRate}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= ${userModel>/Role} !== 'CONSULTANT' }"><smartField:SmartField value="{buyRate}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= ${userModel>/Role} !== 'CONSULTANT' }"><smartField:SmartField value="{sellRate}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{currency_code}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{country_code}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{bankName}"/></smartForm:GroupElement>

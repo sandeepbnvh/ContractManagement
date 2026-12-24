@@ -27,29 +27,45 @@ sap.ui.define([
         onInit() {
             BaseController.prototype.onInit.apply(this, arguments);
             this.getView().setModel(new JSONModel({
+                isConsultant: false,
                 totalProjects: 0,
                 activeProjects: 0,
                 totalConsultants: 0,
                 totalCustomerValue: "$0.00",
                 totalVendorLimit: "$0.00",
                 totalTimesheetHours: "0.0 hrs",
+                draftTimesheets: 0,
+                approvedTimesheets: 0,
+                submittedSub: "View Timesheets →",
                 custContractsSub: "View Contracts →",
                 vendContractsSub: "View Vendor Limits →",
                 projectsSub: "View Projects →",
                 aiLoading: false,
                 aiMode: "AI Live",
-                aiSummaryHtml: "Click <strong>Refresh Insight</strong> to generate a live executive summary."
+                aiSummaryHtml: "Click <strong>Refresh Insight</strong> to generate a live summary."
             }), "dashboardModel");
 
             this.getRouter().getRoute("dashboard").attachPatternMatched(this._onDashboardMatched, this);
         },
 
+        _isConsultantRole() {
+            const oUsr = this.getUsrData();
+            return (oUsr && oUsr.Role ? String(oUsr.Role) : "").toUpperCase() === "CONSULTANT";
+        },
+
         _onDashboardMatched() {
-            this.loadDashboardData();
+            const bCons = this._isConsultantRole();
+            this.getView().getModel("dashboardModel").setProperty("/isConsultant", bCons);
+            if (bCons) {
+                this.loadConsultantDashboard();
+            } else {
+                this.loadDashboardData();
+            }
             this.loadAiInsight();
         },
 
         onOpenAiCopilot() { this.getRouter().navTo("AiCopilot"); },
+        onNewTimesheet() { this.getRouter().navTo("TimesheetsObjectPage", { key: "new" }); },
         onNavCustomerContracts() { this.getRouter().navTo("CustomerContractsList"); },
         onNavVendorContracts() { this.getRouter().navTo("VendorContractsList"); },
         onNavProjects() { this.getRouter().navTo("ProjectsList"); },
@@ -62,14 +78,16 @@ sap.ui.define([
 
         async loadAiInsight() {
             const oModel = this.getView().getModel("dashboardModel");
+            const bCons = this._isConsultantRole();
+            const sPrompt = bCons
+                ? "Give a crisp 3-bullet personal work summary for this consultant covering assigned projects, logged hours, and any pending/draft timesheets. Do not mention company contracts, AR/AP, or rates."
+                : "Give a crisp 3-bullet executive dashboard summary covering contract value, AR vs AP cash flow, and expiring risk.";
             oModel.setProperty("/aiLoading", true);
             try {
                 const oRes = await fetch("/odata/v4/analytics/askAssistant", {
                     method: "POST",
                     headers: this.getAuthHeaders(),
-                    body: JSON.stringify({
-                        prompt: "Give a crisp 3-bullet executive dashboard summary covering contract value, AR vs AP cash flow, and expiring risk."
-                    })
+                    body: JSON.stringify({ prompt: sPrompt })
                 });
                 const oData = await oRes.json();
                 if (oRes.ok && oData.answer) {
@@ -80,6 +98,96 @@ sap.ui.define([
                 oModel.setProperty("/aiSummaryHtml", "Unable to load AI insight right now.");
             } finally {
                 oModel.setProperty("/aiLoading", false);
+            }
+        },
+
+        async loadConsultantDashboard() {
+            const oHeaders = this.getAuthHeaders();
+            const oDash = this.getView().getModel("dashboardModel");
+            try {
+                const [rPrj, rTsH, rTs] = await Promise.all([
+                    fetch("/odata/v4/master-data/Projects?$top=50", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
+                    fetch("/odata/v4/billing/TimesheetHeaders?$top=50&$orderby=modifiedAt desc", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
+                    fetch("/odata/v4/billing/Timesheets?$top=500&$select=ID,hoursWorked,status_code", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
+                ]);
+
+                const aPrj = rPrj?.value || [];
+                const aTsH = rTsH?.value || [];
+                const aTs = rTs?.value || [];
+
+                const nActivePrj = aPrj.filter(p => p.status_code === "ACTIVE").length;
+                const nTotalHrs = aTs.reduce((sum, t) => sum + Number(t.hoursWorked || 0), 0);
+                const nDraft = aTsH.filter(h => h.status_code === "DRAFT" || h.status_code === "REJECTED").length;
+                const nSubmitted = aTsH.filter(h => h.status_code === "SUBMITTED").length;
+                const nApproved = aTsH.filter(h => h.status_code === "APPROVED").length;
+
+                oDash.setProperty("/activeProjects", nActivePrj);
+                oDash.setProperty("/totalProjects", aPrj.length);
+                oDash.setProperty("/projectsSub", `${aPrj.length} Assigned Project${aPrj.length === 1 ? "" : "s"} →`);
+                oDash.setProperty("/totalTimesheetHours", nTotalHrs.toFixed(1) + " hrs");
+                oDash.setProperty("/draftTimesheets", nDraft);
+                oDash.setProperty("/approvedTimesheets", nApproved);
+                oDash.setProperty("/submittedSub", `${nSubmitted} Submitted / Pending →`);
+
+                this.byId("cardMyProjects")?.setManifest({
+                    "sap.app": { id: "ciq.card.myprojects", type: "card" },
+                    "sap.card": {
+                        type: "Table",
+                        header: {
+                            title: "My Assigned Projects",
+                            subTitle: `${aPrj.length} project${aPrj.length === 1 ? "" : "s"}`,
+                            icon: { src: "sap-icon://project-definition-triangle" }
+                        },
+                        content: {
+                            data: { json: aPrj.slice(0, 8).map(p => ({
+                                code: p.projectCode || "—",
+                                name: p.name || "—",
+                                period: `${p.startDate || ""} → ${p.endDate || ""}`.trim(),
+                                status: p.status_code || "—",
+                                state: statusState(p.status_code)
+                            })) },
+                            row: {
+                                columns: [
+                                    { title: "Code", value: "{code}" },
+                                    { title: "Project", value: "{name}" },
+                                    { title: "Timeline", value: "{period}" },
+                                    { title: "Status", value: "{status}", state: "{state}" }
+                                ]
+                            }
+                        }
+                    }
+                });
+
+                this.byId("cardMyTimesheets")?.setManifest({
+                    "sap.app": { id: "ciq.card.mytimesheets", type: "card" },
+                    "sap.card": {
+                        type: "Table",
+                        header: {
+                            title: "My Recent Timesheets",
+                            subTitle: `${aTsH.length} record${aTsH.length === 1 ? "" : "s"}`,
+                            icon: { src: "sap-icon://timesheet" }
+                        },
+                        content: {
+                            data: { json: aTsH.slice(0, 8).map(h => ({
+                                num: h.timesheetNumber || "—",
+                                billingType: h.billingType || "—",
+                                period: h.week || h.month || "—",
+                                status: h.status_code || "—",
+                                state: statusState(h.status_code)
+                            })) },
+                            row: {
+                                columns: [
+                                    { title: "Timesheet", value: "{num}" },
+                                    { title: "Type", value: "{billingType}" },
+                                    { title: "Period", value: "{period}" },
+                                    { title: "Status", value: "{status}", state: "{state}" }
+                                ]
+                            }
+                        }
+                    }
+                });
+            } catch {
+                // Non-blocking dashboard load
             }
         },
 

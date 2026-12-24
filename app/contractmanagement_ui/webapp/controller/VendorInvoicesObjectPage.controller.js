@@ -38,7 +38,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onEdit() { this.getView().getModel("ui").setProperty("/editable", true); },
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
-        onAddVendorInvoiceItem() { this.openChildCreateDialog("viItemsTable", "VendorInvoiceItems", "Add Vendor Invoice Line Item", "invoice_ID", ["itemNumber","description","amount","vendorPOItem_ID"], {}); },
+        onAddVendorInvoiceItem() { this.openChildCreateDialog("viItemsTable", "VendorInvoiceItems", "Add Vendor Invoice Line Item", "invoice_ID", ["description","amount","vendorPOItem_ID"], {}); },
         onApproveInvoice() {
             const sId = this.getView().getBindingContext()?.getProperty("ID");
             if (!sId) return;

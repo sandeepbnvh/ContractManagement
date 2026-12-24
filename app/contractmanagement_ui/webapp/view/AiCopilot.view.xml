@@ -45,7 +45,7 @@
                                 type="Transparent"
                                 press="onToggleHistory"
                                 class="sapUiTinyMarginEnd"/>
-                            <Avatar src="sap-icon://da-2" displaySize="XS" backgroundColor="Accent6" class="sapUiTinyMarginEnd"/>
+                            <Avatar src="sap-icon://ai" displaySize="XS" class="ciqAiAvatar sapUiTinyMarginEnd"/>
                             <Text text="ContractIQ Assistant" class="ciqBrandTitle sapUiTinyMarginEnd"/>
                             <Text text="{aiModel>/lastMode}" class="ciqModeBadge"/>
                         </HBox>
@@ -60,14 +60,20 @@
                         <VBox class="ciqThread" renderType="Bare">
                             <!-- Welcome state shown until user sends first message -->
                             <VBox visible="{= ${aiModel>/messages}.length === 0 }" alignItems="Center" class="ciqWelcomeBox" renderType="Bare">
-                                <Avatar src="sap-icon://da-2" displaySize="L" backgroundColor="Accent6"/>
-                                <Text text="How can I help with your contracts today?" class="ciqWelcomeHeading"/>
-                                <Text text="Ask about active contracts, expiring agreements, unbilled approved timesheets, or AR vs. AP invoices." class="ciqWelcomeSub"/>
-                                <HBox wrap="Wrap" justifyContent="Center" class="ciqStarterGrid" renderType="Bare">
+                                <Avatar src="sap-icon://ai" displaySize="L" class="ciqAiAvatar"/>
+                                <Text text="{= ${aiModel>/isConsultant} ? 'How can I help with your work today?' : 'How can I help with your contracts today?' }" class="ciqWelcomeHeading"/>
+                                <Text text="{= ${aiModel>/isConsultant} ? 'Ask about your assigned projects, logged hours, draft or rejected timesheets, and approval status.' : 'Ask about active contracts, expiring agreements, unbilled approved timesheets, or AR vs. AP invoices.' }" class="ciqWelcomeSub"/>
+                                <HBox wrap="Wrap" justifyContent="Center" class="ciqStarterGrid" visible="{= !${aiModel>/isConsultant} }" renderType="Bare">
                                     <Button text="Executive Summary" icon="sap-icon://business-objects-experience" press="onPromptChipPress" type="Ghost"/>
                                     <Button text="Expiring Contracts (90d)" icon="sap-icon://alert" press="onPromptChipPress" type="Ghost"/>
                                     <Button text="Unbilled Approved Timesheets" icon="sap-icon://timesheet" press="onPromptChipPress" type="Ghost"/>
                                     <Button text="AR vs AP Invoice Spread" icon="sap-icon://money-bills" press="onPromptChipPress" type="Ghost"/>
+                                </HBox>
+                                <HBox wrap="Wrap" justifyContent="Center" class="ciqStarterGrid" visible="{aiModel>/isConsultant}" renderType="Bare">
+                                    <Button text="My Work Summary" icon="sap-icon://employee" press="onPromptChipPress" type="Ghost"/>
+                                    <Button text="My Assigned Projects" icon="sap-icon://project-definition-triangle" press="onPromptChipPress" type="Ghost"/>
+                                    <Button text="Draft / Rejected Timesheets" icon="sap-icon://edit" press="onPromptChipPress" type="Ghost"/>
+                                    <Button text="My Logged Hours" icon="sap-icon://timesheet" press="onPromptChipPress" type="Ghost"/>
                                 </HBox>
                             </VBox>
 
@@ -77,7 +83,7 @@
                                     <HBox width="100%" justifyContent="{= ${aiModel>isUser} ? 'End' : 'Start' }" class="ciqMessageRow" renderType="Bare">
                                         <!-- Assistant message -->
                                         <HBox alignItems="Start" visible="{= !${aiModel>isUser} }" class="ciqAssistantMsg" renderType="Bare">
-                                            <Avatar src="sap-icon://da-2" displaySize="XS" displayShape="Circle" backgroundColor="Accent6" class="ciqBotAvatar sapUiSmallMarginEnd sapUiTinyMarginTop"/>
+                                            <Avatar src="sap-icon://ai" displaySize="XS" displayShape="Circle" class="ciqBotAvatar sapUiSmallMarginEnd sapUiTinyMarginTop"/>
                                             <VBox renderType="Bare">
                                                 <core:HTML content="{aiModel>htmlText}"/>
                                                 <HBox alignItems="Center" class="ciqMsgActions" renderType="Bare">
@@ -97,7 +103,7 @@
                             <!-- Thinking pill -->
                             <HBox alignItems="Center" visible="{aiModel>/thinking}" class="ciqThinkingPill" renderType="Bare">
                                 <BusyIndicator size="0.9rem"/>
-                                <Text text="Analyzing live contract &amp; financial data..."/>
+                                <Text text="{= ${aiModel>/isConsultant} ? 'Checking your projects &amp; timesheets...' : 'Analyzing live contract &amp; financial data...' }"/>
                             </HBox>
 
                             <core:HTML id="aiBottomAnchor" content='&lt;div id="ciq-scroll-anchor"&gt;&lt;/div&gt;'/>

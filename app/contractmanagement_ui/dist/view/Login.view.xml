@@ -27,7 +27,7 @@
                                 </VBox>
                             </HBox>
                             <HBox alignItems="Center" class="authFeatureItem" renderType="Bare">
-                                <core:Icon src="sap-icon://da-2" class="authFeatureIcon"/>
+                                <core:Icon src="sap-icon://ai" class="authFeatureIcon"/>
                                 <VBox renderType="Bare">
                                     <Text text="ContractIQ AI Assistant" class="authFeatureTitle"/>
                                     <Text text="Live portfolio Q&amp;A, Markdown tables &amp; multilingual voice input." class="authFeatureDesc"/>

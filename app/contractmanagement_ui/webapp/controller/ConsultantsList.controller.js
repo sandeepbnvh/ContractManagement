@@ -4,6 +4,7 @@ sap.ui.define(["./BaseController", "sap/m/MessageBox", "sap/m/MessageToast"], fu
         onInit() {
             const oModel = this.getOwnerComponent().getModel("masterModel");
             if (oModel) this.getView().setModel(oModel);
+            this.hideRateColumnsForConsultant("consSmartTable");
         },
         onCreatePress() {
             this.getRouter().navTo("ConsultantsObjectPage", { key: "new" });

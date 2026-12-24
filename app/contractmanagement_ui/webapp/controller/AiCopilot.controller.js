@@ -30,8 +30,11 @@ sap.ui.define([
     return BaseController.extend("contractmanagementui.controller.AiCopilot", {
         onInit() {
             BaseController.prototype.onInit.apply(this, arguments);
+            const oUsr = this.getUsrData();
+            const bIsConsultant = (oUsr && oUsr.Role ? String(oUsr.Role) : "").toUpperCase() === "CONSULTANT";
             const sSavedLang = localStorage.getItem("ciq_voice_lang") || navigator.language || "en-IN";
             const oModel = new JSONModel({
+                isConsultant: bIsConsultant,
                 lastMode: "Live",
                 thinking: false,
                 listening: false,
@@ -61,6 +64,8 @@ sap.ui.define([
 
         _loadSessions() {
             const oModel = this.getView().getModel("aiModel");
+            const oUsr = this.getUsrData();
+            oModel.setProperty("/isConsultant", (oUsr && oUsr.Role ? String(oUsr.Role) : "").toUpperCase() === "CONSULTANT");
             let aSessions = [];
             try {
                 aSessions = JSON.parse(localStorage.getItem(this._storageKey()) || "[]");
