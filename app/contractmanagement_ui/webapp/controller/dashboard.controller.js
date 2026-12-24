@@ -194,13 +194,14 @@ sap.ui.define([
         async loadDashboardData() {
             const oHeaders = this.getAuthHeaders();
             try {
-                const [rDash, rCC, rVC, rPrj, rCon, rInv] = await Promise.all([
+                const [rDash, rCC, rVC, rPrj, rCon, rInv, rTsH] = await Promise.all([
                     fetch("/odata/v4/analytics/DashboardOverview", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
                     fetch("/odata/v4/contracts/CustomerContracts?$top=100", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
                     fetch("/odata/v4/contracts/VendorContracts?$top=100", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
                     fetch("/odata/v4/master-data/Projects?$top=6", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
                     fetch("/odata/v4/master-data/Consultants?$top=6", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
-                    fetch("/odata/v4/billing/CustomerInvoices?$top=6", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
+                    fetch("/odata/v4/billing/CustomerInvoices?$top=100", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
+                    fetch("/odata/v4/billing/TimesheetHeaders?$top=100&$filter=status_code eq 'SUBMITTED'", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
                 ]);
 
                 const oKpi = (rDash?.value || [])[0] || {};
@@ -209,6 +210,104 @@ sap.ui.define([
                 const aPrj = rPrj?.value || [];
                 const aCon = rCon?.value || [];
                 const aInv = rInv?.value || [];
+                const aPendingTs = rTsH?.value || [];
+
+                // Action Needed: Expiring within 60 days, Overdue Invoices, Pending Approvals
+                const oNow = new Date();
+                const oIn60 = new Date(oNow.getTime() + 60 * 24 * 60 * 60 * 1000);
+                const sToday = oNow.toISOString().slice(0, 10);
+                const aExpiring = [
+                    ...aCC.map(c => ({ num: c.contractNumber || "—", type: "Customer", endDate: c.endDate, status: c.status_code })),
+                    ...aVC.map(c => ({ num: c.contractNumber || "—", type: "Vendor", endDate: c.endDate, status: c.status_code }))
+                ].filter(c => {
+                    if (!c.endDate || ["TERMINATED", "EXPIRED", "CANCELLED"].includes(String(c.status || "").toUpperCase())) return false;
+                    const d = new Date(c.endDate);
+                    return d >= oNow && d <= oIn60;
+                }).sort((a, b) => String(a.endDate).localeCompare(String(b.endDate)));
+
+                const aOverdue = aInv.filter(i => {
+                    const st = String(i.status_code || "").toUpperCase();
+                    if (st === "OVERDUE") return true;
+                    if (["PAID", "CANCELLED", "DRAFT"].includes(st)) return false;
+                    return i.dueDate && String(i.dueDate) < sToday;
+                });
+
+                const aPendingApprovals = [
+                    ...aCC.filter(c => ["PENDING_APPROVAL", "SUBMITTED"].includes(String(c.status_code || "").toUpperCase()))
+                        .map(c => ({ ref: c.contractNumber || "—", kind: "Customer Contract", status: c.status_code })),
+                    ...aVC.filter(c => ["PENDING_APPROVAL", "SUBMITTED"].includes(String(c.status_code || "").toUpperCase()))
+                        .map(c => ({ ref: c.contractNumber || "—", kind: "Vendor Contract", status: c.status_code })),
+                    ...aPendingTs.map(t => ({ ref: t.timesheetNumber || "—", kind: "Timesheet", status: t.status_code }))
+                ];
+
+                this.byId("cardExpiringContracts")?.setManifest({
+                    "sap.app": { id: "ciq.card.expiring", type: "card" },
+                    "sap.card": {
+                        type: "List",
+                        header: {
+                            title: "Expiring Contracts (60d)",
+                            subTitle: `${aExpiring.length} contract${aExpiring.length === 1 ? "" : "s"} ending soon`,
+                            icon: { src: "sap-icon://future", backgroundColor: "Accent2" },
+                            status: { text: String(aExpiring.length), state: aExpiring.length > 0 ? "Warning" : "Success" }
+                        },
+                        content: {
+                            data: { json: aExpiring.slice(0, 5) },
+                            item: {
+                                title: "{num}",
+                                description: "{type} • Ends {endDate}",
+                                info: { value: "{status}", state: "Warning" }
+                            }
+                        }
+                    }
+                });
+
+                this.byId("cardOverduePayments")?.setManifest({
+                    "sap.app": { id: "ciq.card.overdue", type: "card" },
+                    "sap.card": {
+                        type: "List",
+                        header: {
+                            title: "Overdue Payments",
+                            subTitle: `${aOverdue.length} invoice${aOverdue.length === 1 ? "" : "s"} past due`,
+                            icon: { src: "sap-icon://overdue", backgroundColor: "Accent1" },
+                            status: { text: String(aOverdue.length), state: aOverdue.length > 0 ? "Error" : "Success" }
+                        },
+                        content: {
+                            data: {
+                                json: aOverdue.slice(0, 5).map(i => ({
+                                    num: i.invoiceNumber || "Invoice",
+                                    desc: `Due ${i.dueDate || "—"}`,
+                                    amt: this._fmtMoney(i.totalAmount)
+                                }))
+                            },
+                            item: {
+                                title: "{num}",
+                                description: "{desc}",
+                                info: { value: "{amt}", state: "Error" }
+                            }
+                        }
+                    }
+                });
+
+                this.byId("cardPendingApprovals")?.setManifest({
+                    "sap.app": { id: "ciq.card.approvals", type: "card" },
+                    "sap.card": {
+                        type: "List",
+                        header: {
+                            title: "Pending Approvals",
+                            subTitle: `${aPendingApprovals.length} item${aPendingApprovals.length === 1 ? "" : "s"} waiting`,
+                            icon: { src: "sap-icon://task", backgroundColor: "Accent6" },
+                            status: { text: String(aPendingApprovals.length), state: aPendingApprovals.length > 0 ? "Information" : "Success" }
+                        },
+                        content: {
+                            data: { json: aPendingApprovals.slice(0, 5) },
+                            item: {
+                                title: "{ref}",
+                                description: "{kind}",
+                                info: { value: "{status}", state: "Warning" }
+                            }
+                        }
+                    }
+                });
 
                 const oDash = this.getView().getModel("dashboardModel");
                 oDash.setProperty("/totalCustomerValue", this._fmtMoney(oKpi.totalCustomerValue));
@@ -402,7 +501,7 @@ sap.ui.define([
                         },
                         content: {
                             data: {
-                                json: aInv.map(i => ({
+                                json: aInv.slice(0, 6).map(i => ({
                                     title: i.invoiceNumber || "Invoice",
                                     desc: `Due: ${i.dueDate || "—"}`,
                                     info: this._fmtMoney(i.totalAmount),

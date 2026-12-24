@@ -156,6 +156,15 @@
                     <FormattedText htmlText="{dashboardModel>/aiSummaryHtml}" visible="{= !${dashboardModel>/aiLoading} }" class="dashAiText"/>
                 </VBox>
 
+                <!-- Action Needed Strip: Expiring, Overdue, Pending Approvals -->
+                <l:Grid defaultSpan="XL4 L4 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid">
+                    <l:content>
+                        <w:Card id="cardExpiringContracts"/>
+                        <w:Card id="cardOverduePayments"/>
+                        <w:Card id="cardPendingApprovals"/>
+                    </l:content>
+                </l:Grid>
+
                 <!-- Row 1: Live Analytical Chart Integration Cards -->
                 <l:Grid defaultSpan="XL6 L6 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid">
                     <l:content>
