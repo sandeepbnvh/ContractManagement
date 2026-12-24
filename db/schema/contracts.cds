@@ -39,6 +39,7 @@ entity CustomerContracts : cuid, managed {
 /**
  * Specific scope line items of the Customer Contract.
  */
+@assert.unique: { contractItemNumber: [ contract, itemNumber ] }
 entity CustomerContractItems : cuid, managed {
   itemNumber   : String(10); // e.g. '10', '20'
   description  : String(255);
@@ -65,6 +66,7 @@ entity CustomerPOs : cuid, managed {
 /**
  * Specific funding line item allocated against a CustomerContractItem.
  */
+@assert.unique: { poItemNumber: [ po, itemNumber ] }
 entity CustomerPOItems : cuid, managed {
   itemNumber      : String(10);
   allocatedAmount : Decimal(15, 2)                       @mandatory;
@@ -98,6 +100,7 @@ entity VendorContracts : cuid, managed {
 /**
  * Specific scope line items of the Vendor Contract.
  */
+@assert.unique: { vendorContractItemNumber: [ contract, itemNumber ] }
 entity VendorContractItems : cuid, managed {
   itemNumber  : String(10);
   description : String(255);
@@ -124,6 +127,7 @@ entity VendorPOs : cuid, managed {
 /**
  * Specific line item issued against a VendorContractItem for a project.
  */
+@assert.unique: { vendorPoItemNumber: [ po, itemNumber ] }
 entity VendorPOItems : cuid, managed {
   itemNumber         : String(10);
   orderedAmount      : Decimal(15, 2)                             @mandatory;

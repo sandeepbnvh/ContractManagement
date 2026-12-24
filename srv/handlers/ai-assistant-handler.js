@@ -178,8 +178,7 @@ function registerAiAssistantHandlers(srv) {
                 vendor: bpName[c.vendor_ID] || null,
                 billingType: c.billingType,
                 status: c.status_code,
-                buyRate: c.buyRate,
-                sellRate: c.sellRate,
+                ...(isConsultant ? {} : { buyRate: c.buyRate, sellRate: c.sellRate }),
                 currency: c.currency_code
             })),
             projects: projects.slice(0, 100).map(p => ({
@@ -195,8 +194,7 @@ function registerAiAssistantHandlers(srv) {
                 project: prjName[a.project_ID] || a.project_ID,
                 startDate: a.startDate,
                 endDate: a.endDate,
-                customSellRate: a.customSellRate,
-                customBuyRate: a.customBuyRate,
+                ...(isConsultant ? {} : { customSellRate: a.customSellRate, customBuyRate: a.customBuyRate }),
                 currency: a.currency_code
             })),
             businessPartners: businessPartners.slice(0, 100).map(b => ({

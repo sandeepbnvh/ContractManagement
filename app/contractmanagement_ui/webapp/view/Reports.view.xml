@@ -1,103 +1,167 @@
 <mvc:View controllerName="contractmanagementui.controller.Reports"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
-    xmlns:f="sap.f">
-    <f:DynamicPage id="reportsPage" headerExpanded="true">
-        <f:title>
-            <f:DynamicPageTitle>
-                <f:heading>
-                    <VBox>
-                        <Title text="Enterprise Reports &amp; Export Center" level="H2"/>
-                        <Label text="Contract Margin, AR/AP Invoice Exposure &amp; Timesheet Utilization"/>
+    xmlns:core="sap.ui.core"
+    xmlns:smartTable="sap.ui.comp.smarttable">
+    <Page id="reportsPage" showHeader="false" enableScrolling="true" class="repPage">
+        <content>
+            <VBox class="dashContainer">
+                <!-- Hero Header Bar -->
+                <HBox class="dashHeroBar" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" renderType="Bare">
+                    <VBox renderType="Bare">
+                        <Text text="{= ${reportsModel>/isConsultant} ? 'My Reports &amp; Exports' : 'Reports &amp; Export Center' }" class="dashWelcomeTitle"/>
+                        <Text text="{= ${reportsModel>/isConsultant} ? 'Your logged hours, approval status, and assigned projects ready for Excel or PDF export.' : 'Contract margin, AR/AP invoice exposure, and timesheet utilization ready for Excel or PDF export.' }" class="dashWelcomeSub"/>
                     </VBox>
-                </f:heading>
-                <f:actions>
-                    <Button text="Refresh" icon="sap-icon://refresh" press="loadReports" type="Transparent"/>
-                    <Button text="Print / PDF" icon="sap-icon://print" press="onPrint" type="Default"/>
-                </f:actions>
-            </f:DynamicPageTitle>
-        </f:title>
-
-        <f:header>
-            <f:DynamicPageHeader pinnable="true">
-                <HBox wrap="Wrap">
-                    <GenericTile header="Net Contract Spread" subheader="Sell − Buy Cap" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                        <TileContent><NumericContent value="{reportsModel>/contractSpread}" valueColor="Good"/></TileContent>
-                    </GenericTile>
-                    <GenericTile header="Invoiced Margin" subheader="AR − AP" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                        <TileContent><NumericContent value="{reportsModel>/invoicedMargin}" valueColor="Good"/></TileContent>
-                    </GenericTile>
-                    <GenericTile header="Unbilled Approved" subheader="Ready to Invoice (hrs)" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                        <TileContent><NumericContent value="{reportsModel>/unbilledHours}" valueColor="Critical"/></TileContent>
-                    </GenericTile>
+                    <HBox alignItems="Center" wrap="Wrap" renderType="Bare">
+                        <Button text="Refresh" icon="sap-icon://refresh" press="loadReports" type="Transparent" class="sapUiTinyMarginEnd"/>
+                        <Button text="Print / PDF" icon="sap-icon://print" press="onPrint" type="Emphasized"/>
+                    </HBox>
                 </HBox>
-            </f:DynamicPageHeader>
-        </f:header>
 
-        <f:content>
-            <VBox class="sapUiSmallMargin">
-                <Panel headerText="Customer Contracts Portfolio" class="sapUiSmallMarginBottom">
-                    <headerToolbar>
-                        <OverflowToolbar>
-                            <Title text="Customer Contracts Portfolio" level="H4"/>
-                            <ToolbarSpacer/>
-                            <Button text="Export Excel (.xlsx)" icon="sap-icon://excel-attachment" press="onExportContracts" type="Emphasized"/>
-                        </OverflowToolbar>
-                    </headerToolbar>
-                    <Table id="repContractsTable" items="{reportsModel>/contracts}">
-                        <columns>
-                            <Column><Text text="Contract #"/></Column>
-                            <Column><Text text="Description"/></Column>
-                            <Column><Text text="Start Date"/></Column>
-                            <Column><Text text="End Date"/></Column>
-                            <Column><Text text="Total Value"/></Column>
-                            <Column><Text text="Status"/></Column>
-                        </columns>
-                        <items>
-                            <ColumnListItem type="Navigation" press="onContractRowPress">
-                                <cells>
-                                    <Text text="{reportsModel>contractNumber}"/>
-                                    <Text text="{reportsModel>description}"/>
-                                    <Text text="{reportsModel>startDate}"/>
-                                    <Text text="{reportsModel>endDate}"/>
-                                    <ObjectNumber number="{reportsModel>totalValue}" unit="{reportsModel>currency_code}"/>
-                                    <ObjectStatus text="{reportsModel>status_code}" state="{path: 'reportsModel>status_code', formatter: '.formatStatusState'}"/>
-                                </cells>
-                            </ColumnListItem>
-                        </items>
-                    </Table>
-                </Panel>
+                <!-- ADMIN / PARTNER KPI STRIP -->
+                <HBox class="dashKpiGrid" wrap="Wrap" visible="{= !${reportsModel>/isConsultant} }" renderType="Bare">
+                    <VBox class="dashKpiCard dashKpiBlue" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Net Contract Spread" class="dashKpiLabel"/>
+                            <core:Icon src="sap-icon://customer-financial-agreement" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{reportsModel>/contractSpread}" class="dashKpiValue"/>
+                        <Text text="Customer value − Vendor cap" class="dashKpiLink"/>
+                    </VBox>
 
-                <Panel headerText="Timesheets Utilization &amp; Billing Readiness">
-                    <headerToolbar>
-                        <OverflowToolbar>
-                            <Title text="Timesheets Utilization &amp; Billing Readiness" level="H4"/>
-                            <ToolbarSpacer/>
-                            <Button text="Export Excel (.xlsx)" icon="sap-icon://excel-attachment" press="onExportTimesheets" type="Emphasized"/>
-                        </OverflowToolbar>
-                    </headerToolbar>
-                    <Table id="repTimesheetsTable" items="{reportsModel>/timesheets}">
-                        <columns>
-                            <Column><Text text="Date"/></Column>
-                            <Column><Text text="Hours"/></Column>
-                            <Column><Text text="Task Details"/></Column>
-                            <Column><Text text="Status"/></Column>
-                            <Column><Text text="Billing State"/></Column>
-                        </columns>
-                        <items>
-                            <ColumnListItem>
-                                <cells>
-                                    <Text text="{reportsModel>date}"/>
-                                    <ObjectNumber number="{reportsModel>hoursWorked}" unit="hrs"/>
-                                    <Text text="{reportsModel>taskDetails}"/>
-                                    <ObjectStatus text="{reportsModel>status_code}" state="{path: 'reportsModel>status_code', formatter: '.formatStatusState'}"/>
-                                    <ObjectStatus text="{= ${reportsModel>customerInvoiceItem_ID} ? 'Billed' : 'Unbilled' }" state="{= ${reportsModel>customerInvoiceItem_ID} ? 'Success' : 'Warning' }"/>
-                                </cells>
-                            </ColumnListItem>
-                        </items>
-                    </Table>
-                </Panel>
+                    <VBox class="dashKpiCard dashKpiPurple" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Invoiced Margin" class="dashKpiLabel"/>
+                            <core:Icon src="sap-icon://money-bills" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{reportsModel>/invoicedMargin}" class="dashKpiValue"/>
+                        <Text text="AR billed − AP billed" class="dashKpiLink"/>
+                    </VBox>
+
+                    <VBox class="dashKpiCard dashKpiAmber" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Unbilled Approved" class="dashKpiLabel"/>
+                            <core:Icon src="sap-icon://time-entry-request" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{reportsModel>/unbilledHours} hrs" class="dashKpiValue"/>
+                        <Text text="Ready to invoice" class="dashKpiLink"/>
+                    </VBox>
+
+                    <VBox class="dashKpiCard dashKpiTeal" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Logged Hours" class="dashKpiLabel"/>
+                            <core:Icon src="sap-icon://timesheet" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{reportsModel>/totalHours} hrs" class="dashKpiValue"/>
+                        <Text text="{reportsModel>/contractsCount} contracts · {reportsModel>/timesheetsCount} entries" class="dashKpiLink"/>
+                    </VBox>
+                </HBox>
+
+                <!-- CONSULTANT KPI STRIP -->
+                <HBox class="dashKpiGrid" wrap="Wrap" visible="{reportsModel>/isConsultant}" renderType="Bare">
+                    <VBox class="dashKpiCard dashKpiTeal" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Total Logged Hours" class="dashKpiLabel"/>
+                            <core:Icon src="sap-icon://timesheet" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{reportsModel>/totalHours} hrs" class="dashKpiValue"/>
+                        <Text text="{reportsModel>/timesheetsCount} entries logged" class="dashKpiLink"/>
+                    </VBox>
+
+                    <VBox class="dashKpiCard dashKpiGreen" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Approved Hours" class="dashKpiLabel"/>
+                            <core:Icon src="sap-icon://accept" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{reportsModel>/approvedHours} hrs" class="dashKpiValue"/>
+                        <Text text="Approved by admin" class="dashKpiLink"/>
+                    </VBox>
+
+                    <VBox class="dashKpiCard dashKpiAmber" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Draft / Rejected" class="dashKpiLabel"/>
+                            <core:Icon src="sap-icon://edit" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{reportsModel>/draftCount}" class="dashKpiValue"/>
+                        <Text text="Entries needing action" class="dashKpiLink"/>
+                    </VBox>
+
+                    <VBox class="dashKpiCard dashKpiBlue" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                            <Text text="Assigned Projects" class="dashKpiLabel"/>
+                            <core:Icon src="sap-icon://project-definition-triangle" class="dashKpiIcon"/>
+                        </HBox>
+                        <Text text="{reportsModel>/projectsCount}" class="dashKpiValue"/>
+                        <Text text="Active &amp; past assignments" class="dashKpiLink"/>
+                    </VBox>
+                </HBox>
+
+                <!-- Contracts SmartTable Card (Admin / Partner only, OData V2) -->
+                <VBox class="repCard" visible="{= !${reportsModel>/isConsultant} }" renderType="Bare">
+                    <smartTable:SmartTable id="repContractsSmartTable"
+                        entitySet="CustomerContracts"
+                        tableType="ResponsiveTable"
+                        useExportToExcel="true"
+                        useVariantManagement="false"
+                        useTablePersonalisation="true"
+                        showRowCount="true"
+                        enableAutoBinding="true"
+                        requestAtLeastFields="ID,statusCriticality"
+                        initiallyVisibleFields="contractNumber,description,startDate,endDate,totalValue,currency_code,status_code"
+                        header="Customer Contracts Portfolio">
+                        <Table itemPress="onContractRowPress">
+                            <noData>
+                                <IllustratedMessage illustrationType="sapIllus-NoData" title="No contracts found" description="No contracts are available for your role."/>
+                            </noData>
+                            <items><ColumnListItem type="Navigation"/></items>
+                        </Table>
+                    </smartTable:SmartTable>
+                </VBox>
+
+                <!-- My Assigned Projects SmartTable Card (Consultant only, OData V2) -->
+                <VBox class="repCard" visible="{reportsModel>/isConsultant}" renderType="Bare">
+                    <smartTable:SmartTable id="repProjectsSmartTable"
+                        entitySet="Projects"
+                        tableType="ResponsiveTable"
+                        useExportToExcel="true"
+                        useVariantManagement="false"
+                        useTablePersonalisation="true"
+                        showRowCount="true"
+                        enableAutoBinding="true"
+                        requestAtLeastFields="ID,statusCriticality"
+                        initiallyVisibleFields="projectCode,name,startDate,endDate,status_code"
+                        header="My Assigned Projects">
+                        <Table itemPress="onProjectRowPress">
+                            <noData>
+                                <IllustratedMessage illustrationType="sapIllus-NoData" title="No projects assigned" description="Projects assigned to you will appear here."/>
+                            </noData>
+                            <items><ColumnListItem type="Navigation"/></items>
+                        </Table>
+                    </smartTable:SmartTable>
+                </VBox>
+
+                <!-- Timesheets SmartTable Card (OData V2) -->
+                <VBox class="repCard" renderType="Bare">
+                    <smartTable:SmartTable id="repTimesheetsSmartTable"
+                        entitySet="Timesheets"
+                        tableType="ResponsiveTable"
+                        useExportToExcel="true"
+                        useVariantManagement="false"
+                        useTablePersonalisation="true"
+                        showRowCount="true"
+                        enableAutoBinding="true"
+                        requestAtLeastFields="ID,statusCriticality"
+                        initiallyVisibleFields="date,hoursWorked,taskDetails,status_code"
+                        header="{= ${reportsModel>/isConsultant} ? 'My Timesheets Summary' : 'Timesheets Utilization &amp; Billing Readiness' }">
+                        <Table>
+                            <noData>
+                                <IllustratedMessage illustrationType="sapIllus-NoData" title="No timesheets found" description="Logged time entries will appear here."/>
+                            </noData>
+                            <items><ColumnListItem/></items>
+                        </Table>
+                    </smartTable:SmartTable>
+                </VBox>
             </VBox>
-        </f:content>
-    </f:DynamicPage>
+        </content>
+    </Page>
 </mvc:View>

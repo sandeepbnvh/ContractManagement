@@ -12,6 +12,7 @@ sap.ui.define([
     "sap/m/Dialog",
     "sap/m/Button",
     "sap/m/Input",
+    "sap/m/Text",
     "sap/m/TextArea",
     "sap/m/Label",
     "sap/m/VBox",
@@ -19,7 +20,7 @@ sap.ui.define([
     "sap/ui/comp/smartform/Group",
     "sap/ui/comp/smartform/GroupElement",
     "sap/ui/comp/smartfield/SmartField"
-], function (Controller, History, Messaging, Message, coreLibrary, JSONModel, MessageBox, MessageToast, MessagePopover, MessageItem, Dialog, Button, Input, TextArea, Label, VBox, SmartForm, Group, GroupElement, SmartField) {
+], function (Controller, History, Messaging, Message, coreLibrary, JSONModel, MessageBox, MessageToast, MessagePopover, MessageItem, Dialog, Button, Input, Text, TextArea, Label, VBox, SmartForm, Group, GroupElement, SmartField) {
     "use strict";
 
     const MessageType = coreLibrary.MessageType;
@@ -703,6 +704,43 @@ sap.ui.define([
                     }
                 }
             });
+        },
+
+        hideRateColumnsForConsultant(sTableId) {
+            const oUsr = this.getUsrData();
+            const sRole = (oUsr && oUsr.Role ? String(oUsr.Role) : "").toUpperCase();
+            if (sRole !== "CONSULTANT") return;
+            const oSmartTable = this.getView().byId(sTableId);
+            if (!oSmartTable) return;
+            const aRateFields = ["buyRate", "sellRate", "customBuyRate", "customSellRate"];
+            const aExistingIgnored = (oSmartTable.getIgnoredFields && oSmartTable.getIgnoredFields() || "")
+                .split(",").map(s => s.trim()).filter(Boolean);
+            const aMergedIgnored = [...new Set([...aExistingIgnored, ...aRateFields])];
+            if (oSmartTable.setIgnoredFields) {
+                oSmartTable.setIgnoredFields(aMergedIgnored.join(","));
+            }
+            if (oSmartTable.getInitiallyVisibleFields && oSmartTable.setInitiallyVisibleFields) {
+                const aVisible = (oSmartTable.getInitiallyVisibleFields() || "")
+                    .split(",").map(s => s.trim()).filter(f => f && !aRateFields.includes(f));
+                oSmartTable.setInitiallyVisibleFields(aVisible.join(","));
+            }
+            const fnHideInner = () => {
+                const oInner = oSmartTable.getTable && oSmartTable.getTable();
+                if (!oInner || !oInner.getColumns) return;
+                for (const oCol of oInner.getColumns()) {
+                    const oP13n = oCol.data && oCol.data("p13nData");
+                    const sProp = oP13n && oP13n.leadingProperty;
+                    if (sProp && aRateFields.includes(sProp) && oCol.setVisible) {
+                        oCol.setVisible(false);
+                    }
+                }
+            };
+            if (oSmartTable.attachInitialise) {
+                oSmartTable.attachInitialise(fnHideInner);
+            }
+            if (oSmartTable.attachBeforeRebindTable) {
+                oSmartTable.attachBeforeRebindTable(fnHideInner);
+            }
         },
 
         onRefreshCollaboration() {

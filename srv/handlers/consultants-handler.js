@@ -79,21 +79,66 @@ function registerConsultantsHandlers(srv) {
         });
     }
 
-    // ─── GDPR: Redact bank / financial fields ─────────────────────────────────
+    // ─── GDPR & Confidentiality: Redact bank fields and rate fields ──────────
+    const { ProjectAssignments: SrvProjectAssignments } = srv.entities;
     srv.after('READ', Consultants, async (results, req) => {
         const isAdmin = req.user && req.user.is('Admin');
+        const isConsultant = req.user && req.user.is('Consultant');
         const authorizedConsultantId = req.user && req.user.attr && req.user.attr.consultantId;
 
         const items = Array.isArray(results) ? results : [results];
         for (const item of items) {
-            if (item && !isAdmin && item.ID !== authorizedConsultantId) {
+            if (!item) continue;
+            if (!isAdmin && item.ID !== authorizedConsultantId) {
                 item.bankName          = null;
                 item.bankAccountNumber = null;
                 item.bankRoutingNumber = null;
                 item.swiftCode         = null;
             }
+            if (isConsultant) {
+                item.buyRate  = null;
+                item.sellRate = null;
+                if (Array.isArray(item.assignments)) {
+                    for (const a of item.assignments) {
+                        if (a) {
+                            a.customBuyRate  = null;
+                            a.customSellRate = null;
+                        }
+                    }
+                }
+            }
         }
     });
+
+    if (SrvProjectAssignments) {
+        srv.after('READ', SrvProjectAssignments, async (results, req) => {
+            if (!req.user || !req.user.is('Consultant')) return;
+            const items = Array.isArray(results) ? results : [results];
+            for (const item of items) {
+                if (item) {
+                    item.customBuyRate  = null;
+                    item.customSellRate = null;
+                }
+            }
+        });
+    }
+
+    if (SrvProjects) {
+        srv.after('READ', SrvProjects, async (results, req) => {
+            if (!req.user || !req.user.is('Consultant')) return;
+            const items = Array.isArray(results) ? results : [results];
+            for (const item of items) {
+                if (item && Array.isArray(item.assignments)) {
+                    for (const a of item.assignments) {
+                        if (a) {
+                            a.customBuyRate  = null;
+                            a.customSellRate = null;
+                        }
+                    }
+                }
+            }
+        });
+    }
 
     // ─── Auto-calculate fullName ──────────────────────────────────────────────
     const calculateFullName = async (req) => {
@@ -120,7 +165,7 @@ function registerConsultantsHandlers(srv) {
                     req.data.employeeId = empId;
                 }
             }
-            req.data.fullName = `${empId ? empId + ' - ' : ''}${fName || ''} ${lName || ''}`.trim();
+            req.data.fullName = `${fName || ''} ${lName || ''}`.trim();
         }
     };
     srv.before(['CREATE', 'UPDATE', 'PATCH'], Consultants, calculateFullName);

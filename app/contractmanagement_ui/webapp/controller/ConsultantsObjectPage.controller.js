@@ -5,6 +5,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             this.initObjectPageUX("Consultants", "ConsultantsObjectPage", "Consultant");
             this.getView().setModel(this.getOwnerComponent().getModel("masterModel"));
             this.getView().setModel(new JSONModel({ editable: false, isNew: false }), "ui");
+            this.hideRateColumnsForConsultant("consAssignmentsTable");
             this.getRouter().getRoute("ConsultantsObjectPage").attachPatternMatched(this._onMatched, this);
         },
         async _onMatched(oEvent) {

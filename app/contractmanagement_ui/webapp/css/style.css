@@ -108,6 +108,51 @@
     background: #ffffff;
 }
 
+/* ─── Colorful ContractIQ AI Assistant Icon ─────────────────────────────── */
+
+.ciqAiIconBtn .sapMBtnInner {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%) !important;
+    border: none !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.38) !important;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ciqAiIconBtn .sapMBtnInner:hover {
+    transform: translateY(-1px) scale(1.04);
+    box-shadow: 0 6px 16px rgba(236, 72, 153, 0.42) !important;
+}
+
+.ciqAiIconBtn .sapMBtnIcon,
+.ciqAiIconBtn .sapMBtnContent {
+    color: #ffffff !important;
+}
+
+.ciqAiAvatar {
+    background: linear-gradient(135deg, #4f46e5 0%, #9333ea 52%, #ec4899 100%) !important;
+    border: none !important;
+    box-shadow: 0 4px 14px rgba(147, 51, 234, 0.35) !important;
+}
+
+.ciqAiAvatar .sapUiIcon {
+    color: #ffffff !important;
+}
+
+.ciqBotAvatar {
+    flex: 0 0 2rem !important;
+    width: 2rem !important;
+    height: 2rem !important;
+    min-width: 2rem !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #4f46e5 0%, #9333ea 52%, #ec4899 100%) !important;
+    border: none !important;
+    box-shadow: 0 3px 10px rgba(147, 51, 234, 0.32) !important;
+}
+
+.ciqBotAvatar .sapUiIcon {
+    color: #ffffff !important;
+}
+
 .ciqBrandTitle {
     font-size: 0.98rem;
     font-weight: 700;
@@ -207,16 +252,6 @@
     padding: 0.25rem 0.25rem;
     box-sizing: border-box;
     color: #1d2d3e;
-}
-
-.ciqBotAvatar {
-    flex: 0 0 2rem !important;
-    width: 2rem !important;
-    height: 2rem !important;
-    min-width: 2rem !important;
-    border-radius: 50% !important;
-    background: #eef4ff !important;
-    border: 1px solid #d0e2ff !important;
 }
 
 .ciqAssistantBody {
@@ -416,85 +451,159 @@
 
 .dashPage,
 .dashPage > section {
-    background: #f3f6fb !important;
+    background: linear-gradient(180deg, #f4f7fc 0%, #eef2f9 100%) !important;
 }
 
 .dashContainer {
-    padding: 1rem 1.25rem 2rem 1.25rem;
+    padding: 1.25rem 1.5rem 2.25rem 1.5rem;
     box-sizing: border-box;
     width: 100%;
+    max-width: 1480px;
+    margin: 0 auto;
+}
+
+.dashHeroBar {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 16px;
+    padding: 1rem 1.35rem;
+    margin-bottom: 1.15rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.dashWelcomeTitle {
+    font-size: 1.35rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    letter-spacing: -0.02em;
+}
+
+.dashWelcomeSub {
+    font-size: 0.86rem !important;
+    color: #64748b !important;
+    margin-top: 0.1rem;
+}
+
+.dashRolePill {
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #1d4ed8 !important;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
 }
 
 .dashKpiGrid {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.9rem;
-    margin-bottom: 1rem;
+    gap: 1rem;
+    margin-bottom: 1.15rem;
 }
 
 .dashKpiCard {
-    flex: 1 1 180px;
-    min-width: 170px;
-    border-radius: 14px;
-    padding: 1rem 1.15rem;
+    position: relative;
+    overflow: hidden;
+    flex: 1 1 190px;
+    min-width: 180px;
+    border-radius: 16px;
+    padding: 1.1rem 1.25rem;
     color: #ffffff;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.25);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-.dashKpiBlue   { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
-.dashKpiPurple { background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%); }
-.dashKpiTeal   { background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); }
-.dashKpiAmber  { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
-.dashKpiGreen  { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+.dashKpiCard::after {
+    content: "";
+    position: absolute;
+    top: -35%;
+    right: -18%;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.dashKpiCard:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.32);
+}
+
+.dashKpiBlue   { background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); }
+.dashKpiPurple { background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%); }
+.dashKpiTeal   { background: linear-gradient(135deg, #0d9488 0%, #115e59 100%); }
+.dashKpiAmber  { background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%); }
+.dashKpiGreen  { background: linear-gradient(135deg, #10b981 0%, #047857 100%); }
 
 .dashKpiLabel {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.9) !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.88) !important;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
 }
 
 .dashKpiIcon {
-    font-size: 1.2rem !important;
-    color: rgba(255, 255, 255, 0.85) !important;
+    font-size: 1rem !important;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.2);
+    width: 2rem;
+    height: 2rem;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
 }
 
 .dashKpiValue {
-    font-size: 1.65rem;
+    font-size: 1.85rem;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
     color: #ffffff !important;
-    margin: 0.35rem 0 0.2rem 0;
+    margin: 0.45rem 0 0.25rem 0;
 }
 
 .dashKpiLink {
     font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.92) !important;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.94) !important;
     text-decoration: none;
 }
 
+.dashKpiLink:hover {
+    text-decoration: underline;
+}
+
 .dashAiBanner {
-    background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #4f46e5 100%);
-    border-radius: 14px;
-    padding: 1rem 1.25rem;
-    margin-bottom: 1.1rem;
-    box-shadow: 0 6px 18px rgba(55, 48, 163, 0.22);
+    background:
+        radial-gradient(circle at 92% 20%, rgba(129, 140, 248, 0.35) 0%, transparent 45%),
+        linear-gradient(135deg, #0f172a 0%, #1e1b4b 48%, #3730a3 100%);
+    border-radius: 16px;
+    padding: 1.15rem 1.35rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 10px 26px -8px rgba(49, 46, 129, 0.38);
+    border: 1px solid rgba(165, 180, 252, 0.2);
     color: #ffffff;
 }
 
 .dashAiTitle {
-    font-size: 1rem;
+    font-size: 1.02rem;
     font-weight: 700;
     color: #ffffff !important;
 }
 
 .dashAiBadge {
-    font-size: 0.72rem;
-    font-weight: 600;
-    background: rgba(255, 255, 255, 0.18);
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.16);
     color: #e0e7ff !important;
-    padding: 0.15rem 0.6rem;
+    padding: 0.16rem 0.65rem;
     border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .dashAiBtn .sapMBtnInner,
@@ -503,16 +612,86 @@
     color: #ffffff !important;
 }
 
+.dashAiBtn:hover .sapMBtnInner {
+    background: rgba(255, 255, 255, 0.14) !important;
+}
+
 .dashAiText,
 .dashAiText .sapMFT,
 .dashAiText strong {
     color: #eef2ff !important;
     font-size: 0.9rem;
-    line-height: 1.55;
+    line-height: 1.6;
 }
 
 .dashCardGrid {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+
+.dashCardGrid .sapFCard {
+    border-radius: 16px !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important;
+    border: 1px solid rgba(15, 23, 42, 0.06) !important;
+    overflow: hidden;
+}
+
+.dashQuickBar {
+    gap: 0.6rem;
+    margin-bottom: 1.15rem;
+}
+
+.dashQuickBar .sapMBtnInner {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+}
+
+/* ─── Modern Reports Center ─────────────────────────────────────────────── */
+
+.repPage,
+.repPage > section {
+    background: linear-gradient(180deg, #f4f7fc 0%, #eef2f9 100%) !important;
+}
+
+.repCard {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    padding: 0.5rem 0.75rem 0.75rem 0.75rem;
+    margin-bottom: 1.15rem;
+    overflow: hidden;
+}
+
+.repCard .sapMListTblHeaderCell {
+    background: #f8fafc;
+}
+
+.repSectionTitle {
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+}
+
+.repCountBadge {
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+    background: #f1f5f9;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+}
+
+.sapUiTheme-sap_horizon_dark .dashHeroBar,
+.sapUiTheme-sap_horizon_dark .repCard,
+.sapUiTheme-sap_horizon_dark .repPage,
+.sapUiTheme-sap_horizon_dark .repPage > section {
+    background: var(--sapList_Background) !important;
+    border-color: var(--sapList_BorderColor) !important;
+}
+
+.sapUiTheme-sap_horizon_dark .dashWelcomeTitle,
+.sapUiTheme-sap_horizon_dark .repSectionTitle {
+    color: var(--sapTextColor) !important;
 }
 
 /* ─── Adaptive Theme Variables for Dark Mode ────────────────────────────── */
@@ -536,6 +715,7 @@
 
 .sapUiTheme-sap_horizon_dark .ciqUserBubble,
 .sapUiTheme-sap_horizon_dark .ciqUserBubble .sapMFT,
+.sapUiTheme-sap_horizon_dark .ciqUserBubble .sapMText,
 .sapUiTheme-sap_horizon_dark .ciqComposerBox {
     background: var(--sapList_Background) !important;
     color: var(--sapTextColor) !important;

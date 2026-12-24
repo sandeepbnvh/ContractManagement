@@ -35,6 +35,7 @@ entity CustomerInvoices : cuid, managed {
 /**
  * Specific line items of a Customer Invoice.
  */
+@assert.unique: { custInvoiceItemNumber: [ invoice, itemNumber ] }
 entity CustomerInvoiceItems : cuid, managed {
     itemNumber           : String(10);
     description          : String(255);
@@ -74,6 +75,7 @@ entity VendorInvoices : cuid, managed {
 /**
  * Specific line items of a Vendor Invoice.
  */
+@assert.unique: { vendInvoiceItemNumber: [ invoice, itemNumber ] }
 entity VendorInvoiceItems : cuid, managed {
     itemNumber     : String(10);
     description    : String(255);

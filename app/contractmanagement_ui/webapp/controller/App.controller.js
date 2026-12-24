@@ -78,9 +78,12 @@ sap.ui.define([
             const oUserModel = this.getOwnerComponent().getModel("userModel");
             if (oUserModel) {
                 const sCachedPic = localStorage.getItem(`profile_pic_${oUser.username}`) || "";
-                const sDisplayName = oUser.fullName || oUser.username;
+                const sExistingFullName = (this._sLoadedProfileFor === oUser.username && oUserModel.getProperty("/fullName")) || "";
+                const sExistingEmail = (this._sLoadedProfileFor === oUser.username && oUserModel.getProperty("/email")) || "";
+                const sDisplayName = sExistingFullName || oUser.fullName || oUser.username;
                 oUserModel.setData(Object.assign({}, oUser, {
                     fullName: sDisplayName,
+                    email: sExistingEmail || oUser.email || "",
                     initials: computeInitials(sDisplayName),
                     profilePicUrl: sCachedPic
                 }));
@@ -134,7 +137,7 @@ sap.ui.define([
             if (!oUserModel) return;
             try {
                 const sFilter = encodeURIComponent(`username eq '${sUsername}'`);
-                const oRes = await fetch(`/odata/v4/auth/Users?$filter=${sFilter}&$expand=consultant($select=fullName)&$select=ID,username,email,userType_code,profilePicMimeType,profilePicFileName&$top=1`, {
+                const oRes = await fetch(`/odata/v4/auth/Users?$filter=${sFilter}&$select=ID,username,firstName,lastName,companyName,email,userType_code,profilePicMimeType,profilePicFileName&$top=1`, {
                     headers: this.getAuthHeaders()
                 });
                 if (!oRes.ok) return;
@@ -142,11 +145,19 @@ sap.ui.define([
                 const oRec = oData?.value?.[0];
                 if (!oRec) return;
 
-                const sFullName = (oRec.consultant && oRec.consultant.fullName) || oRec.username;
+                const sUserNames = [oRec.firstName, oRec.lastName].filter(Boolean).join(" ").trim();
+                const sFullName = sUserNames || oRec.companyName || oRec.username;
                 oUserModel.setProperty("/userId", oRec.ID);
                 oUserModel.setProperty("/email", oRec.email || "");
                 oUserModel.setProperty("/fullName", sFullName);
                 oUserModel.setProperty("/initials", computeInitials(sFullName));
+                try {
+                    const oStored = JSON.parse(localStorage.getItem("user_info") || "{}");
+                    if (oStored && oStored.username === sUsername) {
+                        oStored.fullName = sFullName;
+                        localStorage.setItem("user_info", JSON.stringify(oStored));
+                    }
+                } catch {}
 
                 if (oRec.profilePicMimeType) {
                     const oPicRes = await fetch(`/odata/v4/auth/Users(${oRec.ID})/profilePic`, {

@@ -6,6 +6,91 @@
     <Page id="overviewPage" showHeader="false" enableScrolling="true" class="dashPage">
         <content>
             <VBox class="dashContainer">
+                <!-- Personalized Welcome Bar -->
+                <HBox class="dashHeroBar" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" renderType="Bare">
+                    <VBox renderType="Bare">
+                        <Text text="{= 'Welcome back, ' + (${userModel>/fullName} || ${userModel>/username} || 'User') }" class="dashWelcomeTitle"/>
+                        <Text text="{= ${dashboardModel>/isConsultant} ? 'Here is your personal workspace — assigned projects, hours, and timesheet status.' : 'Live overview of contracts, cash flow, projects, and workforce.' }" class="dashWelcomeSub"/>
+                    </VBox>
+                    <HBox alignItems="Center" renderType="Bare">
+                        <Text text="{= ${userModel>/Role} || 'USER' }" class="dashRolePill sapUiTinyMarginEnd"/>
+                        <Button icon="sap-icon://refresh" text="Refresh" type="Transparent" press="_onDashboardMatched"/>
+                    </HBox>
+                </HBox>
+
+                <!-- CONSULTANT DASHBOARD -->
+                <VBox visible="{dashboardModel>/isConsultant}" renderType="Bare">
+                    <HBox class="dashKpiGrid" wrap="Wrap" renderType="Bare">
+                        <VBox class="dashKpiCard dashKpiTeal" renderType="Bare">
+                            <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                                <Text text="Assigned Projects" class="dashKpiLabel"/>
+                                <core:Icon xmlns:core="sap.ui.core" src="sap-icon://project-definition-triangle" class="dashKpiIcon"/>
+                            </HBox>
+                            <Text text="{dashboardModel>/activeProjects}" class="dashKpiValue"/>
+                            <Link text="{dashboardModel>/projectsSub}" press="onNavProjects" class="dashKpiLink"/>
+                        </VBox>
+
+                        <VBox class="dashKpiCard dashKpiGreen" renderType="Bare">
+                            <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                                <Text text="Logged Hours" class="dashKpiLabel"/>
+                                <core:Icon xmlns:core="sap.ui.core" src="sap-icon://timesheet" class="dashKpiIcon"/>
+                            </HBox>
+                            <Text text="{dashboardModel>/totalTimesheetHours}" class="dashKpiValue"/>
+                            <Link text="Open Timesheets →" press="onNavTimesheets" class="dashKpiLink"/>
+                        </VBox>
+
+                        <VBox class="dashKpiCard dashKpiAmber" renderType="Bare">
+                            <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                                <Text text="Draft / Rejected" class="dashKpiLabel"/>
+                                <core:Icon xmlns:core="sap.ui.core" src="sap-icon://edit" class="dashKpiIcon"/>
+                            </HBox>
+                            <Text text="{dashboardModel>/draftTimesheets}" class="dashKpiValue"/>
+                            <Link text="Complete &amp; Submit →" press="onNavTimesheets" class="dashKpiLink"/>
+                        </VBox>
+
+                        <VBox class="dashKpiCard dashKpiBlue" renderType="Bare">
+                            <HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+                                <Text text="Approved Timesheets" class="dashKpiLabel"/>
+                                <core:Icon xmlns:core="sap.ui.core" src="sap-icon://accept" class="dashKpiIcon"/>
+                            </HBox>
+                            <Text text="{dashboardModel>/approvedTimesheets}" class="dashKpiValue"/>
+                            <Link text="{dashboardModel>/submittedSub}" press="onNavTimesheets" class="dashKpiLink"/>
+                        </VBox>
+                    </HBox>
+
+                    <HBox wrap="Wrap" class="dashQuickBar" renderType="Bare">
+                        <Button text="New Timesheet" icon="sap-icon://add" type="Emphasized" press="onNewTimesheet" class="sapUiTinyMarginEnd sapUiTinyMarginBottom"/>
+                        <Button text="My Projects" icon="sap-icon://project-definition-triangle" press="onNavProjects" class="sapUiTinyMarginEnd sapUiTinyMarginBottom"/>
+                        <Button text="My Timesheets" icon="sap-icon://timesheet" press="onNavTimesheets" class="sapUiTinyMarginEnd sapUiTinyMarginBottom"/>
+                        <Button text="AI Assistant" icon="sap-icon://ai" press="onOpenAiCopilot" class="ciqAiIconBtn sapUiTinyMarginBottom"/>
+                    </HBox>
+
+                    <VBox class="dashAiBanner" renderType="Bare">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" class="sapUiTinyMarginBottom" renderType="Bare">
+                            <HBox alignItems="Center" renderType="Bare">
+                                <Avatar src="sap-icon://ai" displaySize="XS" class="ciqAiAvatar sapUiTinyMarginEnd"/>
+                                <Text text="My Work Summary" class="dashAiTitle sapUiTinyMarginEnd"/>
+                                <Text text="{dashboardModel>/aiMode}" class="dashAiBadge"/>
+                            </HBox>
+                            <HBox alignItems="Center" renderType="Bare">
+                                <Button text="Refresh Insight" icon="sap-icon://refresh" type="Transparent" press="loadAiInsight" class="dashAiBtn sapUiTinyMarginEnd"/>
+                                <Button text="Open Assistant" icon="sap-icon://discussion-2" type="Transparent" press="onOpenAiCopilot" class="dashAiBtn"/>
+                            </HBox>
+                        </HBox>
+                        <BusyIndicator visible="{dashboardModel>/aiLoading}" size="1rem" class="dashAiBusy"/>
+                        <FormattedText htmlText="{dashboardModel>/aiSummaryHtml}" visible="{= !${dashboardModel>/aiLoading} }" class="dashAiText"/>
+                    </VBox>
+
+                    <l:Grid defaultSpan="XL6 L6 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid">
+                        <l:content>
+                            <w:Card id="cardMyProjects"/>
+                            <w:Card id="cardMyTimesheets"/>
+                        </l:content>
+                    </l:Grid>
+                </VBox>
+
+                <!-- ADMIN / PARTNER EXECUTIVE DASHBOARD -->
+                <VBox visible="{= !${dashboardModel>/isConsultant} }" renderType="Bare">
                 <!-- Colorful Live KPI Strip (No bulky DynamicPage header) -->
                 <HBox class="dashKpiGrid" wrap="Wrap" renderType="Bare">
                     <VBox class="dashKpiCard dashKpiBlue" renderType="Bare">
@@ -58,7 +143,7 @@
                 <VBox class="dashAiBanner" renderType="Bare">
                     <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" class="sapUiTinyMarginBottom" renderType="Bare">
                         <HBox alignItems="Center" renderType="Bare">
-                            <Avatar src="sap-icon://da-2" displaySize="XS" backgroundColor="Accent6" class="sapUiTinyMarginEnd"/>
+                            <Avatar src="sap-icon://ai" displaySize="XS" class="ciqAiAvatar sapUiTinyMarginEnd"/>
                             <Text text="AI Executive Summary" class="dashAiTitle sapUiTinyMarginEnd"/>
                             <Text text="{dashboardModel>/aiMode}" class="dashAiBadge"/>
                         </HBox>
@@ -94,6 +179,7 @@
                         <w:Card id="cardInvoices"/>
                     </l:content>
                 </l:Grid>
+                </VBox>
             </VBox>
         </content>
     </Page>

@@ -146,6 +146,32 @@ function registerSequenceHandlers(srv) {
             }
         });
     }
+
+    // ─── Auto-number line items (10, 20, 30, ...) scoped per parent doc ───────
+    const itemEntities = [
+        { entity: srv.entities.CustomerContractItems, fk: 'contract_ID' },
+        { entity: srv.entities.VendorContractItems,   fk: 'contract_ID' },
+        { entity: srv.entities.CustomerPOItems,       fk: 'po_ID' },
+        { entity: srv.entities.VendorPOItems,         fk: 'po_ID' },
+        { entity: srv.entities.CustomerInvoiceItems,  fk: 'invoice_ID' },
+        { entity: srv.entities.VendorInvoiceItems,    fk: 'invoice_ID' },
+    ];
+    for (const { entity, fk } of itemEntities) {
+        if (!entity) continue;
+        srv.before('CREATE', entity, async (req) => {
+            if (req.data.itemNumber) return;
+            const parentParam = req.params && req.params.length > 0 ? req.params[0] : null;
+            const parentId = req.data[fk] || (parentParam && (parentParam.ID || parentParam));
+            if (!parentId) return;
+            const rows = await SELECT.from(entity).columns('itemNumber').where({ [fk]: parentId });
+            let maxNum = 0;
+            for (const row of rows || []) {
+                const n = parseInt(row.itemNumber, 10);
+                if (!Number.isNaN(n) && n > maxNum) maxNum = n;
+            }
+            req.data.itemNumber = String((Math.floor(maxNum / 10) + 1) * 10);
+        });
+    }
 }
 
 module.exports = {

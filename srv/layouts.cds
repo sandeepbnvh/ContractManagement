@@ -182,6 +182,12 @@ annotate service.Consultants with {
 // =============================================================================
 
 annotate service.Projects with @(
+    UI.SelectionFields : [
+        projectCode,
+        name,
+        status_code,
+        customer_ID
+    ],
     UI.HeaderInfo : {
         TypeName       : 'Project',
         TypeNamePlural : 'Projects',
@@ -1464,3 +1470,11 @@ annotate BillingService.VendorContracts with @(
         { Value : status_code, Label : 'Status', Criticality : statusCriticality, CriticalityRepresentation : #WithIcon }
     ]
 );
+
+
+annotate service.CustomerContractItems with { itemNumber @readonly; };
+annotate service.VendorContractItems   with { itemNumber @readonly; };
+annotate service.CustomerPOItems       with { itemNumber @readonly; };
+annotate service.VendorPOItems         with { itemNumber @readonly; };
+annotate service.CustomerInvoiceItems  with { itemNumber @readonly; };
+annotate service.VendorInvoiceItems    with { itemNumber @readonly; };
