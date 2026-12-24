@@ -246,12 +246,19 @@ function registerContractsHandlers(srv) {
                 if (!cc || cc.totalValue == null) return;
                 const siblingPOs = await SELECT.from(dbCPO).columns('ID').where({ customerContract_ID: cc.ID });
                 const poIds = siblingPOs.map(p => p.ID);
-                const existing = poIds.length > 0
+                const isDraftTarget = req.target && CustomerPOItems.drafts && req.target.name === CustomerPOItems.drafts.name;
+                const activeRows = poIds.length > 0
                     ? await SELECT.from(dbCPOI).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } })
                     : [];
-                const total = existing
-                    .filter(i => i.ID !== req.data.ID)
-                    .reduce((s, i) => s + Number(i.allocatedAmount || 0), 0) + amt;
+                const merged = new Map();
+                for (const r of activeRows) merged.set(r.ID, Number(r.allocatedAmount || 0));
+                if (isDraftTarget && poIds.length > 0) {
+                    const draftRows = await SELECT.from(CustomerPOItems.drafts).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } });
+                    for (const r of draftRows) merged.set(r.ID, Number(r.allocatedAmount || 0));
+                }
+                if (req.data.ID) merged.delete(req.data.ID);
+                let total = amt;
+                for (const v of merged.values()) total += v;
                 if (total > Number(cc.totalValue)) {
                     req.error(400, `PO allocations (${total}) exceed Customer Contract limit (${cc.totalValue}).`);
                 }
