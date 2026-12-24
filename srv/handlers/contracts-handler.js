@@ -47,6 +47,35 @@ function registerContractsHandlers(srv) {
             }
         });
 
+        srv.before('DELETE', srvEntity, async (req) => {
+            const id = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+            if (!id) return;
+            const current = await SELECT.one.from(dbEntity).columns('ID', 'contractNumber', 'status_code').where({ ID: id });
+            if (!current) return;
+            if (current.status_code !== 'DRAFT') {
+                return req.reject(
+                    409,
+                    `Cannot delete contract '${current.contractNumber || id}' in status '${current.status_code}'. Only DRAFT contracts can be deleted.`
+                );
+            }
+            const poTable = contractType === 'CUSTOMER' ? db.CustomerPOs : db.VendorPOs;
+            const poFK = contractType === 'CUSTOMER' ? 'customerContract_ID' : 'vendorContract_ID';
+            if (poTable) {
+                const linkedPO = await SELECT.one.from(poTable).columns('ID').where({ [poFK]: id });
+                if (linkedPO) {
+                    return req.reject(409, `Cannot delete contract '${current.contractNumber || id}' because Purchase Orders exist for it.`);
+                }
+            }
+            const invTable = contractType === 'CUSTOMER' ? db.CustomerInvoices : db.VendorInvoices;
+            const invFK = contractType === 'CUSTOMER' ? 'customerContract_ID' : 'vendorContract_ID';
+            if (invTable) {
+                const linkedInv = await SELECT.one.from(invTable).columns('ID').where({ [invFK]: id });
+                if (linkedInv) {
+                    return req.reject(409, `Cannot delete contract '${current.contractNumber || id}' because invoices or payments exist for it.`);
+                }
+            }
+        });
+
         srv.on('submit', srvEntity, async (req) => {
             const id = req.params?.[0]?.ID || req.params?.[0];
             return transitionStatus({
