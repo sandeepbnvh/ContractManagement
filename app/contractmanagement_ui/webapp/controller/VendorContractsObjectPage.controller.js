@@ -18,7 +18,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/VendorContracts", { properties: { status_code: "DRAFT", currency_code: "USD" } });
+                const oCtx = oModel.createEntry("/VendorContracts", { properties: { status_code: "DRAFT", currency_code: "INR" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
@@ -39,7 +39,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onSave(oEvent) { this.onSaveObject(oEvent); },
         onAddVendorContractItem() {
             const oCtx = this.getView().getBindingContext();
-            const sCur = (oCtx && oCtx.getProperty("currency_code")) || "USD";
+            const sCur = (oCtx && oCtx.getProperty("currency_code")) || "INR";
             this.openChildCreateDialog("vcItemsTable", "VendorContractItems", "Add Vendor Contract Line Item", "contract_ID", ["description", "targetValue", "currency_code"], { currency_code: sCur });
         },
         onAddVendorPO() { this.openChildCreateDialog("vcPOsTable", "VendorPOs", "Create Vendor Purchase Order", "vendorContract_ID", ["date"], {"status_code":"DRAFT"}); },
