@@ -1,8 +1,11 @@
 const cds = require('@sap/cds');
+const { getNextSequenceValue } = require('./sequence-helper');
 
 function registerConsultantsHandlers(srv) {
     const { Consultants } = srv.entities;
     const db = cds.entities('contractmanagement');
+    const dbConsultants = db.Consultants;
+    const dbBusinessPartners = db.BusinessPartners;
 
     if (!Consultants) return;
 
