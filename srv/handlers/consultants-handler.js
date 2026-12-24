@@ -1,6 +1,50 @@
 const cds = require('@sap/cds');
 const { getNextSequenceValue } = require('./sequence-helper');
 
+function registerProjectScoping(srv) {
+    const db = cds.entities('contractmanagement');
+    const { Projects: SrvProjects } = srv.entities;
+    const dbProjectAssignments = db.ProjectAssignments;
+    const dbProjects = db.Projects;
+    if (!SrvProjects) return;
+
+    const projectTargets = [SrvProjects];
+    if (SrvProjects.drafts) projectTargets.push(SrvProjects.drafts);
+    srv.before('READ', projectTargets, async (req) => {
+        const isAdmin      = req.user && req.user.is('Admin');
+        const isConsultant = req.user && req.user.is('Consultant');
+        const isPartner    = req.user && req.user.is('Partner');
+        if (isAdmin) return;
+
+        const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
+        const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
+
+        if (isConsultant) {
+            if (!consultantId) {
+                req.query.where({ ID: '__NO_ACCESS__' });
+                return;
+            }
+            const assigns = await SELECT.from(dbProjectAssignments)
+                .columns('project_ID')
+                .where({ consultant_ID: consultantId });
+            const ids = [...new Set(assigns.map(a => a.project_ID).filter(Boolean))];
+            req.query.where(ids.length ? { ID: { in: ids } } : { ID: '__NO_ACCESS__' });
+        } else if (isPartner) {
+            if (!bpId) {
+                req.query.where({ ID: '__NO_ACCESS__' });
+                return;
+            }
+            const rows = await SELECT.from(dbProjects)
+                .columns('ID')
+                .where({ customer_ID: bpId });
+            const ids = rows.map(r => r.ID).filter(Boolean);
+            req.query.where(ids.length ? { ID: { in: ids } } : { ID: '__NO_ACCESS__' });
+        } else {
+            req.query.where({ ID: '__NO_ACCESS__' });
+        }
+    });
+}
+
 function registerConsultantsHandlers(srv) {
     const { Consultants } = srv.entities;
     const db = cds.entities('contractmanagement');
@@ -47,37 +91,7 @@ function registerConsultantsHandlers(srv) {
     });
 
     // ─── ABAC: Scope Projects reads (only assigned / partner projects) ────────
-    const { Projects: SrvProjects } = srv.entities;
-    const dbProjectAssignments = db.ProjectAssignments;
-    if (SrvProjects) {
-        const projectTargets = [SrvProjects];
-        if (SrvProjects.drafts) projectTargets.push(SrvProjects.drafts);
-        srv.before('READ', projectTargets, async (req) => {
-            const isAdmin      = req.user && req.user.is('Admin');
-            const isConsultant = req.user && req.user.is('Consultant');
-            const isPartner    = req.user && req.user.is('Partner');
-            if (isAdmin) return;
-
-            const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
-            const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
-
-            if (isConsultant) {
-                if (!consultantId) {
-                    req.query.where({ ID: '__NO_ACCESS__' });
-                    return;
-                }
-                const assigns = await SELECT.from(dbProjectAssignments)
-                    .columns('project_ID')
-                    .where({ consultant_ID: consultantId });
-                const ids = [...new Set(assigns.map(a => a.project_ID).filter(Boolean))];
-                req.query.where(ids.length ? { ID: { in: ids } } : { ID: '__NO_ACCESS__' });
-            } else if (isPartner) {
-                req.query.where(bpId ? { customer_ID: bpId } : { ID: '__NO_ACCESS__' });
-            } else {
-                req.query.where({ ID: '__NO_ACCESS__' });
-            }
-        });
-    }
+    registerProjectScoping(srv);
 
     // ─── GDPR & Confidentiality: Redact bank fields and rate fields ──────────
     const { ProjectAssignments: SrvProjectAssignments } = srv.entities;
@@ -123,8 +137,8 @@ function registerConsultantsHandlers(srv) {
         });
     }
 
-    if (SrvProjects) {
-        srv.after('READ', SrvProjects, async (results, req) => {
+    if (srv.entities.Projects) {
+        srv.after('READ', srv.entities.Projects, async (results, req) => {
             if (!req.user || !req.user.is('Consultant')) return;
             const items = Array.isArray(results) ? results : [results];
             for (const item of items) {
@@ -192,4 +206,4 @@ function registerConsultantsHandlers(srv) {
     });
 }
 
-module.exports = { registerConsultantsHandlers };
+module.exports = { registerConsultantsHandlers, registerProjectScoping };
