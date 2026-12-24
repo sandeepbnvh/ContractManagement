@@ -1,28 +1,54 @@
-# Pilot Readiness Progress (`feat/pilot-readiness`)
+# Pilot Readiness v2 Progress (`feat/pilot-v2`)
 
-Branched from `main` @ `1b459cb`. **Not merged into `main`.**
+Branched from `main` @ `ed15176`. **Not merged into `main`.**
 
 ## Status Legend
-- `done`: Server + UI (where applicable) implemented and tested
-- `partial`: Server or UI complete, remaining piece noted
-- `not done`: Not yet implemented
-- `blocked`: Waiting on external dependency/credential
+- `done`: Server + UI (where applicable) implemented and verified
+- `partial`: Part completed, remaining piece noted honestly
+- `not done`: Not yet implemented in this branch
+- `blocked`: Waiting on external credential/hosting limitation
 
-## Tasks
+## Section A — Broken Flows & Permissions
 | # | Task | Status | Notes |
 |---|---|---|---|
-| 1 | Set Password & Reset Password screens + expired/used link messages | `done` | `SetPassword` / `ResetPassword` views, controllers, routes, distinct expired vs used errors, tested (`pilot01`) |
-| 2 | Real email via `nodemailer` + TLS + prod fail-fast + `.env.example` | `partial` | `nodemailer` w/ mandatory TLS + prod fail-fast + `.env.example` done (`pilot02`); Admin retry/error banner on SMTP failure works via Resend/Copy Link, Gmail SMTP in `.env` returned `534-5.7.9` (needs Google App Password) |
-| 3 | Make contracts without a project billable end-to-end | `done` | `project` optional on `CustomerInvoices` & `CustomerInvoiceItems`, tested (`pilot03`) |
-| 4 | Block DELETE on submitted contracts or contracts with POs/invoices/payments | `done` | Strict `before('DELETE')` guard for Customer & Vendor contracts, tested (`pilot04`) |
-| 5 | Tests: contract/PO limits, concurrent saves, partial payments, cancel release, mixed currencies | `done` | Found & fixed real concurrent draft PO-limit race condition (`pilot05`) |
-| 6 | Daily scheduled jobs (expiry, 60/30/7 reminders, overdue), idempotent, TZ-aware, mark sent after email | `done` | `daily-jobs.js` + `BUSINESS_TIMEZONE`, fixed reminder mark-after-send bug (`pilot06`) |
-| 7 | UI buttons for every workflow action (role+status gated, confirm + reason) | `done` | Added to Customer/Vendor Contracts, Projects, Customer/Vendor Invoices via shared `BaseController.runWorkflowAction` |
-| 8 | Admin invite, resend, revoke, disable controls | `done` | Invite/Copy Link on Consultant & BP pages; Resend/Revoke/Disable/Enable on `UsersObjectPage` |
-| 9 | Replace deprecated UI5 controls, move text to i18n, check mobile screens | `partial` | Zero `sap.ui.commons`/`jQuery.sap`/`getCore()` globals; auth/workflow keys added to `i18n.properties`; full view-by-view string extraction & manual mobile device pass pending |
-| 10 | Excel import with preview/row errors & permission-scoped export | `not done` | Not implemented in this round |
-| 11 | Automated DB & attachment backups + tested restore | `not done` | Not implemented in this round |
-| 12 | Health check (`/healthz`), error alerts, deploy & rollback runbook | `done` | DB-verified `/healthz` (`pilot12`), redacted logger + `ALERT_WEBHOOK_URL`, `docs/DEPLOY_AND_ROLLBACK.md` |
-| 13 | Fix `npm ci`, high/critical audit, CDS & UI5 lint in CI | `partial` | `npm ci`, `cds compile`, `npm audit --audit-level=critical` pass (0 critical); 24 high transitive vulns remain in semver-major `@sap/approuter` / `cds-plugin-ui5` / bundled `@sap/cds-dk`; `@ui5/linter` not installed |
-| 14 | End-to-end test: invite → set password → contract → PO → timesheet → invoice → payment → outsider refused | `done` | Full E2E test passes (`pilot14`) |
-| 15 | Short user guide for Admin, Consultant, Partner | `done` | `docs/USER_GUIDE.md` |
+| 1 | Timesheet `submit`, `approve`, `rejectTimesheet` actions (owner submits, Admin approves/rejects w/ reason) | `done` | Commit `9d81900`. Bound actions on `BillingService.TimesheetHeaders` using `transitionStatus`. Wired in `TimesheetsObjectPage.controller.js`. Test: `pilotv2-01-timesheet-actions.test.js` (2/2 pass). |
+| 2 | Lock non-Admin timesheet edits/deletes to `DRAFT` / `REJECTED` only | `done` | Commit `d7f1da8`. Enforced on `TimesheetHeaders` & `Timesheets`. Test: `pilotv2-02-lock-approved-timesheets.test.js` (2/2 pass). |
+| 3 | Scope `Projects` in every service (`MasterData`, `Contracting`, `Billing`) | `done` | Commit `607c17d`. Added `registerProjectScoping(srv)` and removed broken `customer_ID` CDS filter. Test: `pilotv2-03-scope-projects.test.js` (2/2 pass). |
+| 4 | Hide sell rates from vendors & all cost/sell rates from customers/consultants incl. `$expand`/`$select`/`$filter`/`$orderby` | `done` | Commit `52f079d`. `guardRateQuery` + `after('READ')` redaction on `Consultants`, `ProjectAssignments`, `Projects`. Test: `pilotv2-04-rate-redaction.test.js` (4/4 pass). |
+| 5 | RBAC matrix test across all roles & entities; financial records cancelled not deleted | `done` | Commit `2b5c084`. Blocked `DELETE` on non-`DRAFT` `CustomerInvoices`, non-`DRAFT`/`RECEIVED` `VendorInvoices`, or any with `paidAmount > 0` (`409`). Test: `pilotv2-05-rbac-matrix.test.js` (3/3 pass). |
+
+## Section B — Security & Data
+| # | Task | Status | Notes |
+|---|---|---|---|
+| 6 | *(Omitted from prompt)* | `skipped` | Number skipped in user request. |
+| 7 | Default company currency to `INR` instead of `USD` | `done` | Commit `6c0a57a`. Updated 10 UI controllers from `"USD"`/`"$"` to `"INR"`/`"₹"`. Documented `COMPANY_CURRENCY=INR` in `.env.example`. |
+| 8 | Remove `$top=500` limits that silently drop records | `done` | Commit `add7717`. Removed `$top=500&` from `dashboard.controller.js` and `Reports.controller.js`. |
+
+## Section C — UI Code
+| # | Task | Status | Notes |
+|---|---|---|---|
+| 9 | Replace `fetch()` with ODataModel V2 bindings / `callFunction` where possible | `not done` | Separate `refactor/ui5-cleanup` branch exists (not merged); not yet ported to `feat/pilot-v2`. |
+| 10 | Use `JSONModel` only for screen state | `not done` | Pending full UI5 data-binding refactor (Task 9). |
+| 11 | Split `BaseController` by responsibility | `not done` | Modules (`apiClient`, `formatter`, `messages`, `workflow`) live on `refactor/ui5-cleanup` branch, not yet ported to `feat/pilot-v2`. |
+| 12 | Add Prettier and ESLint; one XML attribute per line | `not done` | Not configured on `feat/pilot-v2`. |
+| 13 | Move all text to `i18n` & fix UI5 lint errors | `partial` | Auth/workflow keys exist in `i18n.properties`; full view-by-view extraction and `@ui5/linter` setup remain pending. |
+
+## Section D — Usability
+| # | Task | Status | Notes |
+|---|---|---|---|
+| 14 | Role/status-gated Edit & Delete + Renew & Amend buttons | `done` | Commit `d6afac7`. Applied to `CustomerContractsObjectPage` & `VendorContractsObjectPage`. |
+| 15 | Horizon status colors (`TERMINATED`, `SENT`, `PARTIALLY_PAID`, `DRAFT`) & CSS cleanup | `partial` | Commit `204fa70`. Fixed `formatStatusState` mappings; full `!important` / SAP class override cleanup in `style.css` remains pending. |
+| 16 | Compact density only on desktop; cozy on touch devices | `done` | Commit `202bbac`. Moved `sapUiSizeCompact` from `App.view.xml` to `Component.js` gated on `Device.system.desktop`. |
+| 17 | Group menu into Sales, Purchases, Work, Admin with plain words | `done` | Commit `f50f144`. Grouped `SideNavigation` in `App.view.xml` using `tnt:NavigationListGroup`. |
+| 18 | Home screen: expiring contracts, overdue payments, pending approvals | `partial` | Commit `7b1e801`. Added 3 live Action Needed cards on `dashboard.view.xml` / `dashboard.controller.js`. Per-record visual status progress bar remains pending. |
+| 19 | Simplify login page & remove unused registration screen | `done` | Commit `2af300b`. Deleted unused `Registrationform.view.xml` and `Registrationform.controller.js`. |
+| 20 | Clear actionable messages | `partial` | Auth/workflow/RBAC server errors are clear and actionable; full UI toast/dialog copy audit remains pending. |
+
+## Section E — Pilot Needs
+| # | Task | Status | Notes |
+|---|---|---|---|
+| 21 | Email via SMTP env vars, test invite, show failures & allow retry | `partial` | Local Gmail App Password in `.env` passed `transporter.verify()` (`SMTP VERIFY: OK!`). Admin retry/error handling works. **Note**: Render Free Tier blocks outbound SMTP ports 25/465/587 (`ETIMEDOUT`) — production hosting requires HTTPS email API (e.g., Resend/Brevo) or paid tier. Waiting on user to send a real test invite locally. |
+| 22 | Automated DB & attachment backups with tested restore | `not done` | Not implemented yet. |
+| 23 | Excel import with preview/row errors & permission-scoped export | `not done` | Not implemented yet. |
+| 24 | Fix `npm ci`, high/critical audit, CI runs tests/lint/audit/build | `partial` | `npm ci --dry-run` passes; `0` critical audit findings; `24` high & `25` moderate transitive vulns remain in semver-major `@sap/approuter@24`, `cds-plugin-ui5`, and bundled `@sap/cds-dk` (`tar`, `axios`, `ws`). |
+| 25 | SAP BTP approuter allows invited users to reach set/reset password screens | `done` | Updated `app/router/xs-app.json` with `authenticationType: "none"` for `/healthz`, public `/odata/v[24]/auth/(login|forgotPassword|resetPassword|setPassword|acceptInvite)`, and `/contractmanagementui/(.*)` static shell while keeping business OData routes on `xsuaa` + CSRF protection. |
