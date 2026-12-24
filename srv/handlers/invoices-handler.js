@@ -45,6 +45,29 @@ function registerInvoicesHandlers(srv) {
             .where({ customerInvoice_ID: draftId });
     }
 
+    // ─── Financial Records Protection: Cancel instead of Delete ──────────────
+    srv.before('DELETE', CustomerInvoices, async (req) => {
+        const id = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
+        if (!id) return;
+        const inv = await SELECT.one.from(CustomerInvoices).columns('ID', 'status_code', 'paidAmount').where({ ID: id });
+        if (!inv) return;
+        if (inv.status_code !== 'DRAFT' || Number(inv.paidAmount || 0) > 0) {
+            return req.reject(409, `Cannot delete Customer Invoice in status '${inv.status_code}'. Financial records must be cancelled instead.`);
+        }
+    });
+
+    if (VendorInvoices) {
+        srv.before('DELETE', VendorInvoices, async (req) => {
+            const id = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
+            if (!id) return;
+            const inv = await SELECT.one.from(VendorInvoices).columns('ID', 'status_code', 'paidAmount').where({ ID: id });
+            if (!inv) return;
+            if (!['DRAFT', 'RECEIVED'].includes(inv.status_code) || Number(inv.paidAmount || 0) > 0) {
+                return req.reject(409, `Cannot delete Vendor Invoice in status '${inv.status_code}'. Financial records must be cancelled instead.`);
+            }
+        });
+    }
+
     /**
      * Draft-only handlers (registered only when @odata.draft.enabled is active).
      */
