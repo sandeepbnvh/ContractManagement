@@ -14,6 +14,7 @@ const path = require('node:path');
 const express = require('express');
 const cds = require('@sap/cds');
 const { logError } = require('./handlers/logger');
+const { startDailyScheduler } = require('./handlers/daily-jobs');
 
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
 // otherwise webapp/).
@@ -48,6 +49,10 @@ cds.on('error', (err, req) => {
         method: req?.method,
         user: req?.user?.id
     });
+});
+
+cds.on('served', () => {
+    startDailyScheduler();
 });
 
 module.exports = cds.server;

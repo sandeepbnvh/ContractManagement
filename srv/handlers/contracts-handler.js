@@ -380,22 +380,30 @@ function registerContractsHandlers(srv) {
                 const bp = c[bpField] ? await SELECT.one.from(dbBP).columns('name', 'email').where({ ID: c[bpField] }) : null;
                 const sentTo = (bp && bp.email) || fallbackEmail;
 
-                await INSERT.into(dbReminders).entries({
-                    ID: cds.utils.uuid(),
-                    contractType,
-                    contractId: c.ID,
-                    daysBefore: matchedWindow,
-                    sentTo,
-                    sentAt: new Date().toISOString()
-                });
+                try {
+                    await sendEmail({
+                        to: sentTo,
+                        subject: `Contract ${c.contractNumber} expires in ${daysLeft} days`,
+                        template: 'contract-expiry-reminder',
+                        text: `Reminder: ${contractType} contract ${c.contractNumber} expires on ${c.endDate} (${daysLeft} days remaining).`
+                    });
+                } catch {
+                    continue;
+                }
 
-                await sendEmail({
-                    to: sentTo,
-                    subject: `Contract ${c.contractNumber} expires in ${daysLeft} days`,
-                    template: 'contract-expiry-reminder',
-                    text: `Reminder: ${contractType} contract ${c.contractNumber} expires on ${c.endDate} (${daysLeft} days remaining).`
-                });
-                sentCount++;
+                try {
+                    await INSERT.into(dbReminders).entries({
+                        ID: cds.utils.uuid(),
+                        contractType,
+                        contractId: c.ID,
+                        daysBefore: matchedWindow,
+                        sentTo,
+                        sentAt: new Date().toISOString()
+                    });
+                    sentCount++;
+                } catch {
+                    // Already recorded by another instance
+                }
             }
         }
         return { sentCount };
