@@ -16,7 +16,7 @@ using from './contracts';
 entity CustomerInvoices : cuid, managed {
     invoiceNumber      : String(100); // Auto-generated (IVC prefix)
     customer           : Association to contractmanagement.BusinessPartners  @mandatory;
-    project            : Association to contractmanagement.Projects           @mandatory;
+    project            : Association to contractmanagement.Projects; // Optional – matches CustomerContracts
     customerContract   : Association to contractmanagement.CustomerContracts  @mandatory;
     customerPO         : Association to contractmanagement.CustomerPOs;        // Links against client PO balance
     billingPeriodStart : Date;
@@ -41,7 +41,7 @@ entity CustomerInvoiceItems : cuid, managed {
     quantity             : Decimal(10, 2); // Hours worked
     rate                 : Decimal(15, 2); // Custom sell rate
     amount               : Decimal(15, 2); // quantity * rate
-    project              : Association to contractmanagement.Projects @mandatory;
+    project              : Association to contractmanagement.Projects; // Optional – matches CustomerContracts
     customerContractItem : Association to contractmanagement.CustomerContractItems @mandatory;
     customerPOItem       : Association to contractmanagement.CustomerPOItems;
     invoice              : Association to CustomerInvoices;
