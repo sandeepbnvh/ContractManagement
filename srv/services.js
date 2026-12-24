@@ -2,7 +2,7 @@ const cds = require('@sap/cds');
 
 const { registerSequenceHandlers }         = require('./handlers/sequence-helper');
 const { registerBusinessPartnersHandlers } = require('./handlers/business-partners-handler');
-const { registerConsultantsHandlers }      = require('./handlers/consultants-handler');
+const { registerConsultantsHandlers, registerProjectScoping } = require('./handlers/consultants-handler');
 const { registerTimesheetsHandlers }       = require('./handlers/timesheets-handler');
 const { registerInvoicesHandlers }         = require('./handlers/invoices-handler');
 const { registerUsersHandlers }            = require('./handlers/users-handler');
@@ -33,6 +33,7 @@ module.exports = cds.service.impl(async function () {
         registerAuditLogHandlers(this);
     } else if (name === 'ContractingService') {
         registerStatusPatchGuard(this);
+        registerProjectScoping(this);
         registerContractsHandlers(this);
         registerSequenceHandlers(this);
         registerInvoicesHandlers(this);
@@ -40,6 +41,7 @@ module.exports = cds.service.impl(async function () {
         registerAuditLogHandlers(this);
     } else if (name === 'BillingService') {
         registerStatusPatchGuard(this);
+        registerProjectScoping(this);
         registerSequenceHandlers(this);
         registerTimesheetsHandlers(this);
         registerInvoicesHandlers(this);

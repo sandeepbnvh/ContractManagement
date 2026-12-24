@@ -39,7 +39,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onEdit() { this.getView().getModel("ui").setProperty("/editable", true); },
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
-        onAddProjectAssignment() { this.openChildCreateDialog("projAssignmentsTable", "ProjectAssignments", "Assign Consultant to Project", "project_ID", ["consultant_ID","startDate","endDate","customSellRate","customBuyRate","currency_code"], {"currency_code":"USD"}); },
+        onAddProjectAssignment() { this.openChildCreateDialog("projAssignmentsTable", "ProjectAssignments", "Assign Consultant to Project", "project_ID", ["consultant_ID","startDate","endDate","customSellRate","customBuyRate","currency_code"], {"currency_code": "INR"}); },
         _projectAction(sAction, sTitle, bReason) {
             const sId = this.getView().getBindingContext()?.getProperty("ID");
             if (!sId) return;

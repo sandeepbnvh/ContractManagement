@@ -109,8 +109,7 @@ annotate ContractingService.BusinessPartners with @restrict: [
     { grant: 'READ', to: 'Partner', where: 'ID = $user.businessPartnerId' }
 ];
 annotate ContractingService.Projects with @restrict: [
-    { grant: 'READ', to: 'Admin' },
-    { grant: 'READ', to: 'Partner', where: 'customer_ID = $user.businessPartnerId' }
+    { grant: 'READ', to: ['Admin', 'Partner'] }
 ];
 annotate ContractingService.BusinessPartnerRoles    with @(requires: ['Admin', 'Partner']);
 annotate ContractingService.BusinessPartnerStatuses with @(requires: ['Admin', 'Partner']);

@@ -1,6 +1,50 @@
 const cds = require('@sap/cds');
 const { getNextSequenceValue } = require('./sequence-helper');
 
+function registerProjectScoping(srv) {
+    const db = cds.entities('contractmanagement');
+    const { Projects: SrvProjects } = srv.entities;
+    const dbProjectAssignments = db.ProjectAssignments;
+    const dbProjects = db.Projects;
+    if (!SrvProjects) return;
+
+    const projectTargets = [SrvProjects];
+    if (SrvProjects.drafts) projectTargets.push(SrvProjects.drafts);
+    srv.before('READ', projectTargets, async (req) => {
+        const isAdmin      = req.user && req.user.is('Admin');
+        const isConsultant = req.user && req.user.is('Consultant');
+        const isPartner    = req.user && req.user.is('Partner');
+        if (isAdmin) return;
+
+        const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
+        const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
+
+        if (isConsultant) {
+            if (!consultantId) {
+                req.query.where({ ID: '__NO_ACCESS__' });
+                return;
+            }
+            const assigns = await SELECT.from(dbProjectAssignments)
+                .columns('project_ID')
+                .where({ consultant_ID: consultantId });
+            const ids = [...new Set(assigns.map(a => a.project_ID).filter(Boolean))];
+            req.query.where(ids.length ? { ID: { in: ids } } : { ID: '__NO_ACCESS__' });
+        } else if (isPartner) {
+            if (!bpId) {
+                req.query.where({ ID: '__NO_ACCESS__' });
+                return;
+            }
+            const rows = await SELECT.from(dbProjects)
+                .columns('ID')
+                .where({ customer_ID: bpId });
+            const ids = rows.map(r => r.ID).filter(Boolean);
+            req.query.where(ids.length ? { ID: { in: ids } } : { ID: '__NO_ACCESS__' });
+        } else {
+            req.query.where({ ID: '__NO_ACCESS__' });
+        }
+    });
+}
+
 function registerConsultantsHandlers(srv) {
     const { Consultants } = srv.entities;
     const db = cds.entities('contractmanagement');
@@ -47,44 +91,58 @@ function registerConsultantsHandlers(srv) {
     });
 
     // ─── ABAC: Scope Projects reads (only assigned / partner projects) ────────
-    const { Projects: SrvProjects } = srv.entities;
-    const dbProjectAssignments = db.ProjectAssignments;
-    if (SrvProjects) {
-        const projectTargets = [SrvProjects];
-        if (SrvProjects.drafts) projectTargets.push(SrvProjects.drafts);
-        srv.before('READ', projectTargets, async (req) => {
-            const isAdmin      = req.user && req.user.is('Admin');
-            const isConsultant = req.user && req.user.is('Consultant');
-            const isPartner    = req.user && req.user.is('Partner');
-            if (isAdmin) return;
+    registerProjectScoping(srv);
 
-            const consultantId = req.user && req.user.attr && req.user.attr.consultantId;
-            const bpId         = req.user && req.user.attr && req.user.attr.businessPartnerId;
+    // ─── GDPR & Confidentiality: Block/redact rate & bank fields by role ─────
+    const { ProjectAssignments: SrvProjectAssignments } = srv.entities;
 
-            if (isConsultant) {
-                if (!consultantId) {
-                    req.query.where({ ID: '__NO_ACCESS__' });
-                    return;
-                }
-                const assigns = await SELECT.from(dbProjectAssignments)
-                    .columns('project_ID')
-                    .where({ consultant_ID: consultantId });
-                const ids = [...new Set(assigns.map(a => a.project_ID).filter(Boolean))];
-                req.query.where(ids.length ? { ID: { in: ids } } : { ID: '__NO_ACCESS__' });
-            } else if (isPartner) {
-                req.query.where(bpId ? { customer_ID: bpId } : { ID: '__NO_ACCESS__' });
-            } else {
-                req.query.where({ ID: '__NO_ACCESS__' });
+    async function getForbiddenRateFields(req) {
+        if (req.user && req.user.is('Admin')) return [];
+        if (req.user && req.user.is('Consultant')) {
+            return ['buyRate', 'sellRate', 'customBuyRate', 'customSellRate'];
+        }
+        if (req.user && req.user.is('Partner')) {
+            const bpId = req.user.attr && req.user.attr.businessPartnerId;
+            if (!bpId) return ['buyRate', 'sellRate', 'customBuyRate', 'customSellRate'];
+            const bp = await SELECT.one.from(dbBusinessPartners).columns('roleType_code').where({ ID: bpId });
+            if (bp && (bp.roleType_code === 'VENDOR' || bp.roleType_code === 'BOTH')) {
+                return ['sellRate', 'customSellRate'];
             }
-        });
+            return ['buyRate', 'sellRate', 'customBuyRate', 'customSellRate'];
+        }
+        return ['buyRate', 'sellRate', 'customBuyRate', 'customSellRate'];
     }
 
-    // ─── GDPR & Confidentiality: Redact bank fields and rate fields ──────────
-    const { ProjectAssignments: SrvProjectAssignments } = srv.entities;
+    const guardRateQuery = async (req) => {
+        const forbidden = await getForbiddenRateFields(req);
+        if (!forbidden.length) return;
+        const opts = req._queryOptions || req.http?.req?.query || {};
+        const checkStr = [opts.$filter, opts.$orderby, opts.$select].filter(Boolean).join(' ');
+        if (!checkStr) return;
+        for (const field of forbidden) {
+            if (new RegExp(`\\b${field}\\b`).test(checkStr)) {
+                return req.reject(403, `Forbidden: You are not permitted to query field '${field}'.`);
+            }
+        }
+    };
+
+    const redactFields = (obj, fields) => {
+        if (!obj || !fields.length) return;
+        for (const f of fields) {
+            if (Object.prototype.hasOwnProperty.call(obj, f)) {
+                obj[f] = null;
+            }
+        }
+    };
+
+    srv.before('READ', Consultants, guardRateQuery);
+    if (SrvProjectAssignments) srv.before('READ', SrvProjectAssignments, guardRateQuery);
+    if (srv.entities.Projects) srv.before('READ', srv.entities.Projects, guardRateQuery);
+
     srv.after('READ', Consultants, async (results, req) => {
         const isAdmin = req.user && req.user.is('Admin');
-        const isConsultant = req.user && req.user.is('Consultant');
         const authorizedConsultantId = req.user && req.user.attr && req.user.attr.consultantId;
+        const forbidden = await getForbiddenRateFields(req);
 
         const items = Array.isArray(results) ? results : [results];
         for (const item of items) {
@@ -95,16 +153,10 @@ function registerConsultantsHandlers(srv) {
                 item.bankRoutingNumber = null;
                 item.swiftCode         = null;
             }
-            if (isConsultant) {
-                item.buyRate  = null;
-                item.sellRate = null;
-                if (Array.isArray(item.assignments)) {
-                    for (const a of item.assignments) {
-                        if (a) {
-                            a.customBuyRate  = null;
-                            a.customSellRate = null;
-                        }
-                    }
+            redactFields(item, forbidden);
+            if (Array.isArray(item.assignments)) {
+                for (const a of item.assignments) {
+                    redactFields(a, forbidden);
                 }
             }
         }
@@ -112,28 +164,24 @@ function registerConsultantsHandlers(srv) {
 
     if (SrvProjectAssignments) {
         srv.after('READ', SrvProjectAssignments, async (results, req) => {
-            if (!req.user || !req.user.is('Consultant')) return;
+            const forbidden = await getForbiddenRateFields(req);
+            if (!forbidden.length) return;
             const items = Array.isArray(results) ? results : [results];
             for (const item of items) {
-                if (item) {
-                    item.customBuyRate  = null;
-                    item.customSellRate = null;
-                }
+                redactFields(item, forbidden);
             }
         });
     }
 
-    if (SrvProjects) {
-        srv.after('READ', SrvProjects, async (results, req) => {
-            if (!req.user || !req.user.is('Consultant')) return;
+    if (srv.entities.Projects) {
+        srv.after('READ', srv.entities.Projects, async (results, req) => {
+            const forbidden = await getForbiddenRateFields(req);
+            if (!forbidden.length) return;
             const items = Array.isArray(results) ? results : [results];
             for (const item of items) {
                 if (item && Array.isArray(item.assignments)) {
                     for (const a of item.assignments) {
-                        if (a) {
-                            a.customBuyRate  = null;
-                            a.customSellRate = null;
-                        }
+                        redactFields(a, forbidden);
                     }
                 }
             }
@@ -192,4 +240,4 @@ function registerConsultantsHandlers(srv) {
     });
 }
 
-module.exports = { registerConsultantsHandlers };
+module.exports = { registerConsultantsHandlers, registerProjectScoping };

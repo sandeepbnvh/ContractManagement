@@ -17,11 +17,13 @@
                     <Button text="Submit" icon="sap-icon://paper-plane" type="Emphasized" press="onSubmitContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'DRAFT' }"/>
                     <Button text="Approve" icon="sap-icon://accept" type="Accept" press="onApproveContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'SUBMITTED' }"/>
                     <Button text="Activate" icon="sap-icon://activate" type="Accept" press="onActivateContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'APPROVED' }"/>
+                    <Button text="Renew" icon="sap-icon://synchronize" type="Emphasized" press="onRenewContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'ACTIVE' || ${status_code} === 'EXPIRED') }"/>
+                    <Button text="Amend" icon="sap-icon://edit-outside" type="Default" press="onAmendContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'ACTIVE' }"/>
                     <Button text="Terminate" icon="sap-icon://decline" type="Reject" press="onTerminateContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'ACTIVE' || ${status_code} === 'APPROVED' || ${status_code} === 'SUBMITTED') }"/>
-                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
+                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/>
                     <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
                     <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
-                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} }"/>
+                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'DRAFT' }"/>
                 </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
         </uxap:headerTitle>

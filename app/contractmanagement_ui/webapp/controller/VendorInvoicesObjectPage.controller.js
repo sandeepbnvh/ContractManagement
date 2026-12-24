@@ -19,7 +19,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/VendorInvoices", { properties: { status_code: "RECEIVED", currency_code: "USD" } });
+                const oCtx = oModel.createEntry("/VendorInvoices", { properties: { status_code: "RECEIVED", currency_code: "INR" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });

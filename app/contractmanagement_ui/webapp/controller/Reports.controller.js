@@ -21,8 +21,8 @@ sap.ui.define([
 
             this.getView().setModel(new JSONModel({
                 isConsultant: false,
-                contractSpread: "$0",
-                invoicedMargin: "$0",
+                contractSpread: "₹0",
+                invoicedMargin: "₹0",
                 unbilledHours: "0.0",
                 totalHours: "0.0",
                 approvedHours: "0.0",
@@ -59,7 +59,7 @@ sap.ui.define([
                 if (bIsConsultant) {
                     const [rPrj, rTs] = await Promise.all([
                         fetch("/odata/v2/master-data/Projects?$top=100&$format=json", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
-                        fetch("/odata/v2/billing/Timesheets?$top=500&$format=json", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
+                        fetch("/odata/v2/billing/Timesheets?$format=json", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
                     ]);
                     const aProjects = rPrj?.d?.results || [];
                     const aTimesheets = rTs?.d?.results || [];
@@ -72,8 +72,8 @@ sap.ui.define([
 
                     oModel.setData({
                         isConsultant: true,
-                        contractSpread: "$0",
-                        invoicedMargin: "$0",
+                        contractSpread: "₹0",
+                        invoicedMargin: "₹0",
                         unbilledHours: "0.0",
                         totalHours: nTotalHrs.toFixed(1),
                         approvedHours: nApprovedHrs.toFixed(1),
@@ -88,7 +88,7 @@ sap.ui.define([
                 const [rDash, rCont, rTs] = await Promise.all([
                     fetch("/odata/v2/analytics/DashboardOverview?$format=json", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
                     fetch("/odata/v2/contracts/CustomerContracts?$top=100&$format=json", { headers: oHeaders }).then(r => r.json()).catch(() => ({})),
-                    fetch("/odata/v2/billing/Timesheets?$top=500&$format=json", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
+                    fetch("/odata/v2/billing/Timesheets?$format=json", { headers: oHeaders }).then(r => r.json()).catch(() => ({}))
                 ]);
                 const oKpi = (rDash?.d?.results || [])[0] || {};
                 const aContracts = rCont?.d?.results || [];
@@ -103,8 +103,8 @@ sap.ui.define([
 
                 oModel.setData({
                     isConsultant: false,
-                    contractSpread: "$" + nSpread.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
-                    invoicedMargin: "$" + nMargin.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+                    contractSpread: "₹" + nSpread.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+                    invoicedMargin: "₹" + nMargin.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
                     unbilledHours: nUnbilled.toFixed(1),
                     totalHours: nTotalHrs.toFixed(1),
                     approvedHours: "0.0",
