@@ -21,8 +21,8 @@ sap.ui.define([
 
             this.getView().setModel(new JSONModel({
                 isConsultant: false,
-                contractSpread: "$0",
-                invoicedMargin: "$0",
+                contractSpread: "₹0",
+                invoicedMargin: "₹0",
                 unbilledHours: "0.0",
                 totalHours: "0.0",
                 approvedHours: "0.0",
@@ -72,8 +72,8 @@ sap.ui.define([
 
                     oModel.setData({
                         isConsultant: true,
-                        contractSpread: "$0",
-                        invoicedMargin: "$0",
+                        contractSpread: "₹0",
+                        invoicedMargin: "₹0",
                         unbilledHours: "0.0",
                         totalHours: nTotalHrs.toFixed(1),
                         approvedHours: nApprovedHrs.toFixed(1),
@@ -103,8 +103,8 @@ sap.ui.define([
 
                 oModel.setData({
                     isConsultant: false,
-                    contractSpread: "$" + nSpread.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
-                    invoicedMargin: "$" + nMargin.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+                    contractSpread: "₹" + nSpread.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+                    invoicedMargin: "₹" + nMargin.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
                     unbilledHours: nUnbilled.toFixed(1),
                     totalHours: nTotalHrs.toFixed(1),
                     approvedHours: "0.0",

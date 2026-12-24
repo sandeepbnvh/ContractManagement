@@ -31,8 +31,8 @@ sap.ui.define([
                 totalProjects: 0,
                 activeProjects: 0,
                 totalConsultants: 0,
-                totalCustomerValue: "$0.00",
-                totalVendorLimit: "$0.00",
+                totalCustomerValue: "₹0.00",
+                totalVendorLimit: "₹0.00",
                 totalTimesheetHours: "0.0 hrs",
                 draftTimesheets: 0,
                 approvedTimesheets: 0,
@@ -73,7 +73,7 @@ sap.ui.define([
         onNavTimesheets() { this.getRouter().navTo("TimesheetsList"); },
 
         _fmtMoney(n) {
-            return "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            return "₹" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
         },
 
         async loadAiInsight() {

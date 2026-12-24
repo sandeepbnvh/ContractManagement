@@ -37,7 +37,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onEdit() { this.getView().getModel("ui").setProperty("/editable", true); },
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
-        onAddCustomerPOItem() { this.openChildCreateDialog("cpoItemsTable", "CustomerPOItems", "Add Customer PO Line Item", "po_ID", ["allocatedAmount","currency_code","contractItem_ID"], {"currency_code":"USD"}); },
+        onAddCustomerPOItem() { this.openChildCreateDialog("cpoItemsTable", "CustomerPOItems", "Add Customer PO Line Item", "po_ID", ["allocatedAmount","currency_code","contractItem_ID"], {"currency_code": "INR"}); },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;
