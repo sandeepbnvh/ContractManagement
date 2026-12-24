@@ -16,8 +16,8 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             await oModel.metadataLoaded(true);
             if (sKey === "new") {
                 oUi.setData({ editable: true, isNew: true });
-                if (oModel.hasPendingChanges && oModel.hasPendingChanges()) {
-                    oModel.resetChanges();
+                if (oModel.resetChanges) {
+                    oModel.resetChanges(undefined, true, true);
                 }
                 const oCtx = oModel.createEntry("/Consultants", { properties: { IsActiveEntity: true, billingType: "HOURLY", source_code: "INTERNAL", status_code: "ACTIVE", currency_code: "USD" } });
                 this.getView().setBindingContext(oCtx);
