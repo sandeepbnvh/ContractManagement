@@ -14,6 +14,9 @@
                 <uxap:snappedHeading><Title text="{= ${invoiceNumber} || 'New Vendor Invoice' }" wrapping="true"/></uxap:snappedHeading>
                 <uxap:actions>
                     <Button id="msgPopoverBtn" icon="sap-icon://message-popup" type="Negative" text="{= ${message>/}.length }" visible="{= ${message>/}.length > 0 }" press="onOpenMessagePopover"/>
+                    <Button text="Approve" icon="sap-icon://accept" type="Accept" press="onApproveInvoice" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'RECEIVED' || ${status_code} === 'DRAFT') }"/>
+                    <Button text="Pay" icon="sap-icon://money-bills" type="Accept" press="onPayInvoice" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'APPROVED' }"/>
+                    <Button text="Cancel" icon="sap-icon://decline" type="Reject" press="onCancelInvoice" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'RECEIVED' || ${status_code} === 'DRAFT' || ${status_code} === 'APPROVED') }"/>
                     <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
                     <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
                     <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>

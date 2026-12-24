@@ -29,6 +29,20 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onSave(oEvent) { this.onSaveObject(oEvent); },
         onAddVendorContractItem() { this.openChildCreateDialog("vcItemsTable", "VendorContractItems", "Add Vendor Contract Line Item", "contract_ID", ["itemNumber","description","targetValue","currency_code"], {"currency_code":"USD"}); },
         onAddVendorPO() { this.openChildCreateDialog("vcPOsTable", "VendorPOs", "Create Vendor Purchase Order", "vendorContract_ID", ["date"], {"status_code":"DRAFT"}); },
+        _contractAction(sAction, sTitle, bReason) {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: sTitle,
+                message: `Perform '${sTitle}' on this Vendor Contract?`,
+                requireReason: bReason,
+                url: `/odata/v4/contracts/VendorContracts(ID=${sId},IsActiveEntity=true)/ContractingService.${sAction}`
+            });
+        },
+        onSubmitContract() { this._contractAction("submit", "Submit Contract", false); },
+        onApproveContract() { this._contractAction("approve", "Approve Contract", false); },
+        onActivateContract() { this._contractAction("activate", "Activate Contract", false); },
+        onTerminateContract() { this._contractAction("terminate", "Terminate Contract", true); },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;
