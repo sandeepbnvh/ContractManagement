@@ -112,10 +112,41 @@ sap.ui.define([
                 });
                 this.getView().addDependent(this._oMessagePopover);
             }
+
+            // Auto-open MessagePopover whenever new messages enter MessageManager
+            if (!this._oMessageListBinding) {
+                this._oMessageListBinding = Messaging.getMessageModel().bindList("/");
+                this._iLastMessageCount = 0;
+                this._oMessageListBinding.attachChange(() => {
+                    const aMessages = Messaging.getMessageModel().getData() || [];
+                    const iCount = aMessages.length;
+                    const iPrev = this._iLastMessageCount || 0;
+                    this._iLastMessageCount = iCount;
+
+                    if (iCount > 0 && iCount > iPrev && !this._oMessagePopover.isOpen()) {
+                        setTimeout(() => {
+                            const oView = this.getView();
+                            if (!oView || !oView.getDomRef() || !this._oMessagePopover || this._oMessagePopover.isOpen()) {
+                                return;
+                            }
+                            const oMsgBtn = oView.byId("msgPopoverBtn");
+                            if (oMsgBtn && oMsgBtn.getDomRef && oMsgBtn.getDomRef()) {
+                                this._oMessagePopover.openBy(oMsgBtn);
+                            }
+                        }, 100);
+                    } else if (iCount === 0 && this._oMessagePopover.isOpen()) {
+                        this._oMessagePopover.close();
+                    }
+                });
+            }
         },
 
         clearMessages() {
             Messaging.removeAllMessages();
+            this._iLastMessageCount = 0;
+            if (this._oMessagePopover && this._oMessagePopover.isOpen()) {
+                this._oMessagePopover.close();
+            }
             const oView = this.getView();
             if (oView) {
                 oView.setBusy(false);
@@ -308,7 +339,7 @@ sap.ui.define([
             const bIsNew = oUi.getProperty("/isNew");
             const doCancel = () => {
                 this.clearMessages();
-                oModel.resetChanges();
+                oModel.resetChanges(undefined, true, true);
                 if (bIsNew) {
                     if (typeof fnBackToList === "function") fnBackToList.call(this);
                 } else {
