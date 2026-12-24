@@ -14,6 +14,7 @@ const path = require('node:path');
 const express = require('express');
 const cds = require('@sap/cds');
 const { logError } = require('./handlers/logger');
+const { startDailyScheduler } = require('./handlers/daily-jobs');
 
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
 // otherwise webapp/).
@@ -39,6 +40,16 @@ cds.on('bootstrap', (app) => {
     const uiDist = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'dist');
     const uiSrc = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'webapp');
     const uiDir = (process.env.NODE_ENV === 'production' && fs.existsSync(uiDist)) ? uiDist : uiSrc;
+    app.get('/healthz', async (_req, res) => {
+        try {
+            if (!cds.db) return res.status(503).json({ status: 'error', db: 'unavailable' });
+            await cds.db.run('SELECT 1');
+            return res.status(200).json({ status: 'ok', db: 'ok', uptime: Math.floor(process.uptime()) });
+        } catch {
+            return res.status(503).json({ status: 'error', db: 'down' });
+        }
+    });
+
     app.use('/', express.static(uiDir));
 });
 
@@ -48,6 +59,10 @@ cds.on('error', (err, req) => {
         method: req?.method,
         user: req?.user?.id
     });
+});
+
+cds.on('served', () => {
+    startDailyScheduler();
 });
 
 module.exports = cds.server;

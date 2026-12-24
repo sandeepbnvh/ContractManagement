@@ -29,6 +29,35 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
         onAddVendorInvoiceItem() { this.openChildCreateDialog("viItemsTable", "VendorInvoiceItems", "Add Vendor Invoice Line Item", "invoice_ID", ["itemNumber","description","amount","vendorPOItem_ID"], {}); },
+        onApproveInvoice() {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Approve Vendor Invoice",
+                message: "Approve this Vendor Invoice for payment?",
+                url: `/odata/v4/billing/VendorInvoices(ID=${sId},IsActiveEntity=true)/BillingService.approve`
+            });
+        },
+        onPayInvoice() {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Pay Vendor Invoice",
+                message: "Record full payment for this Vendor Invoice?",
+                requireReason: true,
+                url: `/odata/v4/billing/VendorInvoices(ID=${sId},IsActiveEntity=true)/BillingService.pay`
+            });
+        },
+        onCancelInvoice() {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Cancel Vendor Invoice",
+                message: "Cancel this Vendor Invoice?",
+                requireReason: true,
+                url: `/odata/v4/billing/VendorInvoices(ID=${sId},IsActiveEntity=true)/BillingService.cancel`
+            });
+        },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;

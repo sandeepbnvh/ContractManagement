@@ -29,6 +29,36 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
         onAddCustomerInvoiceItem() { this.openChildCreateDialog("ciItemsTable", "CustomerInvoiceItems", "Add Customer Invoice Line Item", "invoice_ID", ["itemNumber","description","quantity","rate","amount","project_ID","customerContractItem_ID","customerPOItem_ID"], {}); },
+        onSendInvoice() {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Send Invoice",
+                message: "Mark this Customer Invoice as SENT?",
+                url: `/odata/v4/billing/CustomerInvoices(ID=${sId},IsActiveEntity=true)/BillingService.sendInvoice`
+            });
+        },
+        onRecordPayment() {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Record Payment",
+                message: "Enter the payment amount received.",
+                requireReason: true,
+                extraInputs: [{ key: "amount", label: "Payment Amount", type: "Number", required: true, placeholder: "e.g. 5000" }],
+                url: `/odata/v4/billing/CustomerInvoices(ID=${sId},IsActiveEntity=true)/BillingService.recordPayment`
+            });
+        },
+        onCancelInvoice() {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: "Cancel Invoice",
+                message: "Cancel this invoice and release any linked timesheets?",
+                requireReason: true,
+                url: `/odata/v4/billing/CustomerInvoices(ID=${sId},IsActiveEntity=true)/BillingService.cancel`
+            });
+        },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;

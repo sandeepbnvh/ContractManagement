@@ -47,6 +47,35 @@ function registerContractsHandlers(srv) {
             }
         });
 
+        srv.before('DELETE', srvEntity, async (req) => {
+            const id = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+            if (!id) return;
+            const current = await SELECT.one.from(dbEntity).columns('ID', 'contractNumber', 'status_code').where({ ID: id });
+            if (!current) return;
+            if (current.status_code !== 'DRAFT') {
+                return req.reject(
+                    409,
+                    `Cannot delete contract '${current.contractNumber || id}' in status '${current.status_code}'. Only DRAFT contracts can be deleted.`
+                );
+            }
+            const poTable = contractType === 'CUSTOMER' ? db.CustomerPOs : db.VendorPOs;
+            const poFK = contractType === 'CUSTOMER' ? 'customerContract_ID' : 'vendorContract_ID';
+            if (poTable) {
+                const linkedPO = await SELECT.one.from(poTable).columns('ID').where({ [poFK]: id });
+                if (linkedPO) {
+                    return req.reject(409, `Cannot delete contract '${current.contractNumber || id}' because Purchase Orders exist for it.`);
+                }
+            }
+            const invTable = contractType === 'CUSTOMER' ? db.CustomerInvoices : db.VendorInvoices;
+            const invFK = contractType === 'CUSTOMER' ? 'customerContract_ID' : 'vendorContract_ID';
+            if (invTable) {
+                const linkedInv = await SELECT.one.from(invTable).columns('ID').where({ [invFK]: id });
+                if (linkedInv) {
+                    return req.reject(409, `Cannot delete contract '${current.contractNumber || id}' because invoices or payments exist for it.`);
+                }
+            }
+        });
+
         srv.on('submit', srvEntity, async (req) => {
             const id = req.params?.[0]?.ID || req.params?.[0];
             return transitionStatus({
@@ -217,12 +246,19 @@ function registerContractsHandlers(srv) {
                 if (!cc || cc.totalValue == null) return;
                 const siblingPOs = await SELECT.from(dbCPO).columns('ID').where({ customerContract_ID: cc.ID });
                 const poIds = siblingPOs.map(p => p.ID);
-                const existing = poIds.length > 0
+                const isDraftTarget = req.target && CustomerPOItems.drafts && req.target.name === CustomerPOItems.drafts.name;
+                const activeRows = poIds.length > 0
                     ? await SELECT.from(dbCPOI).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } })
                     : [];
-                const total = existing
-                    .filter(i => i.ID !== req.data.ID)
-                    .reduce((s, i) => s + Number(i.allocatedAmount || 0), 0) + amt;
+                const merged = new Map();
+                for (const r of activeRows) merged.set(r.ID, Number(r.allocatedAmount || 0));
+                if (isDraftTarget && poIds.length > 0) {
+                    const draftRows = await SELECT.from(CustomerPOItems.drafts).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } });
+                    for (const r of draftRows) merged.set(r.ID, Number(r.allocatedAmount || 0));
+                }
+                if (req.data.ID) merged.delete(req.data.ID);
+                let total = amt;
+                for (const v of merged.values()) total += v;
                 if (total > Number(cc.totalValue)) {
                     req.error(400, `PO allocations (${total}) exceed Customer Contract limit (${cc.totalValue}).`);
                 }
@@ -344,22 +380,30 @@ function registerContractsHandlers(srv) {
                 const bp = c[bpField] ? await SELECT.one.from(dbBP).columns('name', 'email').where({ ID: c[bpField] }) : null;
                 const sentTo = (bp && bp.email) || fallbackEmail;
 
-                await INSERT.into(dbReminders).entries({
-                    ID: cds.utils.uuid(),
-                    contractType,
-                    contractId: c.ID,
-                    daysBefore: matchedWindow,
-                    sentTo,
-                    sentAt: new Date().toISOString()
-                });
+                try {
+                    await sendEmail({
+                        to: sentTo,
+                        subject: `Contract ${c.contractNumber} expires in ${daysLeft} days`,
+                        template: 'contract-expiry-reminder',
+                        text: `Reminder: ${contractType} contract ${c.contractNumber} expires on ${c.endDate} (${daysLeft} days remaining).`
+                    });
+                } catch {
+                    continue;
+                }
 
-                await sendEmail({
-                    to: sentTo,
-                    subject: `Contract ${c.contractNumber} expires in ${daysLeft} days`,
-                    template: 'contract-expiry-reminder',
-                    text: `Reminder: ${contractType} contract ${c.contractNumber} expires on ${c.endDate} (${daysLeft} days remaining).`
-                });
-                sentCount++;
+                try {
+                    await INSERT.into(dbReminders).entries({
+                        ID: cds.utils.uuid(),
+                        contractType,
+                        contractId: c.ID,
+                        daysBefore: matchedWindow,
+                        sentTo,
+                        sentAt: new Date().toISOString()
+                    });
+                    sentCount++;
+                } catch {
+                    // Already recorded by another instance
+                }
             }
         }
         return { sentCount };

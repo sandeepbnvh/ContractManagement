@@ -29,6 +29,20 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onSave(oEvent) { this.onSaveObject(oEvent); },
         onAddContractItem() { this.openChildCreateDialog("ccItemsTable", "CustomerContractItems", "Add Contract Line Item", "contract_ID", ["itemNumber","description","billingModel","targetValue","currency_code"], {"currency_code":"USD"}); },
         onAddCustomerPO() { this.openChildCreateDialog("ccPOsTable", "CustomerPOs", "Create Customer Purchase Order", "customerContract_ID", ["poNumber","date"], {"status_code":"DRAFT"}); },
+        _contractAction(sAction, sTitle, bReason) {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: sTitle,
+                message: `Perform '${sTitle}' on this Customer Contract?`,
+                requireReason: bReason,
+                url: `/odata/v4/contracts/CustomerContracts(ID=${sId},IsActiveEntity=true)/ContractingService.${sAction}`
+            });
+        },
+        onSubmitContract() { this._contractAction("submit", "Submit Contract", false); },
+        onApproveContract() { this._contractAction("approve", "Approve Contract", false); },
+        onActivateContract() { this._contractAction("activate", "Activate Contract", false); },
+        onTerminateContract() { this._contractAction("terminate", "Terminate Contract", true); },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;
