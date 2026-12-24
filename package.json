@@ -24,6 +24,7 @@
     "cds-plugin-ui5": "^0.17.5"
   },
   "scripts": {
+    "dev:supabase": "CDS_ENV=supabase cds watch",
     "build:ui": "npm --prefix app/contractmanagement_ui run build",
     "start": "cds-serve",
     "test": "node --test test/*.test.js",
