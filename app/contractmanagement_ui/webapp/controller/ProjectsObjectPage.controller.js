@@ -29,6 +29,19 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         onCancel() { this.onCancelObject(this.onBackToList); },
         onSave(oEvent) { this.onSaveObject(oEvent); },
         onAddProjectAssignment() { this.openChildCreateDialog("projAssignmentsTable", "ProjectAssignments", "Assign Consultant to Project", "project_ID", ["consultant_ID","startDate","endDate","customSellRate","customBuyRate","currency_code"], {"currency_code":"USD"}); },
+        _projectAction(sAction, sTitle, bReason) {
+            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!sId) return;
+            this.runWorkflowAction({
+                title: sTitle,
+                message: `Perform '${sTitle}' on this Project?`,
+                requireReason: bReason,
+                url: `/odata/v4/master-data/Projects(ID=${sId},IsActiveEntity=true)/MasterDataService.${sAction}`
+            });
+        },
+        onStartProject() { this._projectAction("start", "Start Project", false); },
+        onHoldProject() { this._projectAction("hold", "Hold Project", true); },
+        onCompleteProject() { this._projectAction("complete", "Complete Project", false); },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;
