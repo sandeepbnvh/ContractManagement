@@ -14,6 +14,10 @@
                 <uxap:snappedHeading><Title text="{= ${contractNumber} || 'New Customer Contract' }" wrapping="true"/></uxap:snappedHeading>
                 <uxap:actions>
                     <Button id="msgPopoverBtn" icon="sap-icon://message-popup" type="Negative" text="{= ${message>/}.length }" visible="{= ${message>/}.length > 0 }" press="onOpenMessagePopover"/>
+                    <Button text="Submit" icon="sap-icon://paper-plane" type="Emphasized" press="onSubmitContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'DRAFT' }"/>
+                    <Button text="Approve" icon="sap-icon://accept" type="Accept" press="onApproveContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'SUBMITTED' }"/>
+                    <Button text="Activate" icon="sap-icon://activate" type="Accept" press="onActivateContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'APPROVED' }"/>
+                    <Button text="Terminate" icon="sap-icon://decline" type="Reject" press="onTerminateContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'ACTIVE' || ${status_code} === 'APPROVED' || ${status_code} === 'SUBMITTED') }"/>
                     <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
                     <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
                     <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
