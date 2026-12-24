@@ -20,7 +20,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/Consultants", { properties: { billingType: "HOURLY", source_code: "INTERNAL", status_code: "ACTIVE", currency_code: "USD" } });
+                const oCtx = oModel.createEntry("/Consultants", { properties: { billingType: "HOURLY", source_code: "INTERNAL", status_code: "ACTIVE", currency_code: "INR" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });
@@ -82,7 +82,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 MessageBox.error((e && e.message) || "Failed to invite consultant.");
             }
         },
-        onAddConsultantAssignment() { this.openChildCreateDialog("consAssignmentsTable", "ProjectAssignments", "Assign Project to Consultant", "consultant_ID", ["project_ID","startDate","endDate","customSellRate","customBuyRate","currency_code"], {"currency_code":"USD"}); },
+        onAddConsultantAssignment() { this.openChildCreateDialog("consAssignmentsTable", "ProjectAssignments", "Assign Project to Consultant", "consultant_ID", ["project_ID","startDate","endDate","customSellRate","customBuyRate","currency_code"], {"currency_code": "INR"}); },
         onDelete() {
             const oCtx = this.getView().getBindingContext();
             if (!oCtx) return;

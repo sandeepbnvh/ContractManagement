@@ -1,4 +1,5 @@
 const cds = require('@sap/cds');
+const { transitionStatus } = require('./workflow-helper');
 
 const parseTime = (timeStr) => {
     if (!timeStr) return null;
@@ -115,6 +116,45 @@ function registerTimesheetsHandlers(srv) {
         }
     });
 
+    // ─── Non-Admin Edit/Delete Lock: only DRAFT or REJECTED timesheets ───────
+    const EDITABLE_TS_STATUSES = new Set(['DRAFT', 'REJECTED']);
+    srv.before(['UPDATE', 'PATCH', 'DELETE'], TimesheetHeaders, async (req) => {
+        if (req.user && req.user.is('Admin')) return;
+        const headerId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
+        if (!headerId) return;
+        const hdr = await SELECT.one.from(TimesheetHeaders).columns('ID', 'status_code').where({ ID: headerId });
+        if (hdr && !EDITABLE_TS_STATUSES.has(hdr.status_code)) {
+            return req.reject(403, `Forbidden: Timesheet is '${hdr.status_code}'. Only DRAFT or REJECTED timesheets can be modified or deleted.`);
+        }
+    });
+
+    srv.before(['CREATE', 'UPDATE', 'PATCH', 'DELETE'], Timesheets, async (req) => {
+        if (req.user && req.user.is('Admin')) return;
+        if (req.event === 'CREATE') {
+            const parentId = req.data?.header_ID;
+            if (parentId) {
+                const hdr = await SELECT.one.from(TimesheetHeaders).columns('ID', 'status_code').where({ ID: parentId });
+                if (hdr && !EDITABLE_TS_STATUSES.has(hdr.status_code)) {
+                    return req.reject(403, `Forbidden: Cannot add entries to a '${hdr.status_code}' timesheet.`);
+                }
+            }
+            return;
+        }
+        const targetId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
+        if (!targetId) return;
+        const existing = await SELECT.one.from(Timesheets).columns('ID', 'status_code', 'header_ID').where({ ID: targetId });
+        if (!existing) return;
+        if (!EDITABLE_TS_STATUSES.has(existing.status_code)) {
+            return req.reject(403, `Forbidden: Timesheet entry is '${existing.status_code}'. Only DRAFT or REJECTED entries can be modified or deleted.`);
+        }
+        if (existing.header_ID) {
+            const hdr = await SELECT.one.from(TimesheetHeaders).columns('ID', 'status_code').where({ ID: existing.header_ID });
+            if (hdr && !EDITABLE_TS_STATUSES.has(hdr.status_code)) {
+                return req.reject(403, `Forbidden: Timesheet header is '${hdr.status_code}'. Only DRAFT or REJECTED entries can be modified or deleted.`);
+            }
+        }
+    });
+
     // ─── Billing Lock: Prevent editing or deleting already-billed timesheets ─
     const preventBilledTimesheetMutation = async (req) => {
         const targetId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
@@ -138,6 +178,83 @@ function registerTimesheetsHandlers(srv) {
         if (billedItem) {
             return req.reject(409, 'Conflict: Cannot delete a timesheet header containing already-billed timesheets.');
         }
+    });
+
+    // ─── Workflow Actions: submit, approve, rejectTimesheet ──────────────────
+    const dbEntities = cds.entities('contractmanagement');
+    const getBoundHeaderId = (req) => {
+        const p = req.params && req.params[0];
+        return (p && (p.ID || p)) || req.data?.ID;
+    };
+
+    srv.on('submit', TimesheetHeaders, async (req) => {
+        const id = getBoundHeaderId(req);
+        if (!id) return req.error(400, 'Timesheet header ID is required.');
+        const hdr = await SELECT.one.from(TimesheetHeaders).where({ ID: id });
+        if (!hdr) return req.reject(404, 'Timesheet header not found.');
+
+        const isAdmin = req.user && req.user.is('Admin');
+        const myConsId = req.user && req.user.attr && req.user.attr.consultantId;
+        if (!isAdmin && (!myConsId || hdr.consultant_ID !== myConsId)) {
+            return req.reject(403, 'Only the owning consultant or an Administrator can submit this timesheet.');
+        }
+        const updated = await transitionStatus({
+            req,
+            dbEntity: dbEntities.TimesheetHeaders,
+            entityName: 'TimesheetHeaders',
+            id,
+            allowedFrom: ['DRAFT', 'REJECTED'],
+            toStatus: 'SUBMITTED',
+            allowedRoles: ['Admin', 'Consultant'],
+            reason: req.data?.reason || 'Submitted for approval'
+        });
+        if (updated && updated.status_code === 'SUBMITTED') {
+            await UPDATE(Timesheets).set({ status_code: 'SUBMITTED' }).where({ header_ID: id });
+        }
+        return updated;
+    });
+
+    srv.on('approve', TimesheetHeaders, async (req) => {
+        const id = getBoundHeaderId(req);
+        const updated = await transitionStatus({
+            req,
+            dbEntity: dbEntities.TimesheetHeaders,
+            entityName: 'TimesheetHeaders',
+            id,
+            allowedFrom: ['SUBMITTED'],
+            toStatus: 'APPROVED',
+            allowedRoles: ['Admin'],
+            reason: req.data?.reason || 'Approved for billing'
+        });
+        if (updated && updated.status_code === 'APPROVED') {
+            await UPDATE(Timesheets).set({ status_code: 'APPROVED' }).where({ header_ID: id });
+        }
+        return updated;
+    });
+
+    srv.on('rejectTimesheet', TimesheetHeaders, async (req) => {
+        if (!req.user || !req.user.is('Admin')) {
+            return req.reject(403, 'Only Administrators can reject timesheets.');
+        }
+        const reason = String(req.data?.reason || '').trim();
+        if (!reason) {
+            return req.error(400, 'A reason is required when rejecting a timesheet.');
+        }
+        const id = getBoundHeaderId(req);
+        const updated = await transitionStatus({
+            req,
+            dbEntity: dbEntities.TimesheetHeaders,
+            entityName: 'TimesheetHeaders',
+            id,
+            allowedFrom: ['SUBMITTED'],
+            toStatus: 'REJECTED',
+            allowedRoles: ['Admin'],
+            reason
+        });
+        if (updated && updated.status_code === 'REJECTED') {
+            await UPDATE(Timesheets).set({ status_code: 'REJECTED' }).where({ header_ID: id });
+        }
+        return updated;
     });
 
     // ─── Propagate header status to items ────────────────────────────────────
