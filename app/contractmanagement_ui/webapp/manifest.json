@@ -141,6 +141,8 @@
       },
       "routes": [
         { "name": "Login", "pattern": "", "target": "Login" },
+        { "name": "SetPassword", "pattern": "set-password:?query:", "target": "SetPassword" },
+        { "name": "ResetPassword", "pattern": "reset-password:?query:", "target": "ResetPassword" },
         { "name": "dashboard", "pattern": "dashboard", "target": "dashboard" },
         { "name": "AiCopilot", "pattern": "AiCopilot", "target": "AiCopilot" },
         { "name": "Reports", "pattern": "Reports", "target": "Reports" },
@@ -181,6 +183,8 @@
       ],
       "targets": {
         "Login": { "viewName": "Login", "viewId": "Login" },
+        "SetPassword": { "viewName": "SetPassword", "viewId": "SetPassword" },
+        "ResetPassword": { "viewName": "ResetPassword", "viewId": "ResetPassword" },
         "dashboard": { "viewName": "dashboard", "viewId": "dashboard" },
         "AiCopilot": { "viewName": "AiCopilot", "viewId": "AiCopilot" },
         "Reports": { "viewName": "Reports", "viewId": "Reports" },

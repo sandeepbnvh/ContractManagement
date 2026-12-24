@@ -59,7 +59,7 @@ sap.ui.define([
         _onAppMatched(oEvent) {
             const sRouteName = oEvent ? oEvent.getParameter("name") : "";
             const oUiModel = this.getView().getModel("uiModel");
-            if (sRouteName === "Login" || sRouteName === "Registrationform") {
+            if (sRouteName === "Login" || sRouteName === "SetPassword" || sRouteName === "ResetPassword") {
                 if (oUiModel) oUiModel.setProperty("/authenticated", false);
                 this._sLoadedProfileFor = null;
                 return;
