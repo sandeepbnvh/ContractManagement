@@ -32,7 +32,13 @@ jobs:
       - name: Run tests
         env:
           JWT_SECRET: ci-only-ephemeral-jwt-secret-value-at-least-32-chars
+          SMTP_HOST: ""
+          SMTP_USER: ""
+          SMTP_PASS: ""
         run: npm test
+
+      - name: Build UI5 frontend
+        run: npm run build:ui
 
       - name: Production CAP build
         run: npx cds build --production

@@ -5,15 +5,26 @@ sap.ui.define([
 ], function (BaseController, JSONModel, MessageToast) {
     "use strict";
 
+    function escapeHtml(sText) {
+        return String(sText)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
     function toHtml(sMarkdown) {
         if (!sMarkdown) return "";
         const sRaw = String(sMarkdown);
-        const sParsed = (window.marked && typeof window.marked.parse === "function")
-            ? window.marked.parse(sRaw, { gfm: true, breaks: true })
-            : sRaw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>");
-        const sSafe = (window.DOMPurify && typeof window.DOMPurify.sanitize === "function")
-            ? window.DOMPurify.sanitize(sParsed)
-            : sParsed;
+        const bHasPurify = window.DOMPurify && typeof window.DOMPurify.sanitize === "function";
+        let sSafe;
+        if (bHasPurify && window.marked && typeof window.marked.parse === "function") {
+            sSafe = window.DOMPurify.sanitize(window.marked.parse(sRaw, { gfm: true, breaks: true }));
+        } else {
+            // Fail closed: never render unsanitized HTML when DOMPurify is unavailable
+            sSafe = escapeHtml(sRaw).replace(/\n/g, "<br/>");
+        }
         return `<div class="ciqAssistantBody">${sSafe}</div>`;
     }
 
@@ -153,7 +164,7 @@ sap.ui.define([
             oModel.setProperty("/sessions", aNext);
             try {
                 localStorage.setItem(this._storageKey(), JSON.stringify(aNext));
-            } catch {}
+            } catch { }
             if (oModel.getProperty("/activeSessionId") === oSession.id) {
                 oModel.setProperty("/activeSessionId", null);
                 oModel.setProperty("/messages", []);
@@ -163,7 +174,7 @@ sap.ui.define([
 
         _stopVoiceInput() {
             if (this._oRecognition) {
-                try { this._oRecognition.stop(); } catch {}
+                try { this._oRecognition.stop(); } catch { }
             }
             const oModel = this.getView().getModel("aiModel");
             if (oModel) oModel.setProperty("/listening", false);

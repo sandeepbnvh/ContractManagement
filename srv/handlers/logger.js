@@ -1,6 +1,6 @@
 'use strict';
 
-const SENSITIVE_KEY_RE = /password|token|secret|authorization|cookie|api[-_]?key|credential/i;
+const SENSITIVE_KEY_RE = /password|token|secret|authorization|cookie|api[-_]?key|credential|bankaccount|iban|ifsc|swift|routing|gstin|\bpan\b|\btan\b|taxid|ssn/i;
 const JWT_RE = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
 const SCRYPT_RE = /scrypt\$[^\s$]+\$[^\s]+/gi;
 const KV_SECRET_RE = /(password|token|secret|api[-_]?key)\s*[:=]\s*[^\s,;]+/gi;
@@ -51,11 +51,21 @@ function logError(context, err, meta = {}) {
     console.error(line);
     const webhookUrl = process.env.ALERT_WEBHOOK_URL;
     if (webhookUrl && typeof fetch === 'function') {
-        fetch(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: line
-        }).catch(() => { /* never crash on alert delivery failure */ });
+        let validUrl = false;
+        try {
+            const parsed = new URL(webhookUrl);
+            validUrl = parsed.protocol === 'https:' || (parsed.protocol === 'http:' && parsed.hostname === 'localhost');
+        } catch {
+            validUrl = false;
+        }
+        if (validUrl) {
+            fetch(webhookUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: line,
+                signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined
+            }).catch(() => { /* never crash on alert delivery failure */ });
+        }
     }
 }
 

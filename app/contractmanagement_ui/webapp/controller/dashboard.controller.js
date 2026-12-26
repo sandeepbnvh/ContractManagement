@@ -369,7 +369,7 @@ sap.ui.define([
                             type: "Numeric",
                             title: "Financial Cash Flow (AR vs AP)",
                             subTitle: "Invoiced revenue vs supplier costs",
-                            unitOfMeasurement: "USD",
+                            unitOfMeasurement: "INR",
                             mainIndicator: { number: this._fmtMoney(nSpread), unit: "Net", state: nSpread >= 0 ? "Good" : "Error" },
                             status: { text: "Live", state: nSpread >= 0 ? "Success" : "Error" }
                         },
@@ -377,7 +377,7 @@ sap.ui.define([
                             chartType: "Column",
                             legend: { visible: true, position: "Bottom", alignment: "Center" },
                             plotArea: { dataLabel: { visible: true } },
-                            title: { text: "AR vs AP ($)", visible: false },
+                            title: { text: "AR vs AP (₹)", visible: false },
                             measureAxis: "valueAxis",
                             dimensionAxis: "categoryAxis",
                             data: {
@@ -388,7 +388,7 @@ sap.ui.define([
                                 ]
                             },
                             dimensions: [{ label: "Category", value: "{Category}" }],
-                            measures: [{ label: "Amount ($)", value: "{Amount}" }],
+                            measures: [{ label: "Amount (₹)", value: "{Amount}" }],
                             feeds: [
                                 { uid: "valueAxis", type: "Measure", values: ["Amount"] },
                                 { uid: "categoryAxis", type: "Dimension", values: ["Category"] }

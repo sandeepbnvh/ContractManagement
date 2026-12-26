@@ -14,22 +14,54 @@ using from './contracts';
  */
 @assert.unique: { invoiceNumber: [ invoiceNumber ] }
 entity CustomerInvoices : cuid, managed {
-    invoiceNumber      : String(100); // Auto-generated (IVC prefix)
-    customer           : Association to contractmanagement.BusinessPartners  @mandatory;
-    project            : Association to contractmanagement.Projects; // Optional – matches CustomerContracts
-    customerContract   : Association to contractmanagement.CustomerContracts  @mandatory;
-    customerPO         : Association to contractmanagement.CustomerPOs;        // Links against client PO balance
-    billingPeriodStart : Date;
-    billingPeriodEnd   : Date;
-    totalAmount        : Decimal(15, 2) @mandatory;
-    taxAmount          : Decimal(15, 2);
-    paidAmount         : Decimal(15, 2) default 0;
-    paidAt             : Timestamp;
-    currency           : Currency @mandatory;
-    dueDate            : Date @mandatory;
-    status_code        : String(20) default 'DRAFT'; // DRAFT / SENT / PAID / OVERDUE
-    status             : Association to InvoiceStatuses on status.code = status_code;
-    items              : Composition of many CustomerInvoiceItems on items.invoice = $self;
+    invoiceNumber          : String(100); // Auto-generated (IVC prefix)
+    documentType           : String(20) default 'INVOICE'; // INVOICE | CREDIT_NOTE | DEBIT_NOTE
+    originalInvoice        : Association to CustomerInvoices;
+    customer               : Association to contractmanagement.BusinessPartners  @mandatory;
+    project                : Association to contractmanagement.Projects; // Optional – matches CustomerContracts
+    customerContract       : Association to contractmanagement.CustomerContracts  @mandatory;
+    customerPO             : Association to contractmanagement.CustomerPOs;        // Links against client PO balance
+    billingPeriodStart     : Date;
+    billingPeriodEnd       : Date;
+    totalAmount            : Decimal(15, 2) @mandatory;
+    subtotalAmount         : Decimal(15, 2);
+    discountAmount         : Decimal(15, 2) default 0;
+    taxableAmount          : Decimal(15, 2);
+    taxAmount              : Decimal(15, 2) default 0;
+    cgstAmount             : Decimal(15, 2) default 0;
+    sgstAmount             : Decimal(15, 2) default 0;
+    igstAmount             : Decimal(15, 2) default 0;
+    utgstAmount            : Decimal(15, 2) default 0;
+    cessAmount             : Decimal(15, 2) default 0;
+    roundOffAmount         : Decimal(15, 2) default 0;
+    paidAmount             : Decimal(15, 2) default 0;
+    outstandingAmount      : Decimal(15, 2);
+    paidAt                 : Timestamp;
+    currency               : Currency @mandatory;
+    fxRateToBase           : Decimal(18, 6);
+    baseCurrency           : Currency;
+    dueDate                : Date @mandatory;
+    supplierStateCode      : String(2);
+    placeOfSupplyStateCode : String(2);
+    supplyType             : String(20); // INTRA_STATE | INTER_STATE | UT | EXPORT | SEZ
+    isReverseCharge        : Boolean default false;
+    isTaxInclusive         : Boolean default false;
+    fiscalYear             : String(10); // e.g. '2026-27'
+    // Immutable counterparty & tax snapshots captured at issuance
+    partyLegalName         : String(255);
+    partyGstin             : String(15);
+    partyPan               : String(10);
+    partyAddress           : String(500);
+    taxSnapshotJson        : LargeString;
+    // E-invoicing readiness placeholders (populated only by IRP integration)
+    irn                    : String(64);
+    ackNo                  : String(50);
+    ackDate                : Timestamp;
+    qrPayload              : LargeString;
+    eInvoiceStatus         : String(20); // NOT_APPLICABLE | PENDING | GENERATED | CANCELLED
+    status_code            : String(20) default 'DRAFT'; // DRAFT / SENT / PARTIALLY_PAID / PAID / OVERDUE / CANCELLED
+    status                 : Association to InvoiceStatuses on status.code = status_code;
+    items                  : Composition of many CustomerInvoiceItems on items.invoice = $self;
 }
 
 /**
@@ -39,9 +71,27 @@ entity CustomerInvoices : cuid, managed {
 entity CustomerInvoiceItems : cuid, managed {
     itemNumber           : String(10);
     description          : String(255);
+    hsnSacCode           : String(20);
+    taxCode              : String(30);
+    taxability           : String(20); // TAXABLE | EXEMPT | NIL_RATED | ZERO_RATED | NON_GST
+    uom                  : String(20);
     quantity             : Decimal(10, 2); // Hours worked
     rate                 : Decimal(15, 2); // Custom sell rate
+    discountAmount       : Decimal(15, 2) default 0;
+    taxableAmount        : Decimal(15, 2);
     amount               : Decimal(15, 2); // quantity * rate
+    cgstRate             : Decimal(7, 4) default 0;
+    cgstAmount           : Decimal(15, 2) default 0;
+    sgstRate             : Decimal(7, 4) default 0;
+    sgstAmount           : Decimal(15, 2) default 0;
+    igstRate             : Decimal(7, 4) default 0;
+    igstAmount           : Decimal(15, 2) default 0;
+    utgstRate            : Decimal(7, 4) default 0;
+    utgstAmount          : Decimal(15, 2) default 0;
+    cessRate             : Decimal(7, 4) default 0;
+    cessAmount           : Decimal(15, 2) default 0;
+    lineTotal            : Decimal(15, 2);
+    taxSnapshotJson      : LargeString;
     project              : Association to contractmanagement.Projects; // Optional – matches CustomerContracts
     customerContractItem : Association to contractmanagement.CustomerContractItems @mandatory;
     customerPOItem       : Association to contractmanagement.CustomerPOItems;
@@ -55,21 +105,51 @@ entity CustomerInvoiceItems : cuid, managed {
  */
 @assert.unique: { invoiceNumber: [ invoiceNumber ] }
 entity VendorInvoices : cuid, managed {
-    vendorInvoiceRef   : String(100); // External ID from vendor's own invoice system
-    invoiceNumber      : String(100); // Internal accounting registration ID (VIN prefix)
-    vendor             : Association to contractmanagement.BusinessPartners @mandatory;
-    vendorContract     : Association to contractmanagement.VendorContracts   @mandatory;
-    vendorPO           : Association to contractmanagement.VendorPOs          @mandatory;  // Draws down PO balance
-    totalAmount        : Decimal(15, 2) @mandatory;
-    taxAmount          : Decimal(15, 2);
-    paidAmount         : Decimal(15, 2) default 0;
-    paidAt             : Timestamp;
-    currency           : Currency @mandatory;
-    receivedDate       : Date;
-    dueDate            : Date; // Calculated from vendor payment terms
-    status_code        : String(20) default 'RECEIVED'; // RECEIVED / APPROVED / PAID
-    status             : Association to InvoiceStatuses on status.code = status_code;
-    items              : Composition of many VendorInvoiceItems on items.invoice = $self;
+    vendorInvoiceRef       : String(100); // External ID from vendor's own invoice system
+    invoiceNumber          : String(100); // Internal accounting registration ID (VIN prefix)
+    documentType           : String(20) default 'INVOICE'; // INVOICE | CREDIT_NOTE | DEBIT_NOTE
+    originalInvoice        : Association to VendorInvoices;
+    vendor                 : Association to contractmanagement.BusinessPartners @mandatory;
+    vendorContract         : Association to contractmanagement.VendorContracts   @mandatory;
+    vendorPO               : Association to contractmanagement.VendorPOs          @mandatory;  // Draws down PO balance
+    totalAmount            : Decimal(15, 2) @mandatory;
+    subtotalAmount         : Decimal(15, 2);
+    discountAmount         : Decimal(15, 2) default 0;
+    taxableAmount          : Decimal(15, 2);
+    taxAmount              : Decimal(15, 2) default 0;
+    cgstAmount             : Decimal(15, 2) default 0;
+    sgstAmount             : Decimal(15, 2) default 0;
+    igstAmount             : Decimal(15, 2) default 0;
+    utgstAmount            : Decimal(15, 2) default 0;
+    cessAmount             : Decimal(15, 2) default 0;
+    roundOffAmount         : Decimal(15, 2) default 0;
+    tdsSection             : String(20);
+    tdsRate                : Decimal(7, 4) default 0;
+    tdsAmount              : Decimal(15, 2) default 0;
+    netPayableAmount       : Decimal(15, 2);
+    paidAmount             : Decimal(15, 2) default 0;
+    outstandingAmount      : Decimal(15, 2);
+    paidAt                 : Timestamp;
+    currency               : Currency @mandatory;
+    fxRateToBase           : Decimal(18, 6);
+    baseCurrency           : Currency;
+    receivedDate           : Date;
+    dueDate                : Date; // Calculated from vendor payment terms
+    supplierStateCode      : String(2);
+    placeOfSupplyStateCode : String(2);
+    supplyType             : String(20); // INTRA_STATE | INTER_STATE | UT | EXPORT | SEZ
+    isReverseCharge        : Boolean default false;
+    isTaxInclusive         : Boolean default false;
+    fiscalYear             : String(10);
+    // Immutable counterparty & tax snapshots captured at approval
+    partyLegalName         : String(255);
+    partyGstin             : String(15);
+    partyPan               : String(10);
+    partyAddress           : String(500);
+    taxSnapshotJson        : LargeString;
+    status_code            : String(20) default 'RECEIVED'; // RECEIVED / APPROVED / PARTIALLY_PAID / PAID / CANCELLED
+    status                 : Association to InvoiceStatuses on status.code = status_code;
+    items                  : Composition of many VendorInvoiceItems on items.invoice = $self;
 }
 
 /**
@@ -77,9 +157,29 @@ entity VendorInvoices : cuid, managed {
  */
 @assert.unique: { vendInvoiceItemNumber: [ invoice, itemNumber ] }
 entity VendorInvoiceItems : cuid, managed {
-    itemNumber     : String(10);
-    description    : String(255);
-    amount         : Decimal(15, 2); // Line total
-    vendorPOItem   : Association to contractmanagement.VendorPOItems @mandatory;
-    invoice        : Association to VendorInvoices;
+    itemNumber      : String(10);
+    description     : String(255);
+    hsnSacCode      : String(20);
+    taxCode         : String(30);
+    taxability      : String(20);
+    uom             : String(20);
+    quantity        : Decimal(10, 2);
+    rate            : Decimal(15, 2);
+    discountAmount  : Decimal(15, 2) default 0;
+    taxableAmount   : Decimal(15, 2);
+    amount          : Decimal(15, 2); // Line total
+    cgstRate        : Decimal(7, 4) default 0;
+    cgstAmount      : Decimal(15, 2) default 0;
+    sgstRate        : Decimal(7, 4) default 0;
+    sgstAmount      : Decimal(15, 2) default 0;
+    igstRate        : Decimal(7, 4) default 0;
+    igstAmount      : Decimal(15, 2) default 0;
+    utgstRate       : Decimal(7, 4) default 0;
+    utgstAmount     : Decimal(15, 2) default 0;
+    cessRate        : Decimal(7, 4) default 0;
+    cessAmount      : Decimal(15, 2) default 0;
+    lineTotal       : Decimal(15, 2);
+    taxSnapshotJson : LargeString;
+    vendorPOItem    : Association to contractmanagement.VendorPOItems @mandatory;
+    invoice         : Association to VendorInvoices;
 }

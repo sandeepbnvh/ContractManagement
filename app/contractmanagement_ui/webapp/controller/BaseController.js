@@ -1051,6 +1051,16 @@ sap.ui.define([
         },
 
         logout() {
+            const oUser = this.getUsrData();
+            const sUsername = oUser && oUser.username;
+            if (sUsername) {
+                try {
+                    localStorage.removeItem(`profile_pic_${sUsername}`);
+                    localStorage.removeItem(`ciq_chats_${sUsername}`);
+                } catch {
+                    // ignore storage errors
+                }
+            }
             localStorage.removeItem("jwt_token");
             localStorage.removeItem("user_info");
             document.cookie = "jwt_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
