@@ -174,7 +174,10 @@ sap.ui.define([
                     if (oErr) {
                         const aDetails = oErr.innererror && oErr.innererror.errordetails;
                         if (Array.isArray(aDetails) && aDetails.length) {
-                            return aDetails.map((d) => d.message).filter(Boolean).join("\n");
+                            return aDetails
+                                .map((d) => (d && d.message && typeof d.message === "object" ? d.message.value : d && d.message))
+                                .filter(Boolean)
+                                .join("\n");
                         }
                         if (oErr.message && typeof oErr.message === "object") {
                             return oErr.message.value || JSON.stringify(oErr.message);
