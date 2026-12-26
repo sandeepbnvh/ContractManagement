@@ -388,9 +388,9 @@ sap.ui.define([
                                 ]
                             },
                             dimensions: [{ label: "Category", value: "{Category}" }],
-                            measures: [{ label: "Amount (₹)", value: "{Amount}" }],
+                            measures: [{ label: "Amount (INR)", value: "{Amount}" }],
                             feeds: [
-                                { uid: "valueAxis", type: "Measure", values: ["Amount"] },
+                                { uid: "valueAxis", type: "Measure", values: ["Amount (INR)"] },
                                 { uid: "categoryAxis", type: "Dimension", values: ["Category"] }
                             ]
                         }
