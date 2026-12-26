@@ -7,7 +7,7 @@
   "dependencies": {
     "@cap-js-community/odata-v2-adapter": "^1.16.3",
     "@cap-js/change-tracking": "^2.2.3",
-    "@cap-js/hana": "^2",
+    "@cap-js/hana": "^3",
     "@cap-js/postgres": "^3.1.3",
     "@sap/cds": "^10",
     "@sap/cds-common-content": "^3.2.0",
@@ -19,7 +19,7 @@
     "passport-jwt": "^4.0.1"
   },
   "devDependencies": {
-    "@cap-js/sqlite": "^2.4",
+    "@cap-js/sqlite": "^3.1.3",
     "@sap/cds-dk": "^10",
     "cds-plugin-ui5": "^0.17.5"
   },
