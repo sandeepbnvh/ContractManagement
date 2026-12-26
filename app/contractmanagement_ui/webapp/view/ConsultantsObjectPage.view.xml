@@ -18,7 +18,7 @@
                     <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
                     <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
                     <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
-                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} }"/>
+                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/>
                 </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
         </uxap:headerTitle>
@@ -39,21 +39,21 @@
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="consSmartForm" editable="{ui>/editable}">
                         <smartForm:Group label="Profile">
-                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{employeeId}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{firstName}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{lastName}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{employeeId}" editable="false"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{firstName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{lastName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{email}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{phone}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{designation}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{billingType}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{source_code}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{vendor_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{designation}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{billingType}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{source_code}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}" editable="false"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{vendor_ID}" textInEditModeSource="ValueList" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                         </smartForm:Group>
                         <smartForm:Group label="Rates &amp; Banking">
-                            <smartForm:GroupElement visible="{= ${userModel>/Role} !== 'CONSULTANT' }"><smartField:SmartField value="{buyRate}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement visible="{= ${userModel>/Role} !== 'CONSULTANT' }"><smartField:SmartField value="{sellRate}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{currency_code}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= ${userModel>/Role} !== 'CONSULTANT' }"><smartField:SmartField value="{buyRate}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= ${userModel>/Role} !== 'CONSULTANT' }"><smartField:SmartField value="{sellRate}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{currency_code}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{country_code}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{bankName}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{bankAccountNumber}"/></smartForm:GroupElement>
@@ -71,7 +71,7 @@
                         initiallyVisibleFields="project_ID,startDate,endDate,customSellRate,customBuyRate,currency_code"
                         header="Project Assignments">
                         <smartTable:customToolbar>
-                            <OverflowToolbar>
+                            <OverflowToolbar visible="{= ${userModel>/Role} === 'ADMIN' }">
                                 <ToolbarSpacer/>
                                 <Button text="Assign Project" icon="sap-icon://add" type="Emphasized" press="onAddConsultantAssignment"/>
                                 <Button text="Remove" icon="sap-icon://delete" type="Reject" press="onDeleteChildTableRow">
