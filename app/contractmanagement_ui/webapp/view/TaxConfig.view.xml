@@ -1,0 +1,62 @@
+<mvc:View controllerName="contractmanagementui.controller.TaxConfig"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:f="sap.f"
+    xmlns="sap.m"
+    xmlns:smartTable="sap.ui.comp.smarttable">
+    <f:DynamicPage headerExpanded="true">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading><Title text="GST, TDS &amp; Payments Ledger"/></f:heading>
+                <f:snappedHeading><Title text="GST, TDS &amp; Payments Ledger"/></f:snappedHeading>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:content>
+            <IconTabBar expandable="false" class="sapUiResponsiveContentPadding">
+                <items>
+                    <IconTabFilter text="GST Rules" icon="sap-icon://tax">
+                        <smartTable:SmartTable id="smartTableTaxRules" entitySet="TaxRules" tableType="ResponsiveTable"
+                            useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                            showRowCount="true" enableAutoBinding="true"
+                            initiallyVisibleFields="supplyType,cgstRate,sgstRate,igstRate,utgstRate,cessRate,effectiveFrom,effectiveTo,isActive"
+                            header="Configured Effective-Dated GST Rules"/>
+                    </IconTabFilter>
+                    <IconTabFilter text="Tax Codes" icon="sap-icon://tags">
+                        <smartTable:SmartTable id="smartTableTaxCodes" entitySet="TaxCodes" tableType="ResponsiveTable"
+                            useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                            showRowCount="true" enableAutoBinding="true"
+                            initiallyVisibleFields="code,name,taxability,description,isActive"
+                            header="Tax Codes"/>
+                    </IconTabFilter>
+                    <IconTabFilter text="HSN / SAC" icon="sap-icon://bar-code">
+                        <smartTable:SmartTable id="smartTableHsnSac" entitySet="HsnSacCodes" tableType="ResponsiveTable"
+                            useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                            showRowCount="true" enableAutoBinding="true"
+                            initiallyVisibleFields="code,codeType,description,isActive"
+                            header="HSN / SAC Codes"/>
+                    </IconTabFilter>
+                    <IconTabFilter text="TDS Sections" icon="sap-icon://receipt">
+                        <smartTable:SmartTable id="smartTableTdsSections" entitySet="TdsSections" tableType="ResponsiveTable"
+                            useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                            showRowCount="true" enableAutoBinding="true"
+                            initiallyVisibleFields="sectionCode,description,entityType,rate,noPanRate,singleThreshold,annualThreshold,effectiveFrom,isActive"
+                            header="Configured TDS Sections"/>
+                    </IconTabFilter>
+                    <IconTabFilter text="Payments Ledger" icon="sap-icon://money-bills">
+                        <smartTable:SmartTable id="smartTablePayments" entitySet="Payments" tableType="ResponsiveTable"
+                            useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                            showRowCount="true" enableAutoBinding="true"
+                            initiallyVisibleFields="invoiceType,paymentDate,amount,tdsAmount,netAmount,currency_code,method,referenceNo,status,reason"
+                            header="Payments &amp; Reversals Ledger"/>
+                    </IconTabFilter>
+                    <IconTabFilter text="FX Rates" icon="sap-icon://currency">
+                        <smartTable:SmartTable id="smartTableFxRates" entitySet="ExchangeRates" tableType="ResponsiveTable"
+                            useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                            showRowCount="true" enableAutoBinding="true"
+                            initiallyVisibleFields="fromCurrency_code,toCurrency_code,rate,effectiveDate,source"
+                            header="Exchange Rates"/>
+                    </IconTabFilter>
+                </items>
+            </IconTabBar>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

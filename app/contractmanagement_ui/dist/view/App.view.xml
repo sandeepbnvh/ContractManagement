@@ -55,6 +55,7 @@
 
                         <tnt:NavigationListGroup text="Admin" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' || ${userModel>/Role} === 'PARTNER' }">
                             <tnt:NavigationListItem icon="sap-icon://group" text="Companies" key="businesspartners"/>
+                            <tnt:NavigationListItem icon="sap-icon://tax" text="GST, TDS &amp; Payments" key="taxconfig" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
                             <tnt:NavigationListItem icon="sap-icon://user-settings" text="Users" key="users" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
                             <tnt:NavigationListItem icon="sap-icon://history" text="Activity Log" key="auditlogs" visible="{= !${userModel>/Role} || ${userModel>/Role} === 'ADMIN' }"/>
                         </tnt:NavigationListGroup>

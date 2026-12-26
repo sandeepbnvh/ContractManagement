@@ -54,6 +54,19 @@
                             <smartForm:GroupElement><smartField:SmartField value="{bankRoutingNumber}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{swiftCode}"/></smartForm:GroupElement>
                         </smartForm:Group>
+                        <smartForm:Group label="GST &amp; TDS Compliance">
+                            <smartForm:GroupElement><smartField:SmartField value="{gstin}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{pan}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{gstRegistrationType}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{stateCode}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{billingAddress}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{isTdsApplicable}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{defaultTdsSection}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{tdsEntityType}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertNo}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertRate}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertValidTo}"/></smartForm:GroupElement>
+                        </smartForm:Group>
                     </smartForm:SmartForm>
                 </uxap:ObjectPageSubSection></uxap:subSections>
             </uxap:ObjectPageSection>
