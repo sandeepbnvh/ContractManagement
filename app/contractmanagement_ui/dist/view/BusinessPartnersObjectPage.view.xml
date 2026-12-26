@@ -17,7 +17,7 @@
                     <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} }"/>
                     <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
                     <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
-                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} }"/>
+                    <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/>
                 </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
         </uxap:headerTitle>
@@ -38,34 +38,34 @@
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="bpSmartForm" editable="{ui>/editable}">
                         <smartForm:Group label="Partner Details">
-                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{bpNumber}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{name}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{legalName}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{roleType_code}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{taxId}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{bpNumber}" editable="false"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{name}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{legalName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{roleType_code}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}" editable="false"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{taxId}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                         </smartForm:Group>
                         <smartForm:Group label="Contact &amp; Banking">
                             <smartForm:GroupElement><smartField:SmartField value="{email}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{phone}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{website}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{bankName}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{bankAccountNumber}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{bankRoutingNumber}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{swiftCode}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{bankName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{bankAccountNumber}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{bankRoutingNumber}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{swiftCode}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                         </smartForm:Group>
                         <smartForm:Group label="GST &amp; TDS Compliance">
-                            <smartForm:GroupElement><smartField:SmartField value="{gstin}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{pan}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{gstRegistrationType}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{stateCode}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{billingAddress}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{isTdsApplicable}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{defaultTdsSection}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{tdsEntityType}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertNo}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertRate}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertValidTo}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{gstin}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{pan}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{gstRegistrationType}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{stateCode}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{billingAddress}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{isTdsApplicable}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{defaultTdsSection}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{tdsEntityType}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertNo}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertRate}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{tdsLowerCertValidTo}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                         </smartForm:Group>
                     </smartForm:SmartForm>
                 </uxap:ObjectPageSubSection></uxap:subSections>
