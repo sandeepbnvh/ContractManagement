@@ -38,7 +38,8 @@
             <uxap:ObjectPageSection titleUppercase="false" title="General Information">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="consSmartForm" editable="{ui>/editable}">
-                        <smartForm:Group label="Profile">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="Profile"/></smartForm:title>
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{employeeId}" editable="false"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{firstName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{lastName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
@@ -50,7 +51,8 @@
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}" editable="false"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{vendor_ID}" textInEditModeSource="ValueList" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                         </smartForm:Group>
-                        <smartForm:Group label="Rates &amp; Banking">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="Rates &amp; Banking"/></smartForm:title>
                             <smartForm:GroupElement visible="{= ${userModel>/Role} !== 'CONSULTANT' }"><smartField:SmartField value="{buyRate}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement visible="{= ${userModel>/Role} !== 'CONSULTANT' }"><smartField:SmartField value="{sellRate}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{currency_code}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>

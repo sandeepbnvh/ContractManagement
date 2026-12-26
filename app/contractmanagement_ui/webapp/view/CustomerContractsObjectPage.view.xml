@@ -42,7 +42,8 @@
             <uxap:ObjectPageSection titleUppercase="false" title="General Information">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="ccSmartForm" editable="{ui>/editable}">
-                        <smartForm:Group label="Contract Details">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="Contract Details"/></smartForm:title>
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{contractNumber}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{description}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{customer_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>

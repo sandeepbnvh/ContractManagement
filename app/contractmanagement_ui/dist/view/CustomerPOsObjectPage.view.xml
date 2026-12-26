@@ -30,7 +30,8 @@
             <uxap:ObjectPageSection titleUppercase="false" title="General Information">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="cpoSmartForm" editable="{ui>/editable}">
-                        <smartForm:Group label="PO Details">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="PO Details"/></smartForm:title>
                             <smartForm:GroupElement><smartField:SmartField value="{poNumber}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{date}"/></smartForm:GroupElement>
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}"/></smartForm:GroupElement>

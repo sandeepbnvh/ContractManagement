@@ -39,7 +39,8 @@
             <uxap:ObjectPageSection titleUppercase="false" title="General Information">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="projSmartForm" editable="{ui>/editable}">
-                        <smartForm:Group label="Project Details">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="Project Details"/></smartForm:title>
                             <smartForm:GroupElement><smartField:SmartField value="{projectCode}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{name}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{description}"/></smartForm:GroupElement>

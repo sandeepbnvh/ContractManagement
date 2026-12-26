@@ -37,7 +37,8 @@
             <uxap:ObjectPageSection titleUppercase="false" title="General Information">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="bpSmartForm" editable="{ui>/editable}">
-                        <smartForm:Group label="Partner Details">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="Partner Details"/></smartForm:title>
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{bpNumber}" editable="false"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{name}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{legalName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
@@ -45,7 +46,8 @@
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}" editable="false"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{taxId}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                         </smartForm:Group>
-                        <smartForm:Group label="Contact &amp; Banking">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="Contact &amp; Banking"/></smartForm:title>
                             <smartForm:GroupElement><smartField:SmartField value="{email}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{phone}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{website}"/></smartForm:GroupElement>
@@ -54,7 +56,8 @@
                             <smartForm:GroupElement><smartField:SmartField value="{bankRoutingNumber}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{swiftCode}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                         </smartForm:Group>
-                        <smartForm:Group label="GST &amp; TDS Compliance">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="GST &amp; TDS Compliance"/></smartForm:title>
                             <smartForm:GroupElement><smartField:SmartField value="{gstin}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{pan}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{gstRegistrationType}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>

@@ -39,7 +39,8 @@
             <uxap:ObjectPageSection titleUppercase="false" title="Account Details">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="usersSmartForm" editable="{ui>/editable}">
-                        <smartForm:Group label="User Information">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="User Information"/></smartForm:title>
                             <smartForm:GroupElement><smartField:SmartField value="{username}" editable="{= ${ui>/editable} &amp;&amp; ${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{email}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{userType_code}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>

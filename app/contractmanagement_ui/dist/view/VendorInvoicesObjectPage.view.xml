@@ -41,7 +41,8 @@
             <uxap:ObjectPageSection titleUppercase="false" title="General Information">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartForm:SmartForm id="viSmartForm" editable="{ui>/editable}">
-                        <smartForm:Group label="Invoice Details">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="Invoice Details"/></smartForm:title>
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{invoiceNumber}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{vendorInvoiceRef}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{vendor_ID}" textInEditModeSource="ValueList"/></smartForm:GroupElement>
@@ -54,7 +55,8 @@
                             <smartForm:GroupElement><smartField:SmartField value="{dueDate}"/></smartForm:GroupElement>
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}"/></smartForm:GroupElement>
                         </smartForm:Group>
-                        <smartForm:Group label="GST &amp; TDS Breakdown">
+                        <smartForm:Group>
+                            <smartForm:title><core:Title text="GST &amp; TDS Breakdown"/></smartForm:title>
                             <smartForm:GroupElement><smartField:SmartField value="{documentType}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{supplierStateCode}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{placeOfSupplyStateCode}"/></smartForm:GroupElement>
