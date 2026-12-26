@@ -377,9 +377,7 @@ sap.ui.define([
                             chartType: "Column",
                             legend: { visible: true, position: "Bottom", alignment: "Center" },
                             plotArea: { dataLabel: { visible: true } },
-                            title: { text: "AR vs AP (₹)", visible: false },
-                            measureAxis: "valueAxis",
-                            dimensionAxis: "categoryAxis",
+                            title: { text: "AR vs AP (INR)", visible: false },
                             data: {
                                 json: [
                                     { Category: "Customer AR", Amount: nAR },
@@ -387,11 +385,11 @@ sap.ui.define([
                                     { Category: "Net Margin", Amount: nSpread }
                                 ]
                             },
-                            dimensions: [{ label: "Category", value: "{Category}" }],
-                            measures: [{ label: "Amount (INR)", value: "{Amount}" }],
+                            dimensions: [{ name: "Category", label: "Category", value: "{Category}" }],
+                            measures: [{ name: "Amount", label: "Amount (INR)", value: "{Amount}" }],
                             feeds: [
-                                { uid: "valueAxis", type: "Measure", values: ["Amount (INR)"] },
-                                { uid: "categoryAxis", type: "Dimension", values: ["Category"] }
+                                { uid: "categoryAxis", type: "Dimension", values: ["Category"] },
+                                { uid: "valueAxis", type: "Measure", values: ["Amount"] }
                             ]
                         }
                     }
