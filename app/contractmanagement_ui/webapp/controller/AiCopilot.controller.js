@@ -164,7 +164,7 @@ sap.ui.define([
             oModel.setProperty("/sessions", aNext);
             try {
                 localStorage.setItem(this._storageKey(), JSON.stringify(aNext));
-            } catch {}
+            } catch { }
             if (oModel.getProperty("/activeSessionId") === oSession.id) {
                 oModel.setProperty("/activeSessionId", null);
                 oModel.setProperty("/messages", []);
@@ -174,7 +174,7 @@ sap.ui.define([
 
         _stopVoiceInput() {
             if (this._oRecognition) {
-                try { this._oRecognition.stop(); } catch {}
+                try { this._oRecognition.stop(); } catch { }
             }
             const oModel = this.getView().getModel("aiModel");
             if (oModel) oModel.setProperty("/listening", false);
