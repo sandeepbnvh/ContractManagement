@@ -7,6 +7,47 @@ const {
     assertSameCurrency,
     getIndianFiscalYear
 } = require('../lib/financial-engine');
+const { determineSupplyType } = require('../lib/tax-engine');
+
+function validateInvoiceGstFields(req, d) {
+    if (!d) return;
+    const cgst = toMinor(d.cgstAmount || 0);
+    const sgst = toMinor(d.sgstAmount || 0);
+    const igst = toMinor(d.igstAmount || 0);
+    const utgst = toMinor(d.utgstAmount || 0);
+    const hasSplitGst = cgst > 0n || sgst > 0n || igst > 0n || utgst > 0n;
+    if (!hasSplitGst) return;
+
+    let computedSupplyType = d.supplyType;
+    if (!computedSupplyType) {
+        if (!d.supplierStateCode || !d.placeOfSupplyStateCode) {
+            return req.error(400, 'Both supplierStateCode and placeOfSupplyStateCode (Place of Supply) are required when GST split amounts are provided.');
+        }
+        computedSupplyType = determineSupplyType({
+            supplierStateCode: d.supplierStateCode,
+            placeOfSupplyStateCode: d.placeOfSupplyStateCode
+        });
+        d.supplyType = computedSupplyType;
+    } else if (d.supplierStateCode && d.placeOfSupplyStateCode) {
+        const expected = determineSupplyType({
+            supplierStateCode: d.supplierStateCode,
+            placeOfSupplyStateCode: d.placeOfSupplyStateCode
+        });
+        if (computedSupplyType === 'INTRA_STATE' && expected === 'INTER_STATE') {
+            return req.error(400, `Invalid supplyType 'INTRA_STATE' for different states (${d.supplierStateCode} -> ${d.placeOfSupplyStateCode}).`);
+        }
+        if (computedSupplyType === 'INTER_STATE' && expected === 'INTRA_STATE') {
+            return req.error(400, `Invalid supplyType 'INTER_STATE' for same state (${d.supplierStateCode} -> ${d.placeOfSupplyStateCode}).`);
+        }
+    }
+
+    if ((computedSupplyType === 'INTRA_STATE' || computedSupplyType === 'UT') && igst > 0n) {
+        return req.error(400, `IGST cannot be charged on '${computedSupplyType}' supply. Use CGST + SGST/UTGST.`);
+    }
+    if ((computedSupplyType === 'INTER_STATE' || computedSupplyType === 'EXPORT' || computedSupplyType === 'SEZ') && (cgst > 0n || sgst > 0n || utgst > 0n)) {
+        return req.error(400, `CGST/SGST/UTGST cannot be charged on '${computedSupplyType}' supply. Use IGST.`);
+    }
+}
 
 const LOCKED_CI_FIELDS = [
     'customer_ID', 'customerContract_ID', 'customerPO_ID',
@@ -331,6 +372,10 @@ function registerInvoicesHandlers(srv) {
         if (!req.data.fiscalYear && (req.data.billingPeriodEnd || req.data.dueDate)) {
             req.data.fiscalYear = getIndianFiscalYear(req.data.billingPeriodEnd || req.data.dueDate);
         }
+
+        // Validate GST split & Place of Supply consistency when GST split fields are supplied
+        validateInvoiceGstFields(req, req.data);
+        if (req.errors?.length) return;
 
         let items = req.data.items;
         if (!items || items.length === 0) {
@@ -658,7 +703,7 @@ function registerInvoicesHandlers(srv) {
             if (currentInvId) dupWhere.ID = { '!=': currentInvId };
             const dup = await SELECT.one.from(VendorInvoices).columns('ID').where(dupWhere);
             if (dup) {
-                return req.reject(409, `Duplicate vendor invoice reference '${vendorInvoiceRef}' for this vendor.`);
+                return req.error(409, `Duplicate vendor invoice reference '${vendorInvoiceRef}' for this vendor.`);
             }
         }
         if (!vendorContract_ID) {
@@ -692,6 +737,9 @@ function registerInvoicesHandlers(srv) {
         if (!totalAmount || toMinor(totalAmount) <= 0n) {
             return req.error(400, 'Vendor Invoice must have a positive total amount.');
         }
+
+        validateInvoiceGstFields(req, req.data);
+        if (req.errors?.length) return;
 
         let items = req.data.items;
         if (!items || items.length === 0) {

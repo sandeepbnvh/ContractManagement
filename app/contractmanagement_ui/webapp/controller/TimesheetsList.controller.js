@@ -12,6 +12,9 @@ sap.ui.define(["./BaseController"], function (BaseController) {
             const oItem = oEvent.getParameter("listItem") || oEvent.getSource();
             const oObj = oItem && oItem.getBindingContext() && oItem.getBindingContext().getObject();
             if (oObj && oObj.ID) this.getRouter().navTo("TimesheetsObjectPage", { key: oObj.ID });
+        },
+        onDeleteSelected() {
+            this.onDeleteSelectedRows("smartTableTimesheets");
         }
     });
 });

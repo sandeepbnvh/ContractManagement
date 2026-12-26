@@ -27,6 +27,30 @@ function registerBusinessPartnersHandlers(srv) {
     if (BusinessPartners.drafts) targets.push(BusinessPartners.drafts);
     srv.before(['CREATE', 'NEW'], targets, generateBpNumber);
 
+    const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+    const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+    srv.before(['CREATE', 'UPDATE', 'PATCH'], targets, async (req) => {
+        const d = req.data || {};
+        if (d.gstRegistrationType === 'REGULAR' && !d.gstin && req.event === 'CREATE') {
+            return req.error(400, 'GSTIN is required when GST Registration Type is REGULAR.');
+        }
+        if (d.gstin !== undefined && d.gstin !== null && String(d.gstin).trim() !== '') {
+            const g = String(d.gstin).trim().toUpperCase();
+            if (!GSTIN_RE.test(g)) {
+                return req.error(400, `Invalid Indian GSTIN format '${d.gstin}'.`);
+            }
+            req.data.gstin = g;
+        }
+        if (d.pan !== undefined && d.pan !== null && String(d.pan).trim() !== '') {
+            const p = String(d.pan).trim().toUpperCase();
+            if (!PAN_RE.test(p)) {
+                return req.error(400, `Invalid Indian PAN format '${d.pan}'.`);
+            }
+            req.data.pan = p;
+        }
+    });
+
     // ─── Enforce editable field whitelist for non-Admins (active & draft) ────
     const SYSTEM_KEYS = new Set(['ID', 'IsActiveEntity', 'HasActiveEntity', 'HasDraftEntity', 'DraftAdministrativeData_DraftUUID']);
     const ALLOWED_BP_FIELDS = new Set([

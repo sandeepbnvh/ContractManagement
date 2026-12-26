@@ -294,7 +294,8 @@ function calculateTds({
     }
 
     const dt = String(invoiceDate || '').slice(0, 10);
-    const hasPan = Boolean(vendor.pan && String(vendor.pan).trim().length === 10);
+    const panStr = String(vendor.pan || '').trim().toUpperCase();
+    const hasPan = /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panStr);
     const certValid =
         vendor.tdsLowerCertNo &&
         vendor.tdsLowerCertRate !== undefined &&
