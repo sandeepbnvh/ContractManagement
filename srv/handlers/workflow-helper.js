@@ -87,10 +87,20 @@ async function transitionStatus({
     }
 
     const nowIso = new Date().toISOString();
-    await UPDATE(dbEntity).set({
+    const whereClause = fromStatus === null || fromStatus === undefined
+        ? { ID: id }
+        : { ID: id, status_code: fromStatus };
+    const affected = await UPDATE(dbEntity).set({
         status_code: toStatus,
         ...extraSet
-    }).where({ ID: id });
+    }).where(whereClause);
+
+    if (typeof affected === 'number' && affected === 0) {
+        return req.reject(
+            409,
+            `Concurrent modification detected on ${entityName}: status changed before '${toStatus}' could be applied.`
+        );
+    }
 
     const { StatusHistory } = cds.entities('contractmanagement');
     if (StatusHistory) {

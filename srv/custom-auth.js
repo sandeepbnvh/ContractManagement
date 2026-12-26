@@ -60,6 +60,14 @@ passport.use(new JwtStrategy(opts, async (jwtPayload, done) => {
             return done(null, false);
         }
 
+        // Revoke JWTs issued before the latest password change/reset
+        if (user.passwordChangedAt && jwtPayload.iat) {
+            const changedSec = Math.floor(new Date(user.passwordChangedAt).getTime() / 1000);
+            if (Number.isFinite(changedSec) && jwtPayload.iat < changedSec) {
+                return done(null, false);
+            }
+        }
+
         return done(null, user);
     } catch (err) {
         return done(err, false);

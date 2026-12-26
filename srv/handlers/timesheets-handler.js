@@ -131,6 +131,12 @@ function registerTimesheetsHandlers(srv) {
     srv.before(['CREATE', 'UPDATE', 'PATCH', 'DELETE'], Timesheets, async (req) => {
         if (req.user && req.user.is('Admin')) return;
         if (req.event === 'CREATE') {
+            if (req.data?.hoursWorked !== undefined && req.data?.hoursWorked !== null) {
+                const h = Number(req.data.hoursWorked);
+                if (!Number.isFinite(h) || h <= 0 || h > 24) {
+                    return req.error(400, 'hoursWorked must be greater than 0 and at most 24.');
+                }
+            }
             const parentId = req.data?.header_ID;
             if (parentId) {
                 const hdr = await SELECT.one.from(TimesheetHeaders).columns('ID', 'status_code').where({ ID: parentId });
@@ -139,6 +145,12 @@ function registerTimesheetsHandlers(srv) {
                 }
             }
             return;
+        }
+        if (req.data?.hoursWorked !== undefined && req.data?.hoursWorked !== null) {
+            const h = Number(req.data.hoursWorked);
+            if (!Number.isFinite(h) || h <= 0 || h > 24) {
+                return req.error(400, 'hoursWorked must be greater than 0 and at most 24.');
+            }
         }
         const targetId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
         if (!targetId) return;
@@ -157,6 +169,12 @@ function registerTimesheetsHandlers(srv) {
 
     // ─── Billing Lock: Prevent editing or deleting already-billed timesheets ─
     const preventBilledTimesheetMutation = async (req) => {
+        if (req.data?.hoursWorked !== undefined && req.data?.hoursWorked !== null) {
+            const h = Number(req.data.hoursWorked);
+            if (!Number.isFinite(h) || h <= 0 || h > 24) {
+                return req.error(400, 'hoursWorked must be greater than 0 and at most 24.');
+            }
+        }
         const targetId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);
         if (!targetId) return;
 
@@ -165,7 +183,7 @@ function registerTimesheetsHandlers(srv) {
             return req.reject(409, 'Conflict: Billed timesheets cannot be modified or deleted.');
         }
     };
-    srv.before(['UPDATE', 'DELETE'], Timesheets, preventBilledTimesheetMutation);
+    srv.before(['UPDATE', 'PATCH', 'DELETE'], Timesheets, preventBilledTimesheetMutation);
 
     srv.before('DELETE', TimesheetHeaders, async (req) => {
         const headerId = req.data?.ID || (req.params?.[0]?.ID || req.params?.[0]);

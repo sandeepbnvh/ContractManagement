@@ -59,6 +59,46 @@ async function getAllowedRefIds(user) {
     return ids;
 }
 
+const ALLOWED_MIME_TYPES = new Set([
+    'application/pdf',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/gif',
+    'text/plain',
+    'text/csv',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+]);
+const ALLOWED_EXTENSIONS = new Set([
+    '.pdf', '.png', '.jpg', '.jpeg', '.webp', '.gif',
+    '.txt', '.csv', '.doc', '.docx', '.xls', '.xlsx'
+]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+function validateAttachmentUpload(req) {
+    const { mimeType, fileName, content } = req.data || {};
+    if (!fileName || !mimeType) return;
+
+    const cleanName = String(fileName).replace(/[/\\]/g, '_').trim();
+    const dotIdx = cleanName.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? cleanName.slice(dotIdx).toLowerCase() : '';
+    const normMime = String(mimeType).split(';')[0].trim().toLowerCase();
+
+    if (!ALLOWED_MIME_TYPES.has(normMime)) {
+        return req.error(400, `Unsupported attachment MIME type '${normMime}'. Allowed: PDF, PNG, JPEG, WebP, GIF, TXT, CSV, DOC/DOCX, XLS/XLSX.`);
+    }
+    if (!ALLOWED_EXTENSIONS.has(ext)) {
+        return req.error(400, `Unsupported attachment file extension '${ext || '(none)'}'.`);
+    }
+    if (content && Buffer.isBuffer(content) && content.length > MAX_UPLOAD_BYTES) {
+        return req.error(413, `Attachment exceeds maximum allowed size of ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB.`);
+    }
+    req.data.fileName = cleanName;
+}
+
 function registerAttachmentsHandlers(srv) {
     const { Notes, Attachments } = srv.entities;
 
@@ -100,9 +140,19 @@ function registerAttachmentsHandlers(srv) {
     srv.before('READ', 'Notes', scopeRead);
     srv.before('READ', 'Attachments', scopeRead);
     srv.before('CREATE', 'Notes', enforceCreate('author'));
-    srv.before('CREATE', 'Attachments', enforceCreate('uploadedBy'));
+    srv.before('CREATE', 'Attachments', (req) => {
+        validateAttachmentUpload(req);
+        if (req.errors?.length) return;
+        return enforceCreate('uploadedBy')(req);
+    });
     srv.before(['UPDATE', 'DELETE'], 'Notes', enforceMutation(Notes, 'author'));
-    srv.before(['UPDATE', 'DELETE'], 'Attachments', enforceMutation(Attachments, 'uploadedBy'));
+    srv.before(['UPDATE', 'DELETE'], 'Attachments', (req) => {
+        if (req.event === 'UPDATE') {
+            validateAttachmentUpload(req);
+            if (req.errors?.length) return;
+        }
+        return enforceMutation(Attachments, 'uploadedBy')(req);
+    });
 }
 
 module.exports = {

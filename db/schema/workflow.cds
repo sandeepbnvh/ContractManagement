@@ -18,6 +18,7 @@ entity StatusHistory : cuid {
 /**
  * Snapshot history created whenever a contract is amended.
  */
+@assert.unique: { contractVersion: [ contractType, contractId, versionNumber ] }
 entity ContractVersions : cuid {
     contractType   : String(20)  @mandatory; // 'CUSTOMER' | 'VENDOR'
     contractId     : UUID        @mandatory;
