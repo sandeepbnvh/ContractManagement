@@ -10,7 +10,7 @@
       "csrfProtection": false
     },
     {
-      "source": "^/odata/v[24]/auth/(login|forgotPassword|resetPassword|setPassword|acceptInvite)$",
+      "source": "^/odata/v[24]/auth/(login|forgotPassword|completePasswordReset|acceptInvite)$",
       "target": "$0",
       "destination": "srv-api",
       "authenticationType": "none",

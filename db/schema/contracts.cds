@@ -52,6 +52,7 @@ entity CustomerContractItems : cuid, managed {
 /**
  * Purchase Order issued BY the customer TO your company.
  */
+@assert.unique: { contractPoNumber: [ customerContract, poNumber ] }
 entity CustomerPOs : cuid, managed {
   poNumber         : String(100)                      @mandatory; // Customer-issued PO reference
   date             : Date                             @mandatory;

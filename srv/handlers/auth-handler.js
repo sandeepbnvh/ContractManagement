@@ -358,7 +358,8 @@ function registerAuthHandlers(srv) {
         await UPDATE(dbUsers).set({
             password: hashPassword(newPassword),
             resetTokenHash: null,
-            resetTokenExpires: null
+            resetTokenExpires: null,
+            passwordChangedAt: new Date().toISOString()
         }).where({ ID: user.ID });
 
         return 'Password reset successfully. You can now sign in.';

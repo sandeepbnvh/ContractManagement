@@ -4,9 +4,25 @@ const cds = require('@sap/cds');
 const { transitionStatus, assertPartnerActive } = require('./workflow-helper');
 const { getNextSequenceValue } = require('./sequence-helper');
 const { sendEmail } = require('./email-helper');
+const { toMinor, fromMinor, assertSameCurrency } = require('../lib/financial-engine');
 
 const LOCKED_CC_FIELDS = ['customer_ID', 'project_ID', 'startDate', 'endDate', 'totalValue', 'currency_code'];
 const LOCKED_VC_FIELDS = ['vendor_ID', 'project_ID', 'startDate', 'endDate', 'valueLimit', 'currency_code'];
+
+function nextDayIso(dateStr) {
+    if (!dateStr) return dateStr;
+    const d = new Date(`${String(dateStr).slice(0, 10)}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return dateStr;
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+}
+
+function assertValidDates(req, startDate, endDate, label = 'Contract') {
+    if (!startDate || !endDate) return;
+    if (String(endDate).slice(0, 10) < String(startDate).slice(0, 10)) {
+        req.error(400, `${label} endDate (${endDate}) cannot be earlier than startDate (${startDate}).`);
+    }
+}
 
 function registerContractsHandlers(srv) {
     const db = cds.entities('contractmanagement');
@@ -22,6 +38,22 @@ function registerContractsHandlers(srv) {
         // Lock key fields once ACTIVE / EXPIRED / TERMINATED (active & drafts)
         const targets = [srvEntity];
         if (srvEntity.drafts) targets.push(srvEntity.drafts);
+
+        // Validate dates on CREATE / UPDATE
+        srv.before(['CREATE', 'UPDATE', 'PATCH'], targets, async (req) => {
+            if (!req.data) return;
+            const id = req.data.ID || req.params?.[0]?.ID || req.params?.[0];
+            let startDate = req.data.startDate;
+            let endDate = req.data.endDate;
+            if ((startDate === undefined || endDate === undefined) && id) {
+                const current = await SELECT.one.from(dbEntity).columns('startDate', 'endDate').where({ ID: id });
+                if (current) {
+                    if (startDate === undefined) startDate = current.startDate;
+                    if (endDate === undefined) endDate = current.endDate;
+                }
+            }
+            assertValidDates(req, startDate, endDate, contractType === 'CUSTOMER' ? 'Customer Contract' : 'Vendor Contract');
+        });
 
         srv.before(['UPDATE', 'PATCH'], targets, async (req) => {
             const id = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
@@ -140,9 +172,18 @@ function registerContractsHandlers(srv) {
             });
 
             const patch = {};
-            if (req.data?.newEndDate) patch.endDate = req.data.newEndDate;
+            if (req.data?.newEndDate) {
+                if (current.startDate && String(req.data.newEndDate).slice(0, 10) < String(current.startDate).slice(0, 10)) {
+                    return req.error(400, `Amendment endDate (${req.data.newEndDate}) cannot be earlier than contract startDate (${current.startDate}).`);
+                }
+                patch.endDate = req.data.newEndDate;
+            }
             if (req.data?.newTotalValue !== undefined && req.data?.newTotalValue !== null) {
-                patch[valueField] = req.data.newTotalValue;
+                const newValMinor = toMinor(req.data.newTotalValue);
+                if (newValMinor <= 0n) {
+                    return req.error(400, 'Amendment total value must be greater than zero.');
+                }
+                patch[valueField] = fromMinor(newValMinor);
             }
             if (Object.keys(patch).length > 0) {
                 await UPDATE(dbEntity).set(patch).where({ ID: id });
@@ -161,6 +202,15 @@ function registerContractsHandlers(srv) {
                 return req.reject(409, 'Only ACTIVE or EXPIRED contracts can be renewed.');
             }
 
+            const newStartDate = req.data?.newStartDate || nextDayIso(current.endDate);
+            const newEndDate = req.data?.newEndDate || newStartDate;
+            if (String(newEndDate).slice(0, 10) < String(newStartDate).slice(0, 10)) {
+                return req.error(400, `Renewal endDate (${newEndDate}) cannot be earlier than startDate (${newStartDate}).`);
+            }
+            if (req.data?.newTotalValue !== undefined && req.data?.newTotalValue !== null && toMinor(req.data.newTotalValue) <= 0n) {
+                return req.error(400, 'Renewal total value must be greater than zero.');
+            }
+
             const newNumber = await getNextSequenceValue(dbEntity, 'contractNumber', prefix);
             const newId = cds.utils.uuid();
             const entry = {
@@ -168,10 +218,10 @@ function registerContractsHandlers(srv) {
                 contractNumber: newNumber,
                 description: `${current.description || ''} (Renewal of ${current.contractNumber})`.trim(),
                 project_ID: current.project_ID || null,
-                startDate: req.data?.newStartDate || current.endDate,
-                endDate: req.data?.newEndDate || current.endDate,
+                startDate: newStartDate,
+                endDate: newEndDate,
                 [valueField]: req.data?.newTotalValue !== undefined && req.data?.newTotalValue !== null
-                    ? req.data.newTotalValue
+                    ? fromMinor(toMinor(req.data.newTotalValue))
                     : current[valueField],
                 currency_code: current.currency_code,
                 status_code: 'DRAFT'
@@ -235,15 +285,36 @@ function registerContractsHandlers(srv) {
     if (CustomerPOItems && dbCPOI) {
         const cpoiTargets = [CustomerPOItems];
         if (CustomerPOItems.drafts) cpoiTargets.push(CustomerPOItems.drafts);
-        srv.before(['CREATE', 'UPDATE'], cpoiTargets, async (req) => {
-            const poId = req.data?.po_ID;
-            const amt = Number(req.data?.allocatedAmount || 0);
-            if (!poId || !amt) return;
+        srv.before(['CREATE', 'UPDATE', 'PATCH'], cpoiTargets, async (req) => {
+            const itemId = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+            let poId = req.data?.po_ID;
+            let rawAmt = req.data?.allocatedAmount;
+            let itemCurrency = req.data?.currency_code;
+
+            if (itemId && (poId === undefined || rawAmt === undefined || itemCurrency === undefined)) {
+                const existingItem = await SELECT.one.from(dbCPOI).where({ ID: itemId });
+                if (existingItem) {
+                    if (poId === undefined) poId = existingItem.po_ID;
+                    if (rawAmt === undefined) rawAmt = existingItem.allocatedAmount;
+                    if (itemCurrency === undefined) itemCurrency = existingItem.currency_code;
+                }
+            }
+            if (rawAmt === undefined || rawAmt === null) return;
+            const amtMinor = toMinor(rawAmt);
+            if (amtMinor <= 0n) {
+                return req.error(400, 'Customer PO item allocatedAmount must be greater than zero.');
+            }
+            if (!poId) return;
             const po = await SELECT.one.from(dbCPO).where({ ID: poId });
             if (!po || !po.customerContract_ID) return;
             await withContractLock(`cc:${po.customerContract_ID}`, async () => {
                 const cc = await SELECT.one.from(dbCC).where({ ID: po.customerContract_ID });
                 if (!cc || cc.totalValue == null) return;
+                try {
+                    assertSameCurrency(cc.currency_code, itemCurrency, 'Customer PO Item currency');
+                } catch (e) {
+                    return req.error(400, e.message);
+                }
                 const siblingPOs = await SELECT.from(dbCPO).columns('ID').where({ customerContract_ID: cc.ID });
                 const poIds = siblingPOs.map(p => p.ID);
                 const isDraftTarget = req.target && CustomerPOItems.drafts && req.target.name === CustomerPOItems.drafts.name;
@@ -251,16 +322,17 @@ function registerContractsHandlers(srv) {
                     ? await SELECT.from(dbCPOI).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } })
                     : [];
                 const merged = new Map();
-                for (const r of activeRows) merged.set(r.ID, Number(r.allocatedAmount || 0));
+                for (const r of activeRows) merged.set(r.ID, toMinor(r.allocatedAmount || 0));
                 if (isDraftTarget && poIds.length > 0) {
                     const draftRows = await SELECT.from(CustomerPOItems.drafts).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } });
-                    for (const r of draftRows) merged.set(r.ID, Number(r.allocatedAmount || 0));
+                    for (const r of draftRows) merged.set(r.ID, toMinor(r.allocatedAmount || 0));
                 }
-                if (req.data.ID) merged.delete(req.data.ID);
-                let total = amt;
-                for (const v of merged.values()) total += v;
-                if (total > Number(cc.totalValue)) {
-                    req.error(400, `PO allocations (${total}) exceed Customer Contract limit (${cc.totalValue}).`);
+                if (itemId) merged.delete(itemId);
+                let totalMinor = amtMinor;
+                for (const v of merged.values()) totalMinor += v;
+                const limitMinor = toMinor(cc.totalValue);
+                if (totalMinor > limitMinor) {
+                    req.error(400, `PO allocations (${fromMinor(totalMinor)}) exceed Customer Contract limit (${fromMinor(limitMinor)}).`);
                 }
             });
         });
@@ -269,25 +341,48 @@ function registerContractsHandlers(srv) {
     if (VendorPOItems && dbVPOI) {
         const vpoiTargets = [VendorPOItems];
         if (VendorPOItems.drafts) vpoiTargets.push(VendorPOItems.drafts);
-        srv.before(['CREATE', 'UPDATE'], vpoiTargets, async (req) => {
-            const poId = req.data?.po_ID;
-            const amt = Number(req.data?.orderedAmount || 0);
-            if (!poId || !amt) return;
+        srv.before(['CREATE', 'UPDATE', 'PATCH'], vpoiTargets, async (req) => {
+            const itemId = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+            let poId = req.data?.po_ID;
+            let rawAmt = req.data?.orderedAmount;
+            let itemCurrency = req.data?.currency_code;
+
+            if (itemId && (poId === undefined || rawAmt === undefined || itemCurrency === undefined)) {
+                const existingItem = await SELECT.one.from(dbVPOI).where({ ID: itemId });
+                if (existingItem) {
+                    if (poId === undefined) poId = existingItem.po_ID;
+                    if (rawAmt === undefined) rawAmt = existingItem.orderedAmount;
+                    if (itemCurrency === undefined) itemCurrency = existingItem.currency_code;
+                }
+            }
+            if (rawAmt === undefined || rawAmt === null) return;
+            const amtMinor = toMinor(rawAmt);
+            if (amtMinor <= 0n) {
+                return req.error(400, 'Vendor PO item orderedAmount must be greater than zero.');
+            }
+            if (!poId) return;
             const po = await SELECT.one.from(dbVPO).where({ ID: poId });
             if (!po || !po.vendorContract_ID) return;
             await withContractLock(`vc:${po.vendorContract_ID}`, async () => {
                 const vc = await SELECT.one.from(dbVC).where({ ID: po.vendorContract_ID });
                 if (!vc || vc.valueLimit == null) return;
+                try {
+                    assertSameCurrency(vc.currency_code, itemCurrency, 'Vendor PO Item currency');
+                } catch (e) {
+                    return req.error(400, e.message);
+                }
                 const siblingPOs = await SELECT.from(dbVPO).columns('ID').where({ vendorContract_ID: vc.ID });
                 const poIds = siblingPOs.map(p => p.ID);
                 const existing = poIds.length > 0
                     ? await SELECT.from(dbVPOI).columns('ID', 'orderedAmount').where({ po_ID: { in: poIds } })
                     : [];
-                const total = existing
-                    .filter(i => i.ID !== req.data.ID)
-                    .reduce((s, i) => s + Number(i.orderedAmount || 0), 0) + amt;
-                if (total > Number(vc.valueLimit)) {
-                    req.error(400, `PO allocations (${total}) exceed Vendor Contract limit (${vc.valueLimit}).`);
+                let totalMinor = amtMinor;
+                for (const i of existing) {
+                    if (i.ID !== itemId) totalMinor += toMinor(i.orderedAmount || 0);
+                }
+                const limitMinor = toMinor(vc.valueLimit);
+                if (totalMinor > limitMinor) {
+                    req.error(400, `PO allocations (${fromMinor(totalMinor)}) exceed Vendor Contract limit (${fromMinor(limitMinor)}).`);
                 }
             });
         });

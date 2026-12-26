@@ -20,8 +20,23 @@ entity BusinessPartners : cuid, managed {
     status             : Association to BusinessPartnerStatuses on status.code = status_code;
 
     // Banking details – GDPR sensitive
-    bankName           : String(150);
-    bankAccountNumber  : String(50)  @PersonalData.IsPotentiallySensitive;
-    bankRoutingNumber  : String(50)  @PersonalData.IsPotentiallySensitive;
-    swiftCode          : String(20)  @PersonalData.IsPotentiallySensitive;
+    bankName            : String(150);
+    bankAccountNumber   : String(50)  @PersonalData.IsPotentiallySensitive;
+    bankRoutingNumber   : String(50)  @PersonalData.IsPotentiallySensitive;
+    swiftCode           : String(20)  @PersonalData.IsPotentiallySensitive;
+
+    // Indian GST / TDS metadata (optional for non-Indian partners)
+    pan                 : String(10)  @PersonalData.IsPotentiallySensitive;
+    tan                 : String(10)  @PersonalData.IsPotentiallySensitive;
+    gstin               : String(15);
+    gstRegistrationType : String(20); // REGULAR | COMPOSITION | UNREGISTERED | SEZ | OVERSEAS
+    stateCode           : String(2);  // 2-digit GST state code (e.g. '29' Karnataka, '27' Maharashtra)
+    isUnionTerritory    : Boolean default false;
+    billingAddress      : String(500);
+    isTdsApplicable     : Boolean default false;
+    defaultTdsSection   : String(20);
+    tdsEntityType       : String(20); // INDIVIDUAL | HUF | COMPANY | FIRM
+    tdsLowerCertNo      : String(50);
+    tdsLowerCertRate    : Decimal(7, 4);
+    tdsLowerCertValidTo : Date;
 }

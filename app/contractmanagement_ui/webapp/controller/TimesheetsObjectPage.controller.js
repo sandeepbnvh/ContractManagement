@@ -40,8 +40,9 @@ sap.ui.define([
 
         _isAdminUser() {
             try {
-                const oUser = JSON.parse(localStorage.getItem("user_info") || "{}");
-                return oUser.userType === "ADMIN";
+                const oUser = this.getUsrData() || {};
+                const sRole = String(oUser.Role || oUser.userType || "").toUpperCase();
+                return sRole === "ADMIN";
             } catch {
                 return false;
             }
