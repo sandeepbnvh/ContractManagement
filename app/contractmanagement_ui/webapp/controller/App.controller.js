@@ -121,7 +121,8 @@ sap.ui.define([
                 "VendorInvoicesList": "vendorinvoices",
                 "VendorInvoicesObjectPage": "vendorinvoices",
                 "UsersList": "users",
-                "UsersObjectPage": "users"
+                "UsersObjectPage": "users",
+                "TaxConfig": "taxconfig"
             };
             const sKey = mRouteToKeyMap[sRouteName];
             if (sKey) {
@@ -299,7 +300,8 @@ sap.ui.define([
                 "vendorpos": "VendorPOsList",
                 "customerinvoices": "CustomerInvoicesList",
                 "vendorinvoices": "VendorInvoicesList",
-                "users": "UsersList"
+                "users": "UsersList",
+                "taxconfig": "TaxConfig"
             };
 
             if (sKey === "logout") {

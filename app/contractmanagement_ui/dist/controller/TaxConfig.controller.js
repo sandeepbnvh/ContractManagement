@@ -1,0 +1,1 @@
+sap.ui.define(["./BaseController"],function(e){"use strict";return e.extend("contractmanagementui.controller.TaxConfig",{onInit(){const e=this.getOwnerComponent().getModel("billingModel");if(e){this.getView().setModel(e)}}})});

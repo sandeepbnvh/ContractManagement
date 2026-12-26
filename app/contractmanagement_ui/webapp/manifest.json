@@ -179,7 +179,8 @@
         { "name": "TimesheetsObjectPage", "pattern": "Timesheets({key})", "target": "TimesheetsObjectPage" },
 
         { "name": "UsersList", "pattern": "Users", "target": "UsersList" },
-        { "name": "UsersObjectPage", "pattern": "Users({key})", "target": "UsersObjectPage" }
+        { "name": "UsersObjectPage", "pattern": "Users({key})", "target": "UsersObjectPage" },
+        { "name": "TaxConfig", "pattern": "TaxConfig", "target": "TaxConfig" }
       ],
       "targets": {
         "Login": { "viewName": "Login", "viewId": "Login" },
@@ -210,7 +211,8 @@
         "TimesheetsList": { "viewName": "TimesheetsList", "viewId": "TimesheetsList" },
         "TimesheetsObjectPage": { "viewName": "TimesheetsObjectPage", "viewId": "TimesheetsObjectPage" },
         "UsersList": { "viewName": "UsersList", "viewId": "UsersList" },
-        "UsersObjectPage": { "viewName": "UsersObjectPage", "viewId": "UsersObjectPage" }
+        "UsersObjectPage": { "viewName": "UsersObjectPage", "viewId": "UsersObjectPage" },
+        "TaxConfig": { "viewName": "TaxConfig", "viewId": "TaxConfig" }
       }
     }
   }

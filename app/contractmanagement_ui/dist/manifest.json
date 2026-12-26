@@ -338,6 +338,11 @@
 					"name": "UsersObjectPage",
 					"pattern": "Users({key})",
 					"target": "UsersObjectPage"
+				},
+				{
+					"name": "TaxConfig",
+					"pattern": "TaxConfig",
+					"target": "TaxConfig"
 				}
 			],
 			"targets": {
@@ -456,6 +461,10 @@
 				"UsersObjectPage": {
 					"viewName": "UsersObjectPage",
 					"viewId": "UsersObjectPage"
+				},
+				"TaxConfig": {
+					"viewName": "TaxConfig",
+					"viewId": "TaxConfig"
 				}
 			}
 		},

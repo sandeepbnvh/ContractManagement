@@ -27,6 +27,8 @@
         <uxap:headerContent>
             <HBox wrap="Wrap">
                 <ObjectStatus title="Total" text="{totalAmount} {currency_code}" state="Success" class="sapUiMediumMarginEnd"/>
+                <ObjectStatus title="Paid" text="{paidAmount} {currency_code}" state="Information" class="sapUiMediumMarginEnd"/>
+                <ObjectStatus title="Outstanding" text="{outstandingAmount} {currency_code}" state="Warning" class="sapUiMediumMarginEnd"/>
                 <ObjectStatus title="Status" text="{status_code}" state="{path: 'status_code', formatter: '.formatStatusState'}"/>
             </HBox>
         </uxap:headerContent>
@@ -52,6 +54,26 @@
                             <smartForm:GroupElement><smartField:SmartField value="{currency_code}"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{dueDate}"/></smartForm:GroupElement>
                             <smartForm:GroupElement visible="{= !${ui>/isNew} }"><smartField:SmartField value="{status_code}"/></smartForm:GroupElement>
+                        </smartForm:Group>
+                        <smartForm:Group label="GST &amp; Tax Breakdown">
+                            <smartForm:GroupElement><smartField:SmartField value="{documentType}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{supplierStateCode}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{placeOfSupplyStateCode}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{supplyType}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{isReverseCharge}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{isTaxInclusive}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{subtotalAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{taxableAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{cgstAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{sgstAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{igstAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{utgstAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{cessAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{roundOffAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{paidAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{outstandingAmount}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{fiscalYear}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement><smartField:SmartField value="{partyGstin}"/></smartForm:GroupElement>
                         </smartForm:Group>
                     </smartForm:SmartForm>
                 </uxap:ObjectPageSubSection></uxap:subSections>

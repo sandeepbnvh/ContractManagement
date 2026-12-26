@@ -278,3 +278,64 @@ annotate db.Consultants with {
 annotate db.Users with {
     email @Communication.IsEmailAddress;
 };
+
+annotate db.BusinessPartners with {
+    pan                 @title : 'PAN';
+    tan                 @title : 'TAN';
+    gstin               @title : 'GSTIN';
+    gstRegistrationType @title : 'GST Registration Type';
+    stateCode           @title : 'State Code';
+    isUnionTerritory    @title : 'Union Territory';
+    billingAddress      @title : 'Billing Address';
+    isTdsApplicable     @title : 'TDS Applicable';
+    defaultTdsSection   @title : 'Default TDS Section';
+    tdsEntityType       @title : 'TDS Entity Type';
+    tdsLowerCertNo      @title : 'Lower Deduction Cert #';
+    tdsLowerCertRate    @title : 'Lower Cert Rate (%)';
+    tdsLowerCertValidTo @title : 'Lower Cert Valid To';
+};
+
+annotate db.CustomerInvoices with {
+    documentType           @title : 'Document Type';
+    supplierStateCode      @title : 'Supplier State Code';
+    placeOfSupplyStateCode @title : 'Place of Supply State';
+    supplyType             @title : 'Supply Type';
+    isReverseCharge        @title : 'Reverse Charge (RCM)';
+    isTaxInclusive         @title : 'Tax Inclusive';
+    subtotalAmount         @title : 'Subtotal';
+    discountAmount         @title : 'Discount';
+    taxableAmount          @title : 'Taxable Value';
+    cgstAmount             @title : 'CGST';
+    sgstAmount             @title : 'SGST';
+    igstAmount             @title : 'IGST';
+    utgstAmount            @title : 'UTGST';
+    cessAmount             @title : 'Cess';
+    roundOffAmount         @title : 'Round Off';
+    paidAmount             @title : 'Paid Amount';
+    outstandingAmount      @title : 'Outstanding';
+    fiscalYear             @title : 'Fiscal Year';
+    partyGstin             @title : 'Party GSTIN';
+    partyPan               @title : 'Party PAN';
+};
+
+annotate db.VendorInvoices with {
+    documentType           @title : 'Document Type';
+    supplierStateCode      @title : 'Supplier State Code';
+    placeOfSupplyStateCode @title : 'Place of Supply State';
+    supplyType             @title : 'Supply Type';
+    isReverseCharge        @title : 'Reverse Charge (RCM)';
+    subtotalAmount         @title : 'Subtotal';
+    taxableAmount          @title : 'Taxable Value';
+    cgstAmount             @title : 'CGST';
+    sgstAmount             @title : 'SGST';
+    igstAmount             @title : 'IGST';
+    tdsSection             @title : 'TDS Section';
+    tdsRate                @title : 'TDS Rate (%)';
+    tdsAmount              @title : 'TDS Deducted';
+    netPayableAmount       @title : 'Net Payable';
+    paidAmount             @title : 'Paid Amount';
+    outstandingAmount      @title : 'Outstanding';
+    fiscalYear             @title : 'Fiscal Year';
+    partyGstin             @title : 'Party GSTIN';
+    partyPan               @title : 'Party PAN';
+};
