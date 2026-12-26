@@ -136,7 +136,8 @@ sap.ui.define([
             const oUserModel = this.getOwnerComponent().getModel("userModel");
             if (!oUserModel) return;
             try {
-                const sFilter = encodeURIComponent(`username eq '${sUsername}'`);
+                const sEscapedUser = String(sUsername || "").replace(/'/g, "''");
+                const sFilter = encodeURIComponent(`username eq '${sEscapedUser}'`);
                 const oRes = await fetch(`/odata/v4/auth/Users?$filter=${sFilter}&$select=ID,username,firstName,lastName,companyName,email,userType_code,profilePicMimeType,profilePicFileName&$top=1`, {
                     headers: this.getAuthHeaders()
                 });

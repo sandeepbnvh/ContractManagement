@@ -1,5 +1,26 @@
 const cds = require('@sap/cds');
 const { assertPartnerActive, transitionStatus } = require('./workflow-helper');
+const {
+    toMinor,
+    fromMinor,
+    computePaymentAllocation,
+    assertSameCurrency,
+    getIndianFiscalYear
+} = require('../lib/financial-engine');
+
+const LOCKED_CI_FIELDS = [
+    'customer_ID', 'customerContract_ID', 'customerPO_ID',
+    'totalAmount', 'taxAmount', 'currency_code', 'dueDate',
+    'subtotalAmount', 'discountAmount', 'taxableAmount',
+    'cgstAmount', 'sgstAmount', 'igstAmount', 'utgstAmount', 'cessAmount'
+];
+const LOCKED_VI_FIELDS = [
+    'vendor_ID', 'vendorContract_ID', 'vendorPO_ID', 'vendorInvoiceRef',
+    'totalAmount', 'taxAmount', 'currency_code', 'dueDate',
+    'subtotalAmount', 'discountAmount', 'taxableAmount',
+    'cgstAmount', 'sgstAmount', 'igstAmount', 'utgstAmount', 'cessAmount',
+    'tdsSection', 'tdsRate', 'tdsAmount'
+];
 
 function registerInvoicesHandlers(srv) {
     const {
@@ -241,31 +262,80 @@ function registerInvoicesHandlers(srv) {
     /**
      * Before activation of a CustomerInvoice: validate contract cap and PO allocation.
      */
-    srv.before(['CREATE', 'UPDATE'], CustomerInvoices, async (req) => {
+    srv.before(['CREATE', 'UPDATE', 'PATCH'], CustomerInvoices, async (req) => {
         if (req.target.isDraft) return;
+        const currentInvId = req.data?.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+
+        // Block direct mutation of payment settlement fields always
+        if (req.event !== 'CREATE' && req.data) {
+            if (Object.prototype.hasOwnProperty.call(req.data, 'paidAmount') ||
+                Object.prototype.hasOwnProperty.call(req.data, 'paidAt')) {
+                return req.reject(403, 'Direct modification of paidAmount or paidAt is forbidden. Use recordPayment or reversePayment.');
+            }
+        }
+
+        // Lock financial & relationship fields once invoice leaves DRAFT
+        if ((req.event === 'UPDATE' || req.event === 'PATCH') && currentInvId) {
+            const existingInv = await SELECT.one.from(CustomerInvoices).where({ ID: currentInvId });
+            if (existingInv && existingInv.status_code !== 'DRAFT') {
+                for (const field of LOCKED_CI_FIELDS) {
+                    if (Object.prototype.hasOwnProperty.call(req.data, field)) {
+                        const changed = String(req.data[field] ?? '') !== String(existingInv[field] ?? '');
+                        if (changed) {
+                            return req.reject(403, `Cannot modify '${field}' on Customer Invoice in status '${existingInv.status_code}'. Historical financial records are immutable.`);
+                        }
+                    }
+                }
+                return;
+            }
+        }
+
         if (req.event === 'CREATE') {
             await assertPartnerActive(req, req.data?.customer_ID, 'Customer Invoice');
             if (req.errors?.length) return;
         }
 
-        const { customerContract_ID, customerPO_ID, totalAmount } = req.data;
+        const { customerContract_ID, customerPO_ID, customer_ID, currency_code } = req.data;
         if (!customerContract_ID) {
             return req.error(400, 'Customer Invoice must be linked to a Customer Contract.');
         }
-        if (customerPO_ID) {
-            const dbCPO = cds.entities('contractmanagement').CustomerPOs;
-            const cpo = dbCPO ? await SELECT.one.from(dbCPO).columns('poNumber', 'status_code').where({ ID: customerPO_ID }) : null;
-            if (cpo && cpo.status_code === 'CLOSED') {
-                return req.error(400, `Cannot invoice against CLOSED Customer PO '${cpo.poNumber || customerPO_ID}'.`);
+
+        const contract = dbCustomerContracts
+            ? await SELECT.one.from(dbCustomerContracts).where({ ID: customerContract_ID })
+            : null;
+        if (contract) {
+            if (customer_ID && contract.customer_ID && customer_ID !== contract.customer_ID) {
+                return req.error(400, 'Customer Invoice customer does not match the linked Customer Contract.');
+            }
+            if (currency_code && contract.currency_code) {
+                try {
+                    assertSameCurrency(contract.currency_code, currency_code, 'Customer Invoice currency');
+                } catch (e) {
+                    return req.error(400, e.message);
+                }
             }
         }
 
-        const currentInvId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+        if (customerPO_ID) {
+            const dbCPO = cds.entities('contractmanagement').CustomerPOs;
+            const cpo = dbCPO ? await SELECT.one.from(dbCPO).columns('poNumber', 'status_code', 'customerContract_ID').where({ ID: customerPO_ID }) : null;
+            if (cpo && cpo.status_code === 'CLOSED') {
+                return req.error(400, `Cannot invoice against CLOSED Customer PO '${cpo.poNumber || customerPO_ID}'.`);
+            }
+            if (cpo && cpo.customerContract_ID && cpo.customerContract_ID !== customerContract_ID) {
+                return req.error(400, 'Selected Customer PO does not belong to the linked Customer Contract.');
+            }
+        }
+
+        // Capture fiscal year automatically if missing
+        if (!req.data.fiscalYear && (req.data.billingPeriodEnd || req.data.dueDate)) {
+            req.data.fiscalYear = getIndianFiscalYear(req.data.billingPeriodEnd || req.data.dueDate);
+        }
 
         let items = req.data.items;
         if (!items || items.length === 0) {
             const table = req.target.isDraft ? CustomerInvoiceItems.drafts : CustomerInvoiceItems;
-            items = await SELECT.from(table).where({ invoice_ID: currentInvId });
+            items = currentInvId ? await SELECT.from(table).where({ invoice_ID: currentInvId }) : [];
         }
 
         if (!items || items.length === 0) {
@@ -273,60 +343,66 @@ function registerInvoicesHandlers(srv) {
         }
 
         // Sum all saved invoices except CANCELLED (includes unsent DRAFT invoices)
-        const priorInvoices = await SELECT.from(CustomerInvoices).where({
-            status_code: { '!=': 'CANCELLED' },
-            ID: { '!=': currentInvId }
-        });
+        const priorWhere = { status_code: { '!=': 'CANCELLED' } };
+        if (currentInvId) priorWhere.ID = { '!=': currentInvId };
+        const priorInvoices = await SELECT.from(CustomerInvoices).columns('ID').where(priorWhere);
         const priorInvIds = priorInvoices.map(i => i.ID);
 
         for (const item of items) {
             if (!item.customerContractItem_ID) {
                 return req.error(400, 'Invoice item must be linked to a Customer Contract Item.');
             }
-            
+            const itemAmtMinor = toMinor(item.amount || 0);
+            if (itemAmtMinor < 0n) {
+                return req.error(400, 'Invoice item amount cannot be negative.');
+            }
+
             const contractItem = await SELECT.one.from(CustomerContractItems).where({ ID: item.customerContractItem_ID });
             if (!contractItem) {
                 return req.error(404, `Customer Contract Item with ID '${item.customerContractItem_ID}' not found.`);
             }
+            if (contractItem.contract_ID && contractItem.contract_ID !== customerContract_ID) {
+                return req.error(400, 'Invoice item references a Customer Contract Item from a different contract.');
+            }
 
-            const targetValue = parseFloat(contractItem.targetValue || 0);
-            
-            let priorSum = 0;
+            const targetMinor = toMinor(contractItem.targetValue || 0);
+            let priorSumMinor = 0n;
             if (priorInvIds.length > 0) {
                 const priorItems = await SELECT.from(CustomerInvoiceItems).where({
                     customerContractItem_ID: item.customerContractItem_ID,
                     invoice_ID: { in: priorInvIds }
                 });
-                priorSum = priorItems.reduce((s, pi) => s + parseFloat(pi.amount || 0), 0);
+                for (const pi of priorItems) priorSumMinor += toMinor(pi.amount || 0);
             }
-            const totalBilled = priorSum + parseFloat(item.amount || 0);
+            const totalBilledMinor = priorSumMinor + itemAmtMinor;
 
-            if (totalBilled > targetValue) {
+            if (totalBilledMinor > targetMinor) {
                 return req.error(400,
-                    `Invoice item amount (${item.amount}) plus previously billed (${priorSum.toFixed(2)}) ` +
-                    `exceeds the Customer Contract Item cap of ${targetValue}.`
+                    `Invoice item amount (${fromMinor(itemAmtMinor)}) plus previously billed (${fromMinor(priorSumMinor)}) ` +
+                    `exceeds the Customer Contract Item cap of ${fromMinor(targetMinor)}.`
                 );
             }
 
             // If a CustomerPOItem is linked, also validate against PO item allocation
             if (item.customerPOItem_ID) {
                 const poItem = await SELECT.one.from(CustomerPOItems).where({ ID: item.customerPOItem_ID });
-                if (poItem) {
-                    const poAllocation = parseFloat(poItem.allocatedAmount || 0);
-                    let priorPOSum = 0;
-                    if (priorInvIds.length > 0) {
-                        const priorPOItems = await SELECT.from(CustomerInvoiceItems).where({
-                            customerPOItem_ID: item.customerPOItem_ID,
-                            invoice_ID: { in: priorInvIds }
-                        });
-                        priorPOSum = priorPOItems.reduce((s, pi) => s + parseFloat(pi.amount || 0), 0);
-                    }
-                    if (priorPOSum + parseFloat(item.amount || 0) > poAllocation) {
-                        return req.error(400,
-                            `Invoice item amount (${item.amount}) plus previously billed against PO item (${priorPOSum.toFixed(2)}) ` +
-                            `exceeds the Customer PO Item allocation of ${poAllocation.toFixed(2)}.`
-                        );
-                    }
+                if (!poItem) {
+                    return req.error(404, `Customer PO Item with ID '${item.customerPOItem_ID}' not found.`);
+                }
+                const poAllocMinor = toMinor(poItem.allocatedAmount || 0);
+                let priorPOSumMinor = 0n;
+                if (priorInvIds.length > 0) {
+                    const priorPOItems = await SELECT.from(CustomerInvoiceItems).where({
+                        customerPOItem_ID: item.customerPOItem_ID,
+                        invoice_ID: { in: priorInvIds }
+                    });
+                    for (const pi of priorPOItems) priorPOSumMinor += toMinor(pi.amount || 0);
+                }
+                if (priorPOSumMinor + itemAmtMinor > poAllocMinor) {
+                    return req.error(400,
+                        `Invoice item amount (${fromMinor(itemAmtMinor)}) plus previously billed against PO item (${fromMinor(priorPOSumMinor)}) ` +
+                        `exceeds the Customer PO Item allocation of ${fromMinor(poAllocMinor)}.`
+                    );
                 }
             }
         }
@@ -371,30 +447,137 @@ function registerInvoicesHandlers(srv) {
                 return req.reject(403, 'Only Administrators can record payments.');
             }
             const id = req.params?.[0]?.ID || req.params?.[0];
-            const amt = Number(req.data?.amount || 0);
-            if (!(amt > 0)) {
-                return req.error(400, 'Payment amount must be greater than zero.');
-            }
             const inv = await SELECT.one.from(dbCI).where({ ID: id });
             if (!inv) return req.error(404, 'Customer Invoice not found.');
             if (!['SENT', 'PARTIALLY_PAID', 'OVERDUE'].includes(inv.status_code)) {
                 return req.reject(409, `Cannot record payment for invoice in status '${inv.status_code}'.`);
             }
-            const newPaid = Number((Number(inv.paidAmount || 0) + amt).toFixed(2));
-            const total = Number(inv.totalAmount || 0);
-            if (newPaid > total + 0.009) {
-                return req.error(400, `Payment (${amt}) exceeds remaining balance (${(total - Number(inv.paidAmount || 0)).toFixed(2)}).`);
-            }
-            const toStatus = newPaid >= total - 0.009 ? 'PAID' : 'PARTIALLY_PAID';
-            const extraSet = { paidAmount: newPaid };
-            if (toStatus === 'PAID') extraSet.paidAt = new Date().toISOString();
 
-            return transitionStatus({
-                req, dbEntity: dbCI, entityName: 'CustomerInvoices', id,
-                allowedFrom: ['SENT', 'PARTIALLY_PAID', 'OVERDUE'], toStatus,
-                allowedRoles: ['Admin'], reason: req.data?.reason || `Payment of ${amt}`,
-                extraSet
+            let alloc;
+            try {
+                alloc = computePaymentAllocation({
+                    invoiceTotal: inv.totalAmount,
+                    alreadyPaid: inv.paidAmount || 0,
+                    paymentAmount: req.data?.amount
+                });
+            } catch (e) {
+                return req.error(400, e.message);
+            }
+
+            const nowIso = new Date().toISOString();
+            const payDate = req.data?.paymentDate || nowIso.slice(0, 10);
+            const expectedPaid = inv.paidAmount ?? 0;
+            const extraSet = {
+                paidAmount: alloc.newPaid,
+                outstandingAmount: alloc.outstandingAfter,
+                status_code: alloc.nextStatus
+            };
+            if (alloc.nextStatus === 'PAID') extraSet.paidAt = nowIso;
+
+            // Atomic conditional update prevents concurrent double-overpayment
+            const updatedRows = await UPDATE(dbCI).set(extraSet).where({
+                ID: id,
+                status_code: inv.status_code,
+                paidAmount: expectedPaid
             });
+            if (typeof updatedRows === 'number' && updatedRows === 0) {
+                return req.reject(409, 'Concurrent payment detected on this Customer Invoice. Please retry.');
+            }
+
+            const { Payments, StatusHistory } = cds.entities('contractmanagement');
+            if (Payments) {
+                await INSERT.into(Payments).entries({
+                    ID: cds.utils.uuid(),
+                    invoiceType: 'CUSTOMER',
+                    invoiceId: id,
+                    paymentDate: payDate,
+                    amount: fromMinor(alloc.paymentMinor),
+                    tdsAmount: '0.00',
+                    netAmount: fromMinor(alloc.paymentMinor),
+                    currency_code: inv.currency_code || 'INR',
+                    method: req.data?.method || null,
+                    referenceNo: req.data?.referenceNo || null,
+                    status: 'POSTED',
+                    reason: req.data?.reason || null
+                });
+            }
+            if (StatusHistory) {
+                await INSERT.into(StatusHistory).entries({
+                    ID: cds.utils.uuid(),
+                    entityName: 'CustomerInvoices',
+                    entityId: id,
+                    fromStatus: inv.status_code,
+                    toStatus: alloc.nextStatus,
+                    changedBy: req.user.id || 'system',
+                    changedAt: nowIso,
+                    reason: req.data?.reason || `Payment of ${fromMinor(alloc.paymentMinor)}`
+                });
+            }
+            return await SELECT.one.from(dbCI).where({ ID: id });
+        });
+
+        srv.on('reversePayment', CustomerInvoices, async (req) => {
+            if (!req.user || !req.user.is('Admin')) {
+                return req.reject(403, 'Only Administrators can reverse payments.');
+            }
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            const paymentId = req.data?.paymentId;
+            const reason = String(req.data?.reason || '').trim();
+            if (!paymentId) return req.error(400, 'paymentId is required.');
+            if (!reason) return req.error(400, 'A reason is required when reversing a payment.');
+
+            const { Payments, StatusHistory } = cds.entities('contractmanagement');
+            const orig = Payments ? await SELECT.one.from(Payments).where({ ID: paymentId, invoiceType: 'CUSTOMER', invoiceId: id }) : null;
+            if (!orig) return req.error(404, 'Payment entry not found for this Customer Invoice.');
+            if (orig.status === 'REVERSED') return req.reject(409, 'This payment has already been reversed.');
+
+            const inv = await SELECT.one.from(dbCI).where({ ID: id });
+            if (!inv) return req.error(404, 'Customer Invoice not found.');
+
+            const oldPaidMinor = toMinor(inv.paidAmount || 0);
+            const revAmtMinor = toMinor(orig.amount || 0);
+            const newPaidMinor = oldPaidMinor - revAmtMinor > 0n ? oldPaidMinor - revAmtMinor : 0n;
+            const totalMinor = toMinor(inv.totalAmount || 0);
+            const outstandingMinor = totalMinor - newPaidMinor;
+            const nextStatus = newPaidMinor === 0n ? 'SENT' : 'PARTIALLY_PAID';
+            const nowIso = new Date().toISOString();
+
+            await UPDATE(Payments).set({ status: 'REVERSED' }).where({ ID: paymentId });
+            await INSERT.into(Payments).entries({
+                ID: cds.utils.uuid(),
+                invoiceType: 'CUSTOMER',
+                invoiceId: id,
+                paymentDate: nowIso.slice(0, 10),
+                amount: fromMinor(-revAmtMinor),
+                tdsAmount: '0.00',
+                netAmount: fromMinor(-revAmtMinor),
+                currency_code: orig.currency_code,
+                method: orig.method,
+                referenceNo: orig.referenceNo,
+                status: 'POSTED',
+                reversalOf_ID: paymentId,
+                reason
+            });
+            await UPDATE(dbCI).set({
+                paidAmount: fromMinor(newPaidMinor),
+                outstandingAmount: fromMinor(outstandingMinor),
+                status_code: nextStatus,
+                paidAt: nextStatus === 'PAID' ? inv.paidAt : null
+            }).where({ ID: id });
+
+            if (StatusHistory) {
+                await INSERT.into(StatusHistory).entries({
+                    ID: cds.utils.uuid(),
+                    entityName: 'CustomerInvoices',
+                    entityId: id,
+                    fromStatus: inv.status_code,
+                    toStatus: nextStatus,
+                    changedBy: req.user.id || 'system',
+                    changedAt: nowIso,
+                    reason: `Payment reversed: ${reason}`
+                });
+            }
+            return await SELECT.one.from(dbCI).where({ ID: id });
         });
 
         srv.on('markOverdueInvoices', async (req) => {
@@ -436,15 +619,38 @@ function registerInvoicesHandlers(srv) {
      * Before creating/updating a VendorInvoice (on activation):
      * validate that the submitted amount does not exceed remaining VendorPO headroom.
      */
-    srv.before(['CREATE', 'UPDATE'], VendorInvoices, async (req) => {
+    srv.before(['CREATE', 'UPDATE', 'PATCH'], VendorInvoices, async (req) => {
         if (req.target.isDraft) return;
+        const currentInvId = req.data?.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+
+        if (req.event !== 'CREATE' && req.data) {
+            if (Object.prototype.hasOwnProperty.call(req.data, 'paidAmount') ||
+                Object.prototype.hasOwnProperty.call(req.data, 'paidAt')) {
+                return req.reject(403, 'Direct modification of paidAmount or paidAt is forbidden. Use pay or reversePayment.');
+            }
+        }
+
+        if ((req.event === 'UPDATE' || req.event === 'PATCH') && currentInvId) {
+            const existingInv = await SELECT.one.from(VendorInvoices).where({ ID: currentInvId });
+            if (existingInv && !['DRAFT', 'RECEIVED'].includes(existingInv.status_code)) {
+                for (const field of LOCKED_VI_FIELDS) {
+                    if (Object.prototype.hasOwnProperty.call(req.data, field)) {
+                        const changed = String(req.data[field] ?? '') !== String(existingInv[field] ?? '');
+                        if (changed) {
+                            return req.reject(403, `Cannot modify '${field}' on Vendor Invoice in status '${existingInv.status_code}'. Historical financial records are immutable.`);
+                        }
+                    }
+                }
+                return;
+            }
+        }
+
         if (req.event === 'CREATE') {
             await assertPartnerActive(req, req.data?.vendor_ID, 'Vendor Invoice');
             if (req.errors?.length) return;
         }
 
-        const { vendorPO_ID, vendorContract_ID, totalAmount, vendor_ID, vendorInvoiceRef } = req.data;
-        const currentInvId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+        const { vendorPO_ID, vendorContract_ID, totalAmount, vendor_ID, vendorInvoiceRef, currency_code } = req.data;
 
         // Reject duplicate vendorInvoiceRef from the same vendor
         if (vendor_ID && vendorInvoiceRef) {
@@ -461,19 +667,36 @@ function registerInvoicesHandlers(srv) {
         if (!vendorPO_ID) {
             return req.error(400, 'Vendor Invoice must be linked to a Vendor PO.');
         }
+        const dbVC = cds.entities('contractmanagement').VendorContracts;
+        const vc = dbVC ? await SELECT.one.from(dbVC).where({ ID: vendorContract_ID }) : null;
+        if (vc) {
+            if (vendor_ID && vc.vendor_ID && vendor_ID !== vc.vendor_ID) {
+                return req.error(400, 'Vendor Invoice vendor does not match the linked Vendor Contract.');
+            }
+            if (currency_code && vc.currency_code) {
+                try {
+                    assertSameCurrency(vc.currency_code, currency_code, 'Vendor Invoice currency');
+                } catch (e) {
+                    return req.error(400, e.message);
+                }
+            }
+        }
         const dbVPO = cds.entities('contractmanagement').VendorPOs;
-        const vpo = dbVPO ? await SELECT.one.from(dbVPO).columns('poNumber', 'status_code').where({ ID: vendorPO_ID }) : null;
+        const vpo = dbVPO ? await SELECT.one.from(dbVPO).columns('poNumber', 'status_code', 'vendorContract_ID').where({ ID: vendorPO_ID }) : null;
         if (vpo && vpo.status_code === 'CLOSED') {
             return req.error(400, `Cannot invoice against CLOSED Vendor PO '${vpo.poNumber || vendorPO_ID}'.`);
         }
-        if (!totalAmount || parseFloat(totalAmount) <= 0) {
+        if (vpo && vpo.vendorContract_ID && vpo.vendorContract_ID !== vendorContract_ID) {
+            return req.error(400, 'Selected Vendor PO does not belong to the linked Vendor Contract.');
+        }
+        if (!totalAmount || toMinor(totalAmount) <= 0n) {
             return req.error(400, 'Vendor Invoice must have a positive total amount.');
         }
 
         let items = req.data.items;
         if (!items || items.length === 0) {
             const table = req.target.isDraft ? VendorInvoiceItems.drafts : VendorInvoiceItems;
-            items = await SELECT.from(table).where({ invoice_ID: currentInvId });
+            items = currentInvId ? await SELECT.from(table).where({ invoice_ID: currentInvId }) : [];
         }
 
         if (!items || items.length === 0) {
@@ -481,36 +704,39 @@ function registerInvoicesHandlers(srv) {
         }
 
         // Sum all saved vendor invoices except CANCELLED (includes unsent DRAFT invoices)
-        const priorInvoices = await SELECT.from(VendorInvoices).where({
-            status_code: { '!=': 'CANCELLED' },
-            ID: { '!=': currentInvId }
-        });
+        const priorWhere = { status_code: { '!=': 'CANCELLED' } };
+        if (currentInvId) priorWhere.ID = { '!=': currentInvId };
+        const priorInvoices = await SELECT.from(VendorInvoices).columns('ID').where(priorWhere);
         const priorInvIds = priorInvoices.map(i => i.ID);
 
         for (const item of items) {
             if (!item.vendorPOItem_ID) {
                 return req.error(400, 'Vendor Invoice Item must be linked to a Vendor PO Item.');
             }
+            const itemAmtMinor = toMinor(item.amount || 0);
+            if (itemAmtMinor < 0n) {
+                return req.error(400, 'Vendor Invoice Item amount cannot be negative.');
+            }
             const poItem = await SELECT.one.from(VendorPOItems).where({ ID: item.vendorPOItem_ID });
             if (!poItem) {
                 return req.error(404, `Vendor PO Item with ID '${item.vendorPOItem_ID}' not found.`);
             }
 
-            let priorSum = 0;
+            let priorSumMinor = 0n;
             if (priorInvIds.length > 0) {
                 const priorInvoiceItems = await SELECT.from(VendorInvoiceItems).where({
                     vendorPOItem_ID: item.vendorPOItem_ID,
                     invoice_ID: { in: priorInvIds }
                 });
-                priorSum = priorInvoiceItems.reduce((s, pi) => s + parseFloat(pi.amount || 0), 0);
+                for (const pi of priorInvoiceItems) priorSumMinor += toMinor(pi.amount || 0);
             }
-            const orderedAmount = parseFloat(poItem.orderedAmount || 0);
-            const remaining = orderedAmount - priorSum;
+            const orderedMinor = toMinor(poItem.orderedAmount || 0);
+            const remainingMinor = orderedMinor - priorSumMinor;
 
-            if (parseFloat(item.amount || 0) > remaining) {
+            if (itemAmtMinor > remainingMinor) {
                 return req.error(400,
-                    `Vendor Invoice Item amount (${item.amount}) exceeds the remaining Vendor PO Item headroom of ` +
-                    `${remaining.toFixed(2)}.`
+                    `Vendor Invoice Item amount (${fromMinor(itemAmtMinor)}) exceeds the remaining Vendor PO Item headroom of ` +
+                    `${fromMinor(remainingMinor)}.`
                 );
             }
         }
@@ -528,15 +754,147 @@ function registerInvoicesHandlers(srv) {
             });
         });
         srv.on('pay', VendorInvoices, async (req) => {
+            if (!req.user || !req.user.is('Admin')) {
+                return req.reject(403, 'Only Administrators can pay vendor invoices.');
+            }
             const id = req.params?.[0]?.ID || req.params?.[0];
             const inv = await SELECT.one.from(dbVI).where({ ID: id });
             if (!inv) return req.error(404, 'Vendor Invoice not found.');
-            return transitionStatus({
-                req, dbEntity: dbVI, entityName: 'VendorInvoices', id,
-                allowedFrom: ['APPROVED'], toStatus: 'PAID',
-                allowedRoles: ['Admin'], reason: req.data?.reason || 'Vendor payment completed',
-                extraSet: { paidAmount: inv.totalAmount, paidAt: new Date().toISOString() }
+            if (!['APPROVED', 'PARTIALLY_PAID'].includes(inv.status_code)) {
+                return req.reject(409, `Cannot pay Vendor Invoice in status '${inv.status_code}'.`);
+            }
+            const alreadyPaidMinor = toMinor(inv.paidAmount || 0);
+            const totalMinor = toMinor(inv.totalAmount || 0);
+            const tdsArg = req.data?.tdsAmount !== undefined && req.data?.tdsAmount !== null ? req.data.tdsAmount : 0;
+            const payArg = (req.data?.amount !== undefined && req.data?.amount !== null)
+                ? req.data.amount
+                : fromMinor(totalMinor - alreadyPaidMinor - toMinor(tdsArg));
+
+            let alloc;
+            try {
+                alloc = computePaymentAllocation({
+                    invoiceTotal: inv.totalAmount,
+                    alreadyPaid: inv.paidAmount || 0,
+                    paymentAmount: payArg,
+                    tdsAmount: tdsArg
+                });
+            } catch (e) {
+                return req.error(400, e.message);
+            }
+
+            const nowIso = new Date().toISOString();
+            const payDate = req.data?.paymentDate || nowIso.slice(0, 10);
+            const expectedPaid = inv.paidAmount ?? 0;
+            const extraSet = {
+                paidAmount: alloc.newPaid,
+                outstandingAmount: alloc.outstandingAfter,
+                status_code: alloc.nextStatus
+            };
+            if (alloc.nextStatus === 'PAID') extraSet.paidAt = nowIso;
+
+            const updatedRows = await UPDATE(dbVI).set(extraSet).where({
+                ID: id,
+                status_code: inv.status_code,
+                paidAmount: expectedPaid
             });
+            if (typeof updatedRows === 'number' && updatedRows === 0) {
+                return req.reject(409, 'Concurrent payment detected on this Vendor Invoice. Please retry.');
+            }
+
+            const { Payments, StatusHistory } = cds.entities('contractmanagement');
+            if (Payments) {
+                await INSERT.into(Payments).entries({
+                    ID: cds.utils.uuid(),
+                    invoiceType: 'VENDOR',
+                    invoiceId: id,
+                    paymentDate: payDate,
+                    amount: fromMinor(alloc.settlementMinor),
+                    tdsAmount: fromMinor(alloc.tdsMinor),
+                    netAmount: fromMinor(alloc.paymentMinor),
+                    currency_code: inv.currency_code || 'INR',
+                    method: req.data?.method || null,
+                    referenceNo: req.data?.referenceNo || null,
+                    status: 'POSTED',
+                    reason: req.data?.reason || 'Vendor payment completed'
+                });
+            }
+            if (StatusHistory) {
+                await INSERT.into(StatusHistory).entries({
+                    ID: cds.utils.uuid(),
+                    entityName: 'VendorInvoices',
+                    entityId: id,
+                    fromStatus: inv.status_code,
+                    toStatus: alloc.nextStatus,
+                    changedBy: req.user.id || 'system',
+                    changedAt: nowIso,
+                    reason: req.data?.reason || 'Vendor payment completed'
+                });
+            }
+            return await SELECT.one.from(dbVI).where({ ID: id });
+        });
+        srv.on('reversePayment', VendorInvoices, async (req) => {
+            if (!req.user || !req.user.is('Admin')) {
+                return req.reject(403, 'Only Administrators can reverse payments.');
+            }
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            const paymentId = req.data?.paymentId;
+            const reason = String(req.data?.reason || '').trim();
+            if (!paymentId) return req.error(400, 'paymentId is required.');
+            if (!reason) return req.error(400, 'A reason is required when reversing a payment.');
+
+            const { Payments, StatusHistory } = cds.entities('contractmanagement');
+            const orig = Payments ? await SELECT.one.from(Payments).where({ ID: paymentId, invoiceType: 'VENDOR', invoiceId: id }) : null;
+            if (!orig) return req.error(404, 'Payment entry not found for this Vendor Invoice.');
+            if (orig.status === 'REVERSED') return req.reject(409, 'This payment has already been reversed.');
+
+            const inv = await SELECT.one.from(dbVI).where({ ID: id });
+            if (!inv) return req.error(404, 'Vendor Invoice not found.');
+
+            const oldPaidMinor = toMinor(inv.paidAmount || 0);
+            const revAmtMinor = toMinor(orig.amount || 0);
+            const revTdsMinor = toMinor(orig.tdsAmount || 0);
+            const revNetMinor = toMinor(orig.netAmount || 0);
+            const newPaidMinor = oldPaidMinor - revAmtMinor > 0n ? oldPaidMinor - revAmtMinor : 0n;
+            const totalMinor = toMinor(inv.totalAmount || 0);
+            const nextStatus = newPaidMinor === 0n ? 'APPROVED' : 'PARTIALLY_PAID';
+            const nowIso = new Date().toISOString();
+
+            await UPDATE(Payments).set({ status: 'REVERSED' }).where({ ID: paymentId });
+            await INSERT.into(Payments).entries({
+                ID: cds.utils.uuid(),
+                invoiceType: 'VENDOR',
+                invoiceId: id,
+                paymentDate: nowIso.slice(0, 10),
+                amount: fromMinor(-revAmtMinor),
+                tdsAmount: fromMinor(-revTdsMinor),
+                netAmount: fromMinor(-revNetMinor),
+                currency_code: orig.currency_code,
+                method: orig.method,
+                referenceNo: orig.referenceNo,
+                status: 'POSTED',
+                reversalOf_ID: paymentId,
+                reason
+            });
+            await UPDATE(dbVI).set({
+                paidAmount: fromMinor(newPaidMinor),
+                outstandingAmount: fromMinor(totalMinor - newPaidMinor),
+                status_code: nextStatus,
+                paidAt: nextStatus === 'PAID' ? inv.paidAt : null
+            }).where({ ID: id });
+
+            if (StatusHistory) {
+                await INSERT.into(StatusHistory).entries({
+                    ID: cds.utils.uuid(),
+                    entityName: 'VendorInvoices',
+                    entityId: id,
+                    fromStatus: inv.status_code,
+                    toStatus: nextStatus,
+                    changedBy: req.user.id || 'system',
+                    changedAt: nowIso,
+                    reason: `Payment reversed: ${reason}`
+                });
+            }
+            return await SELECT.one.from(dbVI).where({ ID: id });
         });
         srv.on('cancel', VendorInvoices, async (req) => {
             const id = req.params?.[0]?.ID || req.params?.[0];
@@ -559,68 +917,37 @@ function registerInvoicesHandlers(srv) {
         }
     });
 
-    // ─── Customer Invoice Budget Guard: Enforce PO Item & Contract Headroom ─
-    srv.before(['CREATE', 'SAVE'], CustomerInvoices, async (req) => {
-        const invoice = req.data;
-        if (!invoice) return;
-
-        const items = invoice.items || [];
-        for (const item of items) {
-            if (item.customerPOItem_ID) {
-                const poItem = await SELECT.one.from(CustomerPOItems).where({ ID: item.customerPOItem_ID });
-                if (!poItem) {
-                    return req.error(404, `Customer PO Item '${item.customerPOItem_ID}' not found.`);
-                }
-                const priorInvoices = await SELECT.from(CustomerInvoices).where({
-                    ID: { '!=': invoice.ID || '' },
-                    status_code: { '!=': 'CANCELLED' }
-                });
-                const priorInvIds = priorInvoices.map(i => i.ID);
-                let priorSum = 0;
-                if (priorInvIds.length > 0) {
-                    const priorItems = await SELECT.from(CustomerInvoiceItems).where({
-                        customerPOItem_ID: item.customerPOItem_ID,
-                        invoice_ID: { in: priorInvIds }
-                    });
-                    priorSum = priorItems.reduce((s, pi) => s + parseFloat(pi.amount || 0), 0);
-                }
-                const remaining = parseFloat(poItem.allocatedAmount || 0) - priorSum;
-                if (parseFloat(item.amount || 0) > remaining) {
-                    return req.error(400,
-                        `Customer Invoice Item amount (${item.amount}) exceeds remaining Customer PO Item balance (${remaining.toFixed(2)}).`
-                    );
-                }
-            }
-        }
-    });
     } // end if (CustomerInvoices)
 
-    // ─── ABAC: Scope CustomerContracts / VendorContracts ────────────────────
+    // ─── ABAC: Scope CustomerContracts / VendorContracts (deny by default) ──
     if (CustomerContracts) {
         srv.before('READ', CustomerContracts, async (req) => {
-            const isAdmin  = req.user && req.user.is('Admin');
-            const bpId     = req.user && req.user.attr && req.user.attr.businessPartnerId;
-            if (!isAdmin && bpId) req.query.where({ customer_ID: bpId });
+            const isAdmin = req.user && req.user.is('Admin');
+            if (isAdmin) return;
+            const bpId = req.user && req.user.attr && req.user.attr.businessPartnerId;
+            req.query.where(bpId ? { customer_ID: bpId } : { ID: '__NO_ACCESS__' });
         });
     }
 
     if (VendorContracts) {
         srv.before('READ', VendorContracts, async (req) => {
-            const isAdmin  = req.user && req.user.is('Admin');
-            const bpId     = req.user && req.user.attr && req.user.attr.businessPartnerId;
-            if (!isAdmin && bpId) req.query.where({ vendor_ID: bpId });
+            const isAdmin = req.user && req.user.is('Admin');
+            if (isAdmin) return;
+            const bpId = req.user && req.user.attr && req.user.attr.businessPartnerId;
+            req.query.where(bpId ? { vendor_ID: bpId } : { ID: '__NO_ACCESS__' });
         });
     }
 
-    // ─── Validation for VendorPO type ────────────────────────────────────────
-    if (VendorPOs) {
-        srv.before(['CREATE', 'UPDATE'], VendorPOs, async (req) => {
-            const { poType_code } = req.data;
+    // ─── Validation for VendorPOItems type (moved from dead VendorPOs hook) ─
+    const srvVPOI = srv.entities.VendorPOItems;
+    if (srvVPOI) {
+        srv.before(['CREATE', 'UPDATE', 'PATCH'], srvVPOI, async (req) => {
+            const { poType_code } = req.data || {};
             if (poType_code !== undefined) {
                 const validTypes = ['FIXED_PRICE', 'TIME_MATERIAL', 'MILESTONE'];
                 if (!validTypes.includes(poType_code)) {
                     return req.error(400,
-                        `Vendor PO type must be one of: ${validTypes.join(', ')}.`
+                        `Vendor PO Item type must be one of: ${validTypes.join(', ')}.`
                     );
                 }
             }

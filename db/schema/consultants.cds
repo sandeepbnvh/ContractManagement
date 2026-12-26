@@ -22,6 +22,7 @@ entity Users : cuid, managed {
     companyName        : String(150);
     isApproved         : Boolean default false;
     isDisabled         : Boolean default false;
+    passwordChangedAt  : Timestamp;
     inviteTokenHash    : String(64);
     inviteTokenExpires : Timestamp;
     inviteSentAt       : Timestamp;
@@ -66,6 +67,7 @@ entity Consultants : cuid, managed {
     bankAccountNumber  : String(50) @PersonalData.IsPotentiallySensitive;
     bankRoutingNumber  : String(50) @PersonalData.IsPotentiallySensitive;
     swiftCode          : String(20) @PersonalData.IsPotentiallySensitive;
+    pan                : String(10) @PersonalData.IsPotentiallySensitive;
 
     assignments        : Composition of many ProjectAssignments on assignments.consultant = $self;
 }

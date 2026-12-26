@@ -1,4 +1,28 @@
 const cds = require('@sap/cds');
+const { groupByCurrency, toDecimalNumber, toMinor } = require('../lib/financial-engine');
+
+/**
+ * Sums amounts safely by currency using BigInt minor units.
+ * Never sums different currencies together at 1:1.
+ * When multiple currencies exist, returns the configured COMPANY_CURRENCY (default INR) total.
+ */
+async function safeCurrencyTotal(entity, amountField, where) {
+    try {
+        const q = SELECT.from(entity).columns(amountField, 'currency_code');
+        if (where) q.where(where);
+        const rows = (await q) || [];
+        if (rows.length === 0) return 0;
+        const grouped = groupByCurrency(rows, amountField, 'currency_code', 2);
+        const currencies = Object.keys(grouped);
+        if (currencies.length === 1) {
+            return toDecimalNumber(toMinor(grouped[currencies[0]], 2), 2);
+        }
+        const base = String(process.env.COMPANY_CURRENCY || 'INR').trim().toUpperCase();
+        return toDecimalNumber(toMinor(grouped[base] || '0.00', 2), 2);
+    } catch {
+        return 0;
+    }
+}
 
 function registerDashboardHandlers(srv) {
     const {
@@ -97,13 +121,13 @@ function registerDashboardHandlers(srv) {
                 safeAgg(Projects, ['count(*) as cnt'], projWhere),
                 safeAgg(Projects, ['count(*) as cnt'], { ...(projWhere || {}), status_code: { in: ['ACTIVE', 'IN_PROGRESS', 'active', 'in_progress'] } }),
                 safeAgg(Consultants, ['count(*) as cnt'], consultantWhere),
-                safeAgg(CustomerContracts, ['coalesce(sum(totalValue), 0) as total'], custWhere),
+                safeCurrencyTotal(CustomerContracts, 'totalValue', custWhere),
                 safeAgg(CustomerContracts, ['count(*) as cnt'], { ...(custWhere || {}), status_code: { in: ['ACTIVE', 'active'] } }),
                 safeAgg(CustomerContracts, ['count(*) as cnt'], { ...(custWhere || {}), status_code: { in: ['DRAFT', 'draft'] } }),
                 safeAgg(CustomerContracts, ['count(*) as cnt'], { ...(custWhere || {}), status_code: { in: ['COMPLETED', 'CLOSED', 'completed', 'closed'] } }),
-                safeAgg(VendorContracts, ['coalesce(sum(valueLimit), 0) as total'], vendWhere),
-                safeAgg(CustomerInvoices, ['coalesce(sum(totalAmount), 0) as total'], custWhere),
-                safeAgg(VendorInvoices, ['coalesce(sum(totalAmount), 0) as total'], vendWhere),
+                safeCurrencyTotal(VendorContracts, 'valueLimit', vendWhere),
+                safeCurrencyTotal(CustomerInvoices, 'totalAmount', custWhere),
+                safeCurrencyTotal(VendorInvoices, 'totalAmount', vendWhere),
                 isAdmin ? safeAgg(Timesheets, ['coalesce(sum(hoursWorked), 0) as total'], tsWhere) : Promise.resolve({ total: 0 })
             ]);
 
@@ -112,10 +136,10 @@ function registerDashboardHandlers(srv) {
                 totalProjects: Number(projTotal.cnt || 0),
                 activeProjects: Number(projActive.cnt || 0),
                 totalConsultants: Number(consTotal.cnt || 0),
-                totalCustomerValue: Number(custContractAgg.total || 0),
-                totalVendorLimit: Number(vendContractAgg.total || 0),
-                totalCustomerInvoices: Number(custInvAgg.total || 0),
-                totalVendorInvoices: Number(vendInvAgg.total || 0),
+                totalCustomerValue: Number(custContractAgg || 0),
+                totalVendorLimit: Number(vendContractAgg || 0),
+                totalCustomerInvoices: Number(custInvAgg || 0),
+                totalVendorInvoices: Number(vendInvAgg || 0),
                 totalTimesheetHours: Number(tsAgg.total || 0),
                 activeContractsCount: Number(custActive.cnt || 0),
                 draftContractsCount: Number(custDraft.cnt || 0),

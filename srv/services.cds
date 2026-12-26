@@ -177,7 +177,8 @@ service BillingService {
     entity CustomerInvoices     as projection on my.CustomerInvoices actions {
         action sendInvoice(reason : String) returns CustomerInvoices;
         action cancel(reason : String) returns CustomerInvoices;
-        action recordPayment(amount : Decimal(15, 2), reason : String) returns CustomerInvoices;
+        action recordPayment(amount : Decimal(15, 2), paymentDate : Date, method : String, referenceNo : String, reason : String) returns CustomerInvoices;
+        action reversePayment(paymentId : UUID, reason : String) returns CustomerInvoices;
     };
     entity CustomerInvoiceItems as projection on my.CustomerInvoiceItems;
 
@@ -187,10 +188,18 @@ service BillingService {
 
     entity VendorInvoices       as projection on my.VendorInvoices actions {
         action approve(reason : String) returns VendorInvoices;
-        action pay(reason : String) returns VendorInvoices;
+        action pay(amount : Decimal(15, 2), tdsAmount : Decimal(15, 2), paymentDate : Date, method : String, referenceNo : String, reason : String) returns VendorInvoices;
+        action reversePayment(paymentId : UUID, reason : String) returns VendorInvoices;
         action cancel(reason : String) returns VendorInvoices;
     };
     entity VendorInvoiceItems   as projection on my.VendorInvoiceItems;
+
+    entity Payments             as projection on my.Payments;
+    entity TaxCodes             as projection on my.TaxCodes;
+    entity HsnSacCodes          as projection on my.HsnSacCodes;
+    entity TaxRules             as projection on my.TaxRules;
+    entity TdsSections          as projection on my.TdsSections;
+    entity ExchangeRates        as projection on my.ExchangeRates;
 
     @readonly entity TimesheetStatuses as projection on my.TimesheetStatuses;
     @readonly entity TimesheetTypes    as projection on my.TimesheetTypes;

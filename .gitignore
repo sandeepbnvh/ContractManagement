@@ -12,6 +12,10 @@ default-*.json
 sqlite.db
 sqlite.db-wal
 sqlite.db-shm
+postgres
+postgres-wal
+postgres-shm
+backups/
 video_assets/
 
 # MTA
