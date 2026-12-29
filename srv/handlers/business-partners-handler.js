@@ -23,14 +23,12 @@ function registerBusinessPartnersHandlers(srv) {
         }
     };
 
-    const targets = [BusinessPartners];
-    if (BusinessPartners.drafts) targets.push(BusinessPartners.drafts);
-    srv.before(['CREATE', 'NEW'], targets, generateBpNumber);
+    srv.before('CREATE', BusinessPartners, generateBpNumber);
 
     const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
     const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
-    srv.before(['CREATE', 'UPDATE', 'PATCH'], targets, async (req) => {
+    srv.before(['CREATE', 'UPDATE', 'PATCH'], BusinessPartners, async (req) => {
         const d = req.data || {};
         if (d.gstRegistrationType === 'REGULAR' && !d.gstin && req.event === 'CREATE') {
             return req.error(400, 'GSTIN is required when GST Registration Type is REGULAR.');
@@ -51,12 +49,12 @@ function registerBusinessPartnersHandlers(srv) {
         }
     });
 
-    // ─── Enforce editable field whitelist for non-Admins (active & draft) ────
-    const SYSTEM_KEYS = new Set(['ID', 'IsActiveEntity', 'HasActiveEntity', 'HasDraftEntity', 'DraftAdministrativeData_DraftUUID']);
+    // ─── Enforce editable field whitelist for non-Admins ────────────────────
+    const SYSTEM_KEYS = new Set(['ID']);
     const ALLOWED_BP_FIELDS = new Set([
         'phone', 'email', 'website', 'addressLine1', 'addressLine2', 'city', 'state', 'postalCode', 'country_code'
     ]);
-    srv.before(['UPDATE', 'PATCH'], targets, async (req) => {
+    srv.before(['UPDATE', 'PATCH'], BusinessPartners, async (req) => {
         if (req.user && req.user.is('Admin')) return;
         for (const key of Object.keys(req.data || {})) {
             if (!SYSTEM_KEYS.has(key) && !ALLOWED_BP_FIELDS.has(key)) {
@@ -68,7 +66,7 @@ function registerBusinessPartnersHandlers(srv) {
     // ─── ABAC: Scope BusinessPartners reads for Partner users ─────────────────
     // A Partner user can only see their own BusinessPartner record.
     // Missing businessPartnerId denies access (returns 0 rows).
-    srv.before('READ', targets, async (req) => {
+    srv.before('READ', BusinessPartners, async (req) => {
         const isAdmin    = req.user && req.user.is('Admin');
         const isPartner  = req.user && req.user.is('Partner');
         const bpId       = req.user && req.user.attr && req.user.attr.businessPartnerId;
@@ -82,7 +80,7 @@ function registerBusinessPartnersHandlers(srv) {
     });
 
     // ─── GDPR: Redact sensitive bank/tax fields for non-Admin reads ───────────
-    srv.after('READ', targets, async (results, req) => {
+    srv.after('READ', BusinessPartners, async (results, req) => {
         const isAdmin = req.user && req.user.is('Admin');
         if (isAdmin) return;
 

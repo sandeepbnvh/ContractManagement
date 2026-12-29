@@ -15,12 +15,8 @@ function withPrefixLock(key, fn) {
 
 async function scanMaxExisting(entity, field, effectivePrefix) {
     const activeRecords = await SELECT.from(entity).columns(field);
-    let draftRecords = [];
-    if (entity.drafts) {
-        draftRecords = await SELECT.from(entity.drafts).columns(field);
-    }
     let maxNum = 0;
-    for (const r of [...activeRecords, ...draftRecords]) {
+    for (const r of activeRecords) {
         const val = r[field];
         if (typeof val !== 'string' || !val.startsWith(effectivePrefix)) continue;
         const numPart = val.substring(effectivePrefix.length);
@@ -132,10 +128,7 @@ function registerSequenceHandlers(srv) {
 
     for (const seq of sequenceEntities) {
         if (!seq.entity) continue;
-        const targets = [seq.entity];
-        if (seq.entity.drafts) targets.push(seq.entity.drafts);
-
-        srv.before(['CREATE', 'NEW'], targets, async (req) => {
+        srv.before('CREATE', seq.entity, async (req) => {
             if (!req.data[seq.field]) {
                 req.data[seq.field] = await getNextSequenceValue(
                     seq.entity,

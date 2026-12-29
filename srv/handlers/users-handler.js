@@ -11,14 +11,11 @@ function registerUsersHandlers(srv) {
     const { Users } = srv.entities;
     const dbUsers = cds.entities('contractmanagement').Users;
 
-    const targets = [Users];
-    if (Users.drafts) targets.push(Users.drafts);
-
     // ─── Prevent privilege escalation & enforce field whitelist on self-update ──
-    const SYSTEM_KEYS = new Set(['ID', 'IsActiveEntity', 'HasActiveEntity', 'HasDraftEntity', 'DraftAdministrativeData_DraftUUID']);
+    const SYSTEM_KEYS = new Set(['ID']);
     const ALLOWED_USER_FIELDS = new Set(['firstName', 'lastName', 'phone', 'email', 'companyName', 'profilePic', 'profilePicMimeType', 'profilePicFileName']);
 
-    srv.before(['UPDATE', 'PATCH'], targets, async (req) => {
+    srv.before(['UPDATE', 'PATCH'], Users, async (req) => {
         if (req.user.is('Admin')) return;
 
         const currentUser = await getCurrentUser(srv, req.user.id);
@@ -63,7 +60,7 @@ function registerUsersHandlers(srv) {
     });
 
     // ─── Intercept standard OData PUT stream uploads to extract Slug/Content-Type ───
-    srv.before(['UPDATE', 'PUT'], targets, async (req) => {
+    srv.before(['UPDATE', 'PUT'], Users, async (req) => {
         if (req.data.profilePic && req.http && req.http.req) {
             const slug = req.http.req.headers['slug'] || req.http.req.headers['Slug'];
             if (slug) {

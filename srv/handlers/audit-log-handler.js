@@ -112,7 +112,6 @@ function registerAuditLogHandlers(srv) {
 
         // Record CREATE on active records
         srv.after('CREATE', entity, async (result, req) => {
-            if (result?.IsActiveEntity === false) return;
             const id = extractId(req, result);
             if (!id) return;
             await writeChanges([{
