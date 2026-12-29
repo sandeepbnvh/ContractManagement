@@ -197,8 +197,7 @@ function registerConsultantsHandlers(srv) {
             const targetId = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
             let existing = null;
             if ((req.event === 'UPDATE' || req.event === 'PATCH') && targetId) {
-                const table = req.target.isDraft ? Consultants.drafts : Consultants;
-                existing = await SELECT.one.from(table).where({ ID: targetId });
+                existing = await SELECT.one.from(Consultants).where({ ID: targetId });
                 if (existing) {
                     if (fName === undefined) fName = existing.firstName;
                     if (lName === undefined) lName = existing.lastName;
@@ -217,9 +216,6 @@ function registerConsultantsHandlers(srv) {
         }
     };
     srv.before(['CREATE', 'UPDATE', 'PATCH'], Consultants, calculateFullName);
-    if (Consultants.drafts) {
-        srv.before(['CREATE', 'UPDATE', 'PATCH'], 'Consultants.drafts', calculateFullName);
-    }
 
     // ─── Validate EXTERNAL_VENDOR consultant has a vendor link ───────────────
     srv.before(['CREATE', 'UPDATE'], Consultants, async (req) => {

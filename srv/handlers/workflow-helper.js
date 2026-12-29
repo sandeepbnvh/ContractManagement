@@ -22,18 +22,14 @@ function registerStatusPatchGuard(srv) {
         const entity = srv.entities[entityName];
         if (!entity) continue;
 
-        const targets = [entity];
-        if (entity.drafts) targets.push(entity.drafts);
-
-        srv.before(['UPDATE', 'PATCH'], targets, async (req) => {
+        srv.before(['UPDATE', 'PATCH'], entity, async (req) => {
             if (!req.data || !Object.prototype.hasOwnProperty.call(req.data, 'status_code')) {
                 return;
             }
             const id = req.data.ID || req.params?.[0]?.ID || req.params?.[0];
             if (!id) return;
 
-            const isDraftTarget = req.target && entity.drafts && req.target.name === entity.drafts.name;
-            const current = await SELECT.one.from(isDraftTarget ? entity.drafts : entity)
+            const current = await SELECT.one.from(entity)
                 .columns('status_code')
                 .where({ ID: id });
 

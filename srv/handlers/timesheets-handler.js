@@ -13,11 +13,8 @@ function registerTimesheetsHandlers(srv) {
     const { TimesheetHeaders, Timesheets } = srv.entities;
     const { Consultants, Projects, ProjectAssignments, CustomerContracts } = cds.entities('contractmanagement');
 
-    // ─── TimesheetHeader draft prepopulation ─────────────────────────────────
+    // ─── TimesheetHeader prepopulation ───────────────────────────────────────
     const timesheetHeaderPrepopulation = async (req) => {
-        if (!req.target.isDraft) return;
-
-        // If consultant_ID changed: default billingType
         if (req.data.consultant_ID) {
             const consultant = await SELECT.one.from(Consultants).where({ ID: req.data.consultant_ID });
             req.data.billingType = consultant ? consultant.billingType : null;
@@ -25,9 +22,6 @@ function registerTimesheetsHandlers(srv) {
     };
 
     srv.before(['UPDATE', 'PATCH'], TimesheetHeaders, timesheetHeaderPrepopulation);
-    if (TimesheetHeaders.drafts) {
-        srv.before(['UPDATE', 'PATCH'], 'TimesheetHeaders.drafts', timesheetHeaderPrepopulation);
-    }
 
     // ─── Workflow Guard: Force DRAFT on create & Admin-only Approve/Reject ───
     const enforceStatusWorkflow = async (req) => {
@@ -277,7 +271,7 @@ function registerTimesheetsHandlers(srv) {
 
     // ─── Propagate header status to items ────────────────────────────────────
     srv.after(['CREATE', 'UPDATE', 'SAVE'], TimesheetHeaders, async (data, req) => {
-        if (!req.target.isDraft && data && data.status_code) {
+        if (data && data.status_code) {
             const headerId = data.ID || (req.data && req.data.ID) ||
                 (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
             if (headerId) {

@@ -35,12 +35,8 @@ function registerContractsHandlers(srv) {
     function setupContract(srvEntity, dbEntity, contractType, prefix, valueField, lockedFields) {
         if (!srvEntity || !dbEntity) return;
 
-        // Lock key fields once ACTIVE / EXPIRED / TERMINATED (active & drafts)
-        const targets = [srvEntity];
-        if (srvEntity.drafts) targets.push(srvEntity.drafts);
-
         // Validate dates on CREATE / UPDATE
-        srv.before(['CREATE', 'UPDATE', 'PATCH'], targets, async (req) => {
+        srv.before(['CREATE', 'UPDATE', 'PATCH'], srvEntity, async (req) => {
             if (!req.data) return;
             const id = req.data.ID || req.params?.[0]?.ID || req.params?.[0];
             let startDate = req.data.startDate;
@@ -55,7 +51,7 @@ function registerContractsHandlers(srv) {
             assertValidDates(req, startDate, endDate, contractType === 'CUSTOMER' ? 'Customer Contract' : 'Vendor Contract');
         });
 
-        srv.before(['UPDATE', 'PATCH'], targets, async (req) => {
+        srv.before(['UPDATE', 'PATCH'], srvEntity, async (req) => {
             const id = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
             if (!id || !req.data) return;
 
@@ -283,9 +279,7 @@ function registerContractsHandlers(srv) {
     setupPO(VendorPOs, dbVPO, 'VendorPOs');
 
     if (CustomerPOItems && dbCPOI) {
-        const cpoiTargets = [CustomerPOItems];
-        if (CustomerPOItems.drafts) cpoiTargets.push(CustomerPOItems.drafts);
-        srv.before(['CREATE', 'UPDATE', 'PATCH'], cpoiTargets, async (req) => {
+        srv.before(['CREATE', 'UPDATE', 'PATCH'], CustomerPOItems, async (req) => {
             const itemId = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
             let poId = req.data?.po_ID;
             let rawAmt = req.data?.allocatedAmount;
@@ -317,16 +311,11 @@ function registerContractsHandlers(srv) {
                 }
                 const siblingPOs = await SELECT.from(dbCPO).columns('ID').where({ customerContract_ID: cc.ID });
                 const poIds = siblingPOs.map(p => p.ID);
-                const isDraftTarget = req.target && CustomerPOItems.drafts && req.target.name === CustomerPOItems.drafts.name;
                 const activeRows = poIds.length > 0
                     ? await SELECT.from(dbCPOI).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } })
                     : [];
                 const merged = new Map();
                 for (const r of activeRows) merged.set(r.ID, toMinor(r.allocatedAmount || 0));
-                if (isDraftTarget && poIds.length > 0) {
-                    const draftRows = await SELECT.from(CustomerPOItems.drafts).columns('ID', 'allocatedAmount').where({ po_ID: { in: poIds } });
-                    for (const r of draftRows) merged.set(r.ID, toMinor(r.allocatedAmount || 0));
-                }
                 if (itemId) merged.delete(itemId);
                 let totalMinor = amtMinor;
                 for (const v of merged.values()) totalMinor += v;
@@ -339,9 +328,7 @@ function registerContractsHandlers(srv) {
     }
 
     if (VendorPOItems && dbVPOI) {
-        const vpoiTargets = [VendorPOItems];
-        if (VendorPOItems.drafts) vpoiTargets.push(VendorPOItems.drafts);
-        srv.before(['CREATE', 'UPDATE', 'PATCH'], vpoiTargets, async (req) => {
+        srv.before(['CREATE', 'UPDATE', 'PATCH'], VendorPOItems, async (req) => {
             const itemId = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
             let poId = req.data?.po_ID;
             let rawAmt = req.data?.orderedAmount;
