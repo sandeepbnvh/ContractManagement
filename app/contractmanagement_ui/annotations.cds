@@ -1,8 +1,1 @@
-using {
-    AuthService,
-    MasterDataService,
-    ContractingService,
-    BillingService,
-    AnalyticsService,
-    CollaborationService
-} from '../../srv/services';
+// UI annotations are defined centrally in srv/layouts.cds, srv/labels.cds, and srv/analytics.cds.
