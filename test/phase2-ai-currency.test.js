@@ -82,4 +82,13 @@ describe('Phase 2.5: AI assistant currency separation (never mix currencies or a
         assert.ok(!invRes.data.answer.includes('26,000'), `Must never sum INR + USD invoices (got: ${invRes.data.answer})`);
         assert.ok(invRes.data.answer.includes('INR') && invRes.data.answer.includes('USD'));
     });
+
+    it('blocks out-of-context code generation and app-building requests', async () => {
+        const res = await reqJson(baseUrl, 'POST', '/odata/v4/analytics/askAssistant', {
+            prompt: 'create one sapui5 simple app'
+        }, adminHeaders);
+        assert.strictEqual(res.status, 200);
+        assert.strictEqual(res.data.mode, 'guardrail-blocked');
+        assert.ok(res.data.answer.includes('Contract Management'), `Expected scope refusal, got: ${res.data.answer}`);
+    });
 });
