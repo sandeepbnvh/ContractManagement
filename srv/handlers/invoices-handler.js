@@ -10,7 +10,6 @@ const {
     getIndianFiscalYear
 } = require('../lib/financial-engine');
 const { determineSupplyType } = require('../lib/tax-engine');
-const { requireRole } = require('../lib/errors');
 
 const LOCKED_CI_FIELDS = [
     'customer_ID', 'customerContract_ID', 'customerPO_ID',
@@ -116,7 +115,6 @@ function scopeByPartnerField(srv, entity, fieldName, denyUnscoped = false) {
 }
 
 async function handleInvoicePayment({ req, dbEntity, entityName, label, invoiceType, allowedStatuses, isVendor }) {
-    requireRole(req, 'Admin', `Only Administrators can ${isVendor ? 'pay vendor invoices' : 'record payments'}.`);
     const id = getRecordId(req);
     const inv = await SELECT.one.from(dbEntity).where({ ID: id });
     if (!inv) return req.error(404, `${label} not found.`);
@@ -187,7 +185,6 @@ async function handleInvoicePayment({ req, dbEntity, entityName, label, invoiceT
 }
 
 async function handleInvoicePaymentReversal({ req, dbEntity, entityName, label, invoiceType, zeroPaidStatus }) {
-    requireRole(req, 'Admin', 'Only Administrators can reverse payments.');
     const id = getRecordId(req);
     const paymentId = req.data?.paymentId;
     const reason = String(req.data?.reason || '').trim();
@@ -431,7 +428,6 @@ function registerInvoicesHandlers(srv) {
             }));
 
             srv.on('markOverdueInvoices', async (req) => {
-                requireRole(req, 'Admin', 'Only Administrators can run overdue check.');
                 const today = new Date().toISOString().slice(0, 10);
                 const overdue = await SELECT.from(dbCI).columns('ID').where({
                     status_code: { in: ['SENT', 'PARTIALLY_PAID'] },

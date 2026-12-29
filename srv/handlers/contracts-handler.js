@@ -5,7 +5,6 @@ const { transitionStatus, assertPartnerActive } = require('./workflow-helper');
 const { getNextSequenceValue } = require('./sequence-helper');
 const { sendEmail } = require('./email-helper');
 const { toMinor, fromMinor, assertSameCurrency } = require('../lib/financial-engine');
-const { requireRole } = require('../lib/errors');
 
 const LOCKED_CC_FIELDS = ['customer_ID', 'project_ID', 'startDate', 'endDate', 'totalValue', 'currency_code'];
 const LOCKED_VC_FIELDS = ['vendor_ID', 'project_ID', 'startDate', 'endDate', 'valueLimit', 'currency_code'];
@@ -392,7 +391,6 @@ function registerContractsHandlers(srv) {
 
     // ─── Auto-expire overdue ACTIVE contracts ────────────────────────────────
     srv.on('expireOverdueContracts', async (req) => {
-        requireRole(req, 'Admin', 'Only Administrators can expire contracts.');
         const today = new Date().toISOString().slice(0, 10);
         let expiredCount = 0;
 
@@ -419,7 +417,6 @@ function registerContractsHandlers(srv) {
 
     // ─── Contract expiry email reminders (60, 30, 7 days, sent once each) ────
     srv.on('sendExpiryReminders', async (req) => {
-        requireRole(req, 'Admin', 'Only Administrators can send expiry reminders.');
         const dbReminders = db.ContractExpiryReminders;
         const dbBP = db.BusinessPartners;
         const dbUsers = db.Users;
