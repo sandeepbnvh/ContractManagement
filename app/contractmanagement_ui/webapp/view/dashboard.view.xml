@@ -1,13 +1,8 @@
 <mvc:View controllerName="contractmanagementui.controller.dashboard"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
-    xmlns:f="sap.f"
-    xmlns:card="sap.f.cards"
     xmlns:l="sap.ui.layout"
-    xmlns:w="sap.ui.integration.widgets"
-    xmlns:viz="sap.viz.ui5.controls"
-    xmlns:viz.data="sap.viz.ui5.data"
-    xmlns:viz.feeds="sap.viz.ui5.controls.common.feeds">
+    xmlns:w="sap.ui.integration.widgets">
     <Page id="overviewPage" showHeader="false" enableScrolling="true" class="dashPage">
         <content>
             <VBox class="dashContainer">
@@ -174,41 +169,7 @@
                 <l:Grid defaultSpan="XL6 L6 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid">
                     <l:content>
                         <w:Card id="cardContractsChart"/>
-                        <f:Card id="cardFinancialsChart">
-                            <f:header>
-                                <card:NumericHeader
-                                    title="Financial Cash Flow (AR vs AP)"
-                                    subtitle="Invoiced revenue vs supplier costs"
-                                    unitOfMeasurement="INR"
-                                    number="{dashboardModel>/financialNetNumber}"
-                                    scale="{dashboardModel>/financialNetScale}"
-                                    state="{dashboardModel>/financialNetState}"
-                                    statusText="Live"/>
-                            </f:header>
-                            <f:content>
-                                <viz:VizFrame
-                                    id="financialsVizFrame"
-                                    vizType="column"
-                                    width="100%"
-                                    height="260px"
-                                    uiConfig="{applicationSet:'fiori'}">
-                                    <viz:dataset>
-                                        <viz.data:FlattenedDataset data="{dashboardModel>/financialChartRows}">
-                                            <viz.data:dimensions>
-                                                <viz.data:DimensionDefinition name="Category" value="{dashboardModel>Category}"/>
-                                            </viz.data:dimensions>
-                                            <viz.data:measures>
-                                                <viz.data:MeasureDefinition name="Amount (INR)" value="{dashboardModel>Amount}"/>
-                                            </viz.data:measures>
-                                        </viz.data:FlattenedDataset>
-                                    </viz:dataset>
-                                    <viz:feeds>
-                                        <viz.feeds:FeedItem uid="valueAxis" type="Measure" values="Amount (INR)"/>
-                                        <viz.feeds:FeedItem uid="categoryAxis" type="Dimension" values="Category"/>
-                                    </viz:feeds>
-                                </viz:VizFrame>
-                            </f:content>
-                        </f:Card>
+                        <w:Card id="cardFinancialsChart"/>
                     </l:content>
                 </l:Grid>
 

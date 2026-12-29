@@ -42,11 +42,7 @@ sap.ui.define([
                 projectsSub: "View Projects →",
                 aiLoading: false,
                 aiMode: "AI Live",
-                aiSummaryHtml: "Click <strong>Refresh Insight</strong> to generate a live summary.",
-                financialNetNumber: "₹0",
-                financialNetScale: "Net",
-                financialNetState: "Good",
-                financialChartRows: []
+                aiSummaryHtml: "Click <strong>Refresh Insight</strong> to generate a live summary."
             }), "dashboardModel");
 
             this.getRouter().getRoute("dashboard").attachPatternMatched(this._onDashboardMatched, this);
@@ -361,26 +357,45 @@ sap.ui.define([
                     }
                 });
 
-                // 2. Native VizFrame Column Chart — AR vs AP vs Net Margin
+                // 2. Live Analytical Column Integration Card — AR vs AP vs Net Margin
                 const nAR = Number(oKpi.totalCustomerInvoices || 0);
                 const nAP = Number(oKpi.totalVendorInvoices || 0);
                 const nSpread = nAR - nAP;
-                oDash.setProperty("/financialNetNumber", this._fmtMoney(nSpread));
-                oDash.setProperty("/financialNetScale", "Net");
-                oDash.setProperty("/financialNetState", nSpread >= 0 ? "Good" : "Error");
-                oDash.setProperty("/financialChartRows", [
-                    { Category: "Customer AR", Amount: nAR },
-                    { Category: "Vendor AP", Amount: nAP },
-                    { Category: "Net Margin", Amount: nSpread }
-                ]);
-                const oViz = this.byId("financialsVizFrame");
-                if (oViz && oViz.setVizProperties) {
-                    oViz.setVizProperties({
-                        title: { visible: false },
-                        legend: { visible: true },
-                        plotArea: { dataLabel: { visible: true } }
-                    });
-                }
+                this.byId("cardFinancialsChart")?.setManifest({
+                    "sap.app": { id: "ciq.card.financialschart", type: "card" },
+                    "sap.card": {
+                        type: "Analytical",
+                        header: {
+                            type: "Numeric",
+                            title: "Financial Cash Flow (AR vs AP)",
+                            subTitle: "Invoiced revenue vs supplier costs",
+                            unitOfMeasurement: "INR",
+                            mainIndicator: { number: this._fmtMoney(nSpread), unit: "Net", state: nSpread >= 0 ? "Good" : "Error" },
+                            status: { text: "Live", state: nSpread >= 0 ? "Success" : "Error" }
+                        },
+                        content: {
+                            chartType: "Column",
+                            legend: { visible: true, position: "Bottom", alignment: "Center" },
+                            plotArea: { dataLabel: { visible: true } },
+                            title: { text: "AR vs AP (INR)", visible: false },
+                            measureAxis: "valueAxis",
+                            dimensionAxis: "categoryAxis",
+                            data: {
+                                json: [
+                                    { Category: "Customer AR", Amount: nAR },
+                                    { Category: "Vendor AP", Amount: nAP },
+                                    { Category: "Net Margin", Amount: nSpread }
+                                ]
+                            },
+                            dimensions: [{ label: "Category", value: "{Category}" }],
+                            measures: [{ label: "Amount", value: "{Amount}" }],
+                            feeds: [
+                                { uid: "valueAxis", type: "Measure", values: ["Amount"] },
+                                { uid: "categoryAxis", type: "Dimension", values: ["Category"] }
+                            ]
+                        }
+                    }
+                });
 
                 // 3. Table Integration Card — Customer Contracts Portfolio
                 this.byId("cardCustContracts")?.setManifest({
