@@ -13,12 +13,17 @@
     "@ui5/cli": "^4.0.33",
     "@ui5/linter": "^1.23.10",
     "eslint": "^10.17.0",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "ui5-tooling-modules": "^3.43.3"
   },
   "scripts": {
     "build": "ui5 build --clean-dest --dest dist && node ../../scripts/strip-ui-debug.js",
     "lint:ui5": "ui5lint",
     "format:check": "prettier --check \"webapp/**/*.{js,xml}\"",
     "deploy-config": "npx -p @sap/ux-ui5-tooling fiori add deploy-config cf"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.2",
+    "marked": "^18.4.5"
   }
 }

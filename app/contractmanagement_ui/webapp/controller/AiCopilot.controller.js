@@ -2,9 +2,9 @@ sap.ui.define([
     "./BaseController",
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageToast",
-    "../lib/marked.umd",
-    "../lib/purify.min"
-], function (BaseController, JSONModel, MessageToast, markedMod, DOMPurifyMod) {
+    "marked",
+    "dompurify"
+], function (BaseController, JSONModel, MessageToast, markedLib, DOMPurifyLib) {
     "use strict";
 
     function escapeHtml(sText) {
@@ -19,8 +19,8 @@ sap.ui.define([
     function toHtml(sMarkdown) {
         if (!sMarkdown) return "";
         const sRaw = String(sMarkdown);
-        const oPurify = DOMPurifyMod || window.DOMPurify;
-        const oMarked = markedMod || window.marked;
+        const oPurify = (DOMPurifyLib && (DOMPurifyLib.default || DOMPurifyLib)) || window.DOMPurify;
+        const oMarked = (markedLib && (markedLib.default || markedLib)) || window.marked;
         const fnParse = oMarked && (oMarked.parse || (oMarked.marked && oMarked.marked.parse));
         const bHasPurify = oPurify && typeof oPurify.sanitize === "function";
         let sSafe;

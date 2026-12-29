@@ -1,16 +1,16 @@
 sap.ui.define([
     "./BaseController",
     "sap/ui/model/json/JSONModel",
-    "../lib/marked.umd",
-    "../lib/purify.min"
-], function (BaseController, JSONModel, markedMod, DOMPurifyMod) {
+    "marked",
+    "dompurify"
+], function (BaseController, JSONModel, markedLib, DOMPurifyLib) {
     "use strict";
 
     function toHtml(sMarkdown) {
         if (!sMarkdown) return "";
         const sRaw = String(sMarkdown);
-        const oPurify = DOMPurifyMod || window.DOMPurify;
-        const oMarked = markedMod || window.marked;
+        const oPurify = (DOMPurifyLib && (DOMPurifyLib.default || DOMPurifyLib)) || window.DOMPurify;
+        const oMarked = (markedLib && (markedLib.default || markedLib)) || window.marked;
         const fnParse = oMarked && (oMarked.parse || (oMarked.marked && oMarked.marked.parse));
         if (oPurify && typeof oPurify.sanitize === "function" && typeof fnParse === "function") {
             return oPurify.sanitize(fnParse(sRaw, { gfm: true, breaks: true }));
