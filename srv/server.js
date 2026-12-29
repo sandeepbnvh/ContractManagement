@@ -69,8 +69,10 @@ cds.on('bootstrap', (app) => {
     });
 
     registerAiStreamRoute(app, customAuth);
-    if (fs.existsSync(path.join(uiDist, 'thirdparty'))) {
-        app.use('/thirdparty', express.static(path.join(uiDist, 'thirdparty')));
+    const uiThirdParty = path.join(uiDist, 'thirdparty');
+    if (fs.existsSync(uiThirdParty)) {
+        app.use('/thirdparty', express.static(uiThirdParty));
+        app.use('/contractmanagementui/thirdparty', express.static(uiThirdParty));
     }
     app.use('/', express.static(uiDir));
 });
