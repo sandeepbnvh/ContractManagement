@@ -329,27 +329,79 @@ sap.ui.define([
             this._scrollToBottom();
 
             try {
-                const oRes = await fetch("/odata/v4/analytics/askAssistant", {
+                const oRes = await fetch("/api/assistant/stream", {
                     method: "POST",
                     headers: this.getAuthHeaders(),
                     body: JSON.stringify({ prompt: sPrompt, history: aHistory })
                 });
-                const oData = await oRes.json();
+
                 if (!oRes.ok) {
-                    throw new Error((oData && oData.error && oData.error.message) || "AI request failed");
+                    const oErrData = await oRes.json().catch(() => ({}));
+                    throw new Error((oErrData && oErrData.error && oErrData.error.message) || "AI request failed");
                 }
 
-                const sMode = oData.mode || "Live";
+                // Append placeholder assistant bubble and stream SSE chunks live
+                const iBotIdx = aMsgs.length;
                 aMsgs.push({
                     isUser: false,
                     sender: "ContractIQ Assistant",
-                    mode: sMode,
-                    rawText: oData.answer || "",
-                    htmlText: toHtml(oData.answer || "")
+                    mode: "Streaming...",
+                    rawText: "",
+                    htmlText: ""
                 });
                 oAiModel.setProperty("/messages", aMsgs);
+
+                let sFullText = "";
+                let sMode = "Live";
+                if (oRes.body && typeof oRes.body.getReader === "function") {
+                    const oReader = oRes.body.getReader();
+                    const oDecoder = new TextDecoder();
+                    let sBuffer = "";
+
+                    while (true) {
+                        const { value, done } = await oReader.read();
+                        if (done) break;
+                        sBuffer += oDecoder.decode(value, { stream: true });
+                        const aEvents = sBuffer.split("\n\n");
+                        sBuffer = aEvents.pop() || "";
+
+                        for (const sEvt of aEvents) {
+                            const aLines = sEvt.split("\n");
+                            const sEventLine = aLines.find(l => l.startsWith("event:"));
+                            const sDataLine = aLines.find(l => l.startsWith("data:"));
+                            if (!sDataLine) continue;
+                            const sEventName = sEventLine ? sEventLine.slice(6).trim() : "message";
+                            let oPayload = {};
+                            try {
+                                oPayload = JSON.parse(sDataLine.slice(5).trim());
+                            } catch {
+                                continue;
+                            }
+                            if (sEventName === "chunk" && oPayload.text) {
+                                sFullText += oPayload.text;
+                                oAiModel.setProperty(`/messages/${iBotIdx}/rawText`, sFullText);
+                                oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText));
+                                this._scrollToBottom();
+                            } else if (sEventName === "done") {
+                                if (oPayload.answer) sFullText = oPayload.answer;
+                                if (oPayload.mode) sMode = oPayload.mode;
+                                oAiModel.setProperty(`/messages/${iBotIdx}/rawText`, sFullText);
+                                oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText));
+                                oAiModel.setProperty(`/messages/${iBotIdx}/mode`, sMode);
+                            }
+                        }
+                    }
+                } else {
+                    const oData = await oRes.json();
+                    sFullText = oData.answer || "";
+                    sMode = oData.mode || "Live";
+                    oAiModel.setProperty(`/messages/${iBotIdx}/rawText`, sFullText);
+                    oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText));
+                    oAiModel.setProperty(`/messages/${iBotIdx}/mode`, sMode);
+                }
+
                 oAiModel.setProperty("/lastMode", sMode);
-                this._persistCurrentSession(aMsgs, sMode);
+                this._persistCurrentSession(oAiModel.getProperty("/messages"), sMode);
             } catch (err) {
                 MessageToast.show(err.message || "Failed to query ContractIQ Assistant");
             } finally {

@@ -18,6 +18,8 @@ const cds = require('@sap/cds');
 const { logError } = require('./handlers/logger');
 const { startDailyScheduler } = require('./handlers/daily-jobs');
 const { isUniqueConstraintError, isForeignKeyError } = require('./lib/errors');
+const customAuth = require('./custom-auth');
+const { registerAiStreamRoute } = require('./handlers/ai-assistant-handler');
 
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
 // otherwise webapp/).
@@ -66,6 +68,7 @@ cds.on('bootstrap', (app) => {
         }
     });
 
+    registerAiStreamRoute(app, customAuth);
     app.use('/', express.static(uiDir));
 });
 

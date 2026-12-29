@@ -90,10 +90,12 @@ module.exports = (req, res, next) => {
                         businessPartnerId: user.businessPartner_ID || null
                     }
                 });
-                req.user = cds.context.user = appUser;
+                req.user = appUser;
+                if (cds.context) cds.context.user = appUser;
             } else {
                 // Delegate enforcement of @requires / @restrict to CAP's authorization layer
-                req.user = cds.context.user = cds.User.anonymous;
+                req.user = cds.User.anonymous;
+                if (cds.context) cds.context.user = cds.User.anonymous;
             }
 
             next();
