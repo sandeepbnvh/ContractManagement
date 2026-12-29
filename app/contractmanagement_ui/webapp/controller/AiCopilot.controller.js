@@ -1,10 +1,8 @@
 sap.ui.define([
     "./BaseController",
     "sap/ui/model/json/JSONModel",
-    "sap/m/MessageToast",
-    "marked",
-    "dompurify"
-], function (BaseController, JSONModel, MessageToast, markedLib, DOMPurifyLib) {
+    "sap/m/MessageToast"
+], function (BaseController, JSONModel, MessageToast) {
     "use strict";
 
     function escapeHtml(sText) {
@@ -16,21 +14,14 @@ sap.ui.define([
             .replace(/'/g, "&#39;");
     }
 
-    function toHtml(sMarkdown) {
+    function toHtml(sMarkdown, sBackendHtml) {
+        if (sBackendHtml) {
+            return `<div class="ciqAssistantBody">${sBackendHtml}</div>`;
+        }
         if (!sMarkdown) return "";
         const sRaw = String(sMarkdown);
-        const oPurify = (DOMPurifyLib && (DOMPurifyLib.default || DOMPurifyLib)) || window.DOMPurify;
-        const oMarked = (markedLib && (markedLib.default || markedLib)) || window.marked;
-        const fnParse = oMarked && (oMarked.parse || (oMarked.marked && oMarked.marked.parse));
-        const bHasPurify = oPurify && typeof oPurify.sanitize === "function";
-        let sSafe;
-        if (bHasPurify && typeof fnParse === "function") {
-            sSafe = oPurify.sanitize(fnParse(sRaw, { gfm: true, breaks: true }));
-        } else {
-            // Fail closed: never render unsanitized HTML when DOMPurify is unavailable
-            sSafe = escapeHtml(sRaw).replace(/\n/g, "<br/>");
-        }
-        return `<div class="ciqAssistantBody">${sSafe}</div>`;
+        // Fail closed: escape raw text when backend-sanitized HTML is not supplied
+        return `<div class="ciqAssistantBody">${escapeHtml(sRaw).replace(/\n/g, "<br/>")}</div>`;
     }
 
     function fmtUpdated(nTs) {
@@ -382,13 +373,13 @@ sap.ui.define([
                             if (sEventName === "chunk" && oPayload.text) {
                                 sFullText += oPayload.text;
                                 oAiModel.setProperty(`/messages/${iBotIdx}/rawText`, sFullText);
-                                oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText));
+                                oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText, oPayload.html));
                                 this._scrollToBottom();
                             } else if (sEventName === "done") {
                                 if (oPayload.answer) sFullText = oPayload.answer;
                                 if (oPayload.mode) sMode = oPayload.mode;
                                 oAiModel.setProperty(`/messages/${iBotIdx}/rawText`, sFullText);
-                                oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText));
+                                oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText, oPayload.html));
                                 oAiModel.setProperty(`/messages/${iBotIdx}/mode`, sMode);
                             }
                         }
@@ -398,7 +389,7 @@ sap.ui.define([
                     sFullText = oData.answer || "";
                     sMode = oData.mode || "Live";
                     oAiModel.setProperty(`/messages/${iBotIdx}/rawText`, sFullText);
-                    oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText));
+                    oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText, oData.html));
                     oAiModel.setProperty(`/messages/${iBotIdx}/mode`, sMode);
                 }
 

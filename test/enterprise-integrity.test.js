@@ -34,13 +34,17 @@ describe('Enterprise Security & Config Hardening Checks', () => {
         assert.ok(!/\|resetPassword(\||\))/.test(publicAuth.source), 'Admin resetPassword must NOT be unauthenticated');
     });
 
-    it('AiCopilot fails closed without DOMPurify', () => {
-        const src = fs.readFileSync(
+    it('AiCopilot fails closed and backend sanitizes rendered Markdown HTML', () => {
+        const uiSrc = fs.readFileSync(
             path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'webapp', 'controller', 'AiCopilot.controller.js'),
             'utf8'
         );
-        assert.match(src, /bHasPurify/);
-        assert.match(src, /escapeHtml\(sRaw\)/);
+        const srvSrc = fs.readFileSync(
+            path.resolve(__dirname, '..', 'srv', 'handlers', 'ai-assistant-handler.js'),
+            'utf8'
+        );
+        assert.match(uiSrc, /escapeHtml\(sRaw\)/);
+        assert.match(srvSrc, /sanitizeHtml\(/);
     });
 
     it('TimesheetsObjectPage checks Role (not only userType)', () => {

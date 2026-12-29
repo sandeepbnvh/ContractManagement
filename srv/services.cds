@@ -245,6 +245,7 @@ service AnalyticsService {
         }
     ) returns {
         answer    : String;
+        html      : String;
         mode      : String;
         highlights: array of {
             label : String;

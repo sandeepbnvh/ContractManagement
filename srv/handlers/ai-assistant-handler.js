@@ -2,11 +2,30 @@
 
 const cds = require('@sap/cds');
 const { GoogleGenAI } = require('@google/genai');
+const { marked } = require('marked');
+const sanitizeHtml = require('sanitize-html');
 const {
     validateInputGuardrails,
     sanitizeOutputGuardrails,
     GUARDRAIL_SYSTEM_RULES
 } = require('./ai-guardrails');
+
+const ALLOWED_HTML_TAGS = sanitizeHtml.defaults.allowedTags.concat([
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'pre', 'code'
+]);
+
+function renderMarkdownHtml(markdown) {
+    if (!markdown) return '';
+    const parsed = marked.parse(String(markdown), { gfm: true, breaks: true });
+    return sanitizeHtml(parsed, {
+        allowedTags: ALLOWED_HTML_TAGS,
+        allowedAttributes: {
+            a: ['href', 'name', 'target', 'rel'],
+            th: ['align'],
+            td: ['align']
+        }
+    });
+}
 
 function buildGeminiSystemInstruction(contextSnapshot) {
     return `You are ContractIQ Assistant, an expert enterprise Contract Management AI. Answer ANY question related to contract management, vendors, customers, projects, consultant staffing/assignments, purchase orders, timesheets, billing, AR/AP invoices, margins, renewals, risk, compliance, and governance.\n\n${GUARDRAIL_SYSTEM_RULES}\n\nLive Context:\n${JSON.stringify(contextSnapshot)}`;
@@ -334,9 +353,11 @@ async function prepareAssistantExecution(rawPrompt, rawHistory, user) {
 }
 
 function registerAiAssistantHandlers(srv) {
+    const withHtml = (res) => ({ ...res, html: renderMarkdownHtml(res.answer) });
+
     srv.on('askAssistant', async (req) => {
         const ctx = await prepareAssistantExecution(req.data?.prompt, req.data?.history, req.user);
-        if (ctx.earlyResult) return ctx.earlyResult;
+        if (ctx.earlyResult) return withHtml(ctx.earlyResult);
         if (ctx.error) return req.error(ctx.error.code, ctx.error.message);
 
         const { prompt, contextSnapshot, historyTurns, highlights, buildFallbackAnswer } = ctx;
@@ -362,7 +383,7 @@ function registerAiAssistantHandlers(srv) {
                     config: { systemInstruction: buildGeminiSystemInstruction(contextSnapshot), temperature: 0.2 }
                 });
                 if (response?.text) {
-                    return { answer: sanitizeOutputGuardrails(response.text), mode, highlights };
+                    return withHtml({ answer: sanitizeOutputGuardrails(response.text), mode, highlights });
                 }
             } catch {
                 // Fall back below
@@ -387,7 +408,7 @@ function registerAiAssistantHandlers(srv) {
                 if (aiRes.ok) {
                     const data = await aiRes.json();
                     const answer = data.choices?.[0]?.message?.content;
-                    if (answer) return { answer: sanitizeOutputGuardrails(answer), mode: `cap-llm-openai (${model})`, highlights };
+                    if (answer) return withHtml({ answer: sanitizeOutputGuardrails(answer), mode: `cap-llm-openai (${model})`, highlights });
                 }
             } catch {
                 // Fall back below
@@ -411,18 +432,18 @@ function registerAiAssistantHandlers(srv) {
                 if (aiRes.ok) {
                     const data = await aiRes.json();
                     const answer = data.content?.[0]?.text;
-                    if (answer) return { answer: sanitizeOutputGuardrails(answer), mode: 'cap-llm-anthropic', highlights };
+                    if (answer) return withHtml({ answer: sanitizeOutputGuardrails(answer), mode: 'cap-llm-anthropic', highlights });
                 }
             } catch {
                 // Fall back below
             }
         }
 
-        return {
+        return withHtml({
             answer: buildFallbackAnswer(),
             mode: 'cap-cql-live (MCP enabled)',
             highlights
-        };
+        });
     });
 }
 
@@ -453,8 +474,9 @@ function registerAiStreamRoute(app, authMiddleware) {
         };
 
         if (ctx.earlyResult) {
-            sendEvent('chunk', { text: ctx.earlyResult.answer });
-            sendEvent('done', ctx.earlyResult);
+            const html = renderMarkdownHtml(ctx.earlyResult.answer);
+            sendEvent('chunk', { text: ctx.earlyResult.answer, html });
+            sendEvent('done', { ...ctx.earlyResult, html });
             return res.end();
         }
 
@@ -483,12 +505,14 @@ function registerAiStreamRoute(app, authMiddleware) {
                     const text = chunk?.text;
                     if (text) {
                         fullText += text;
-                        sendEvent('chunk', { text });
+                        sendEvent('chunk', { text, html: renderMarkdownHtml(fullText) });
                     }
                 }
                 if (fullText) {
+                    const safeAnswer = sanitizeOutputGuardrails(fullText);
                     sendEvent('done', {
-                        answer: sanitizeOutputGuardrails(fullText),
+                        answer: safeAnswer,
+                        html: renderMarkdownHtml(safeAnswer),
                         mode,
                         highlights
                     });
@@ -501,13 +525,16 @@ function registerAiStreamRoute(app, authMiddleware) {
 
         const fallback = buildFallbackAnswer();
         const tokens = fallback.match(/\S+\s*/g) || [fallback];
+        let acc = '';
         for (const tok of tokens) {
             if (res.writableEnded) break;
-            sendEvent('chunk', { text: tok });
+            acc += tok;
+            sendEvent('chunk', { text: tok, html: renderMarkdownHtml(acc) });
             await new Promise(r => setTimeout(r, 18));
         }
         sendEvent('done', {
             answer: fallback,
+            html: renderMarkdownHtml(fallback),
             mode: 'cap-cql-live (MCP enabled)',
             highlights
         });

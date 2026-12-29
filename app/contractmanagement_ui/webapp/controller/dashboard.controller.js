@@ -1,21 +1,13 @@
 sap.ui.define([
     "./BaseController",
-    "sap/ui/model/json/JSONModel",
-    "marked",
-    "dompurify"
-], function (BaseController, JSONModel, markedLib, DOMPurifyLib) {
+    "sap/ui/model/json/JSONModel"
+], function (BaseController, JSONModel) {
     "use strict";
 
-    function toHtml(sMarkdown) {
+    function toHtml(sMarkdown, sBackendHtml) {
+        if (sBackendHtml) return sBackendHtml;
         if (!sMarkdown) return "";
-        const sRaw = String(sMarkdown);
-        const oPurify = (DOMPurifyLib && (DOMPurifyLib.default || DOMPurifyLib)) || window.DOMPurify;
-        const oMarked = (markedLib && (markedLib.default || markedLib)) || window.marked;
-        const fnParse = oMarked && (oMarked.parse || (oMarked.marked && oMarked.marked.parse));
-        if (oPurify && typeof oPurify.sanitize === "function" && typeof fnParse === "function") {
-            return oPurify.sanitize(fnParse(sRaw, { gfm: true, breaks: true }));
-        }
-        return sRaw
+        return String(sMarkdown)
             .replace(/&/g, "&amp;")
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")
@@ -107,7 +99,7 @@ sap.ui.define([
                 const oData = await oRes.json();
                 if (oRes.ok && oData.answer) {
                     oModel.setProperty("/aiMode", oData.mode || "AI Live");
-                    oModel.setProperty("/aiSummaryHtml", toHtml(oData.answer));
+                    oModel.setProperty("/aiSummaryHtml", toHtml(oData.answer, oData.html));
                 }
             } catch {
                 oModel.setProperty("/aiSummaryHtml", "Unable to load AI insight right now.");

@@ -24,7 +24,8 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pino": "^10.4.0",
-    "rate-limiter-flexible": "^11.10.0"
+    "rate-limiter-flexible": "^11.10.0",
+    "sanitize-html": "^2.19.0"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^3.1.3",
