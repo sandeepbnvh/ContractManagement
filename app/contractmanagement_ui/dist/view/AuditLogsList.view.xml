@@ -14,7 +14,7 @@
         <f:content>
             <VBox class="sapUiSmallMargin">
                 <smartTable:SmartTable id="auditSmartTable" entitySet="AuditLogs" smartFilterId="auditFilterBar"
-                    tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                    tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
                     showRowCount="true" enableAutoBinding="true"
                     initiallyVisibleFields="entity,attribute,valueChangedFrom,valueChangedTo,modification,createdBy"
                     header="Change History"/>

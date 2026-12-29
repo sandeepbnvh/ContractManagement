@@ -14,7 +14,7 @@
         <f:content>
             <VBox class="sapUiSmallMargin">
                 <smartTable:SmartTable id="viSmartTable" entitySet="VendorInvoices" smartFilterId="viFilterBar"
-                    tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                    tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
                     showRowCount="true" enableAutoBinding="true" requestAtLeastFields="ID,statusCriticality"
                     initiallyVisibleFields="invoiceNumber,vendorInvoiceRef,totalAmount,currency_code,dueDate,status_code"
                     header="Vendor Invoices">

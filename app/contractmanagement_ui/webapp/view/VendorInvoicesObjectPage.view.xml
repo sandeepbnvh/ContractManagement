@@ -83,7 +83,7 @@
             <uxap:ObjectPageSection titleUppercase="false" title="Vendor Invoice Items" visible="{= !${ui>/isNew} }">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartTable:SmartTable id="viItemsTable" entitySet="VendorInvoiceItems" tableBindingPath="items"
-                        tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                        tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
                         showRowCount="true" enableAutoBinding="true"
                         initiallyVisibleFields="itemNumber,description,amount,vendorPOItem_ID"
                         header="Vendor Invoice Items">

@@ -55,7 +55,7 @@
             <uxap:ObjectPageSection titleUppercase="false" title="Project Assignments" visible="{= !${ui>/isNew} }">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartTable:SmartTable id="projAssignmentsTable" entitySet="ProjectAssignments" tableBindingPath="assignments"
-                        tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                        tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
                         showRowCount="true" enableAutoBinding="true"
                         initiallyVisibleFields="consultant_ID,startDate,endDate,customSellRate,customBuyRate,currency_code"
                         header="Assigned Consultants">

@@ -14,7 +14,7 @@
         <f:content>
             <VBox class="sapUiSmallMargin">
                 <smartTable:SmartTable id="usersSmartTable" entitySet="Users" smartFilterId="usersFilterBar"
-                    tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                    tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
                     showRowCount="true" enableAutoBinding="true" requestAtLeastFields="ID"
                     initiallyVisibleFields="username,email,userType_code"
                     header="Users">

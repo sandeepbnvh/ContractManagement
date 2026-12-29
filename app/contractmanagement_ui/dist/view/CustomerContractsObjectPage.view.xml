@@ -60,7 +60,7 @@
             <uxap:ObjectPageSection titleUppercase="false" title="Contract Line Items" visible="{= !${ui>/isNew} }">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartTable:SmartTable id="ccItemsTable" entitySet="CustomerContractItems" tableBindingPath="items"
-                        tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                        tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
                         showRowCount="true" enableAutoBinding="true"
                         initiallyVisibleFields="itemNumber,description,billingModel,targetValue,currency_code"
                         header="Contract Items">
@@ -80,7 +80,7 @@
             <uxap:ObjectPageSection titleUppercase="false" title="Customer Purchase Orders" visible="{= !${ui>/isNew} }">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartTable:SmartTable id="ccPOsTable" entitySet="CustomerPOs" tableBindingPath="customerPOs"
-                        tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                        tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
                         showRowCount="true" enableAutoBinding="true"
                         initiallyVisibleFields="poNumber,date,status_code"
                         header="Customer POs">

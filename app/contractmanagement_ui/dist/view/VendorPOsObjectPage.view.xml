@@ -43,7 +43,7 @@
             <uxap:ObjectPageSection titleUppercase="false" title="PO Line Items" visible="{= !${ui>/isNew} }">
                 <uxap:subSections><uxap:ObjectPageSubSection>
                     <smartTable:SmartTable id="vpoItemsTable" entitySet="VendorPOItems" tableBindingPath="items"
-                        tableType="ResponsiveTable" useExportToExcel="true" useVariantManagement="false" useTablePersonalisation="true"
+                        tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
                         showRowCount="true" enableAutoBinding="true"
                         initiallyVisibleFields="itemNumber,orderedAmount,currency_code,poType_code,project_ID"
                         header="Vendor PO Items">
