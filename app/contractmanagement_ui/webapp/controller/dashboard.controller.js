@@ -368,30 +368,35 @@ sap.ui.define([
                         header: {
                             type: "Numeric",
                             title: "Financial Cash Flow (AR vs AP)",
-                            subTitle: "Invoiced revenue vs supplier costs",
+                            subtitle: "Invoiced revenue vs supplier costs",
                             unitOfMeasurement: "INR",
                             mainIndicator: { number: this._fmtMoney(nSpread), unit: "Net", state: nSpread >= 0 ? "Good" : "Error" },
                             status: { text: "Live", state: nSpread >= 0 ? "Success" : "Error" }
                         },
                         content: {
-                            chartType: "Column",
-                            legend: { visible: true, position: "Bottom", alignment: "Center" },
-                            plotArea: { dataLabel: { visible: true } },
-                            title: { text: "AR vs AP (INR)", visible: false },
-                            measureAxis: "valueAxis",
-                            dimensionAxis: "categoryAxis",
-                            data: {
-                                json: [
-                                    { Category: "Customer AR", Amount: nAR },
-                                    { Category: "Vendor AP", Amount: nAP },
-                                    { Category: "Net Margin", Amount: nSpread }
-                                ]
+                            chartType: "column",
+                            chartProperties: {
+                                legendGroup: { position: "bottom", alignment: "center" },
+                                plotArea: { dataLabel: { visible: true } },
+                                categoryAxis: { title: { visible: false } },
+                                valueAxis: { title: { visible: false } },
+                                title: { text: "AR vs AP (INR)", visible: false }
                             },
-                            dimensions: [{ label: "Category", value: "{Category}" }],
-                            measures: [{ label: "Amount", value: "{Amount}" }],
+                            data: {
+                                json: {
+                                    list: [
+                                        { Category: "Customer AR", Amount: nAR },
+                                        { Category: "Vendor AP", Amount: nAP },
+                                        { Category: "Net Margin", Amount: nSpread }
+                                    ]
+                                },
+                                path: "/list"
+                            },
+                            dimensions: [{ name: "Category", value: "{Category}" }],
+                            measures: [{ name: "Amount", value: "{Amount}" }],
                             feeds: [
-                                { uid: "valueAxis", type: "Measure", values: ["Amount"] },
-                                { uid: "categoryAxis", type: "Dimension", values: ["Category"] }
+                                { type: "Dimension", uid: "categoryAxis", values: ["Category"] },
+                                { type: "Measure", uid: "valueAxis", values: ["Amount"] }
                             ]
                         }
                     }
