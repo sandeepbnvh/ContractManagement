@@ -50,13 +50,19 @@ sap.ui.define([
             const oModel = this.getView().getModel("reportsModel");
             oModel.setProperty("/isConsultant", bIsConsultant);
 
-            // Rebind visible OData V2 SmartTables
+            // Rebind visible OData V2 SmartTables & SmartCharts
             const oContractsST = this.byId("repContractsSmartTable");
             const oProjectsST = this.byId("repProjectsSmartTable");
             const oTimesheetsST = this.byId("repTimesheetsSmartTable");
             if (!bIsConsultant && oContractsST && oContractsST.rebindTable) oContractsST.rebindTable(true);
             if (bIsConsultant && oProjectsST && oProjectsST.rebindTable) oProjectsST.rebindTable(true);
             if (oTimesheetsST && oTimesheetsST.rebindTable) oTimesheetsST.rebindTable(true);
+
+            if (!bIsConsultant) {
+                this.byId("repContractsSmartChart")?.rebindChart?.();
+                this.byId("repArSmartChart")?.rebindChart?.();
+            }
+            this.byId("repTimesheetsSmartChart")?.rebindChart?.();
 
             this.getView().setBusy(true);
             try {

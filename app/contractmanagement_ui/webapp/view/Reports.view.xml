@@ -104,7 +104,7 @@
                         <VBox class="repCard" renderType="Bare">
                             <smartchart:SmartChart id="repContractsSmartChart"
                                 entitySet="CustomerContracts"
-                                enableAutoBinding="true"
+                                enableAutoBinding="false"
                                 useVariantManagement="false"
                                 persistencyKey="SC_Reports_CC"
                                 header="Customer Contract Value by Status"
@@ -116,7 +116,7 @@
                         <VBox class="repCard" renderType="Bare">
                             <smartchart:SmartChart id="repArSmartChart"
                                 entitySet="CustomerInvoices"
-                                enableAutoBinding="true"
+                                enableAutoBinding="false"
                                 useVariantManagement="false"
                                 persistencyKey="SC_Reports_AR"
                                 header="Customer Invoices (AR) by Status"
@@ -176,7 +176,7 @@
                 <VBox class="repCard" renderType="Bare">
                     <smartchart:SmartChart id="repTimesheetsSmartChart"
                         entitySet="Timesheets"
-                        enableAutoBinding="true"
+                        enableAutoBinding="false"
                         useVariantManagement="false"
                         persistencyKey="SC_Reports_TS"
                         header="Logged Hours by Status"

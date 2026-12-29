@@ -327,8 +327,13 @@ sap.ui.define([
                 oDash.setProperty("/vendContractsSub", `${aVC.length} Agreements →`);
                 oDash.setProperty("/projectsSub", `${oKpi.totalProjects ?? aPrj.length} Total Projects →`);
 
-                // Charts (scContractsChart, scVendorContractsChart, scArInvoicesChart, scApInvoicesChart)
-                // are driven declaratively by CDS @UI.Chart & @Aggregation.ApplySupported annotations.
+                // Rebind annotation-driven SmartCharts after auth & model assignment
+                ["scContractsChart", "scVendorContractsChart", "scArInvoicesChart", "scApInvoicesChart"].forEach((sId) => {
+                    const oChart = this.byId(sId);
+                    if (oChart && typeof oChart.rebindChart === "function") {
+                        oChart.rebindChart();
+                    }
+                });
 
                 // 3. Table Integration Card — Customer Contracts Portfolio
                 this.byId("cardCustContracts")?.setManifest({

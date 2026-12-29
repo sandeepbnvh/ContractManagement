@@ -172,7 +172,7 @@
                         <VBox class="repCard" renderType="Bare">
                             <smartchart:SmartChart id="scContractsChart"
                                 entitySet="CustomerContracts"
-                                enableAutoBinding="true"
+                                enableAutoBinding="false"
                                 useVariantManagement="false"
                                 persistencyKey="SC_Dashboard_CC"
                                 header="Customer Contract Value by Status"
@@ -184,7 +184,7 @@
                         <VBox class="repCard" renderType="Bare">
                             <smartchart:SmartChart id="scVendorContractsChart"
                                 entitySet="VendorContracts"
-                                enableAutoBinding="true"
+                                enableAutoBinding="false"
                                 useVariantManagement="false"
                                 persistencyKey="SC_Dashboard_VC"
                                 header="Vendor Contract Limit by Status"
@@ -196,7 +196,7 @@
                         <VBox class="repCard" renderType="Bare">
                             <smartchart:SmartChart id="scArInvoicesChart"
                                 entitySet="CustomerInvoices"
-                                enableAutoBinding="true"
+                                enableAutoBinding="false"
                                 useVariantManagement="false"
                                 persistencyKey="SC_Dashboard_AR"
                                 header="Customer Invoices (AR) by Status"
@@ -208,7 +208,7 @@
                         <VBox class="repCard" renderType="Bare">
                             <smartchart:SmartChart id="scApInvoicesChart"
                                 entitySet="VendorInvoices"
-                                enableAutoBinding="true"
+                                enableAutoBinding="false"
                                 useVariantManagement="false"
                                 persistencyKey="SC_Dashboard_AP"
                                 header="Vendor Invoices (AP) by Status"
