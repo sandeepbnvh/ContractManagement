@@ -6,18 +6,11 @@ sap.ui.define([
 ], function (BaseController, JSONModel, markedMod, DOMPurifyMod) {
     "use strict";
 
-    let _markedLib = markedMod || null;
-    if (!_markedLib && typeof sap !== "undefined" && sap.ui && sap.ui.require) {
-        sap.ui.require(["marked"], function (m) {
-            _markedLib = m;
-        });
-    }
-
     function toHtml(sMarkdown) {
         if (!sMarkdown) return "";
         const sRaw = String(sMarkdown);
         const oPurify = DOMPurifyMod || window.DOMPurify;
-        const oMarked = _markedLib || window.marked;
+        const oMarked = markedMod || window.marked;
         const fnParse = oMarked && (oMarked.parse || (oMarked.marked && oMarked.marked.parse));
         if (oPurify && typeof oPurify.sanitize === "function" && typeof fnParse === "function") {
             return oPurify.sanitize(fnParse(sRaw, { gfm: true, breaks: true }));
