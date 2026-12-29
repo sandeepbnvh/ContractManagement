@@ -85,7 +85,7 @@
                                         <HBox alignItems="Start" visible="{= !${aiModel>isUser} }" class="ciqAssistantMsg" renderType="Bare">
                                             <Avatar src="sap-icon://ai" displaySize="XS" displayShape="Circle" class="ciqBotAvatar sapUiSmallMarginEnd sapUiTinyMarginTop"/>
                                             <VBox renderType="Bare">
-                                                <core:HTML content="{aiModel>htmlText}"/>
+                                                <core:HTML preferDOM="false" content="{aiModel>htmlText}"/>
                                                 <HBox alignItems="Center" class="ciqMsgActions" renderType="Bare">
                                                     <Button icon="sap-icon://copy" type="Transparent" tooltip="Copy response" press="onCopyMessage"/>
                                                 </HBox>

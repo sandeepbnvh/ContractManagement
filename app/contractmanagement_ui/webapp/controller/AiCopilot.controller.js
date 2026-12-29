@@ -349,7 +349,7 @@ sap.ui.define([
                     sender: "ContractIQ Assistant",
                     mode: "Streaming...",
                     rawText: "",
-                    htmlText: ""
+                    htmlText: "<div class=\"ciqAssistantBody\"></div>"
                 });
                 oAiModel.setProperty("/messages", aMsgs);
 
