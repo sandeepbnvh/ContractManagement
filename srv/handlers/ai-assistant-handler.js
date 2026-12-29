@@ -29,7 +29,7 @@ function renderMarkdownHtml(markdown) {
 
 function buildGeminiSystemInstruction(contextSnapshot) {
     return `You are ContractIQ Assistant, an expert enterprise Contract Management AI. Answer ANY question related to contract management, vendors, customers, projects, consultant staffing/assignments, purchase orders, timesheets, billing, AR/AP invoices, margins, renewals, risk, compliance, and governance.
-When the user asks for a chart, graph, plot, or visual comparison, ALSO include a fenced \`\`\`chart JSON block using ONLY exact numbers from Live Context in this format:
+When the user asks for a chart, graph, plot, or visual comparison, ALSO include a fenced \`\`\`chart JSON block using ONLY exact numbers from Live Context in this format (choose chartType from "column", "bar", "pie", "donut", "line" matching what the user asked for):
 \`\`\`chart
 {"title":"Chart Title","chartType":"column","items":[{"label":"Category A","value":100},{"label":"Category B","value":200}]}
 \`\`\`
@@ -40,21 +40,33 @@ Live Context:
 ${JSON.stringify(contextSnapshot)}`;
 }
 
+const VALID_CHART_TYPES = new Set(['column', 'bar', 'pie', 'donut', 'line']);
+
+function detectRequestedChartType(prompt) {
+    const q = String(prompt || '').toLowerCase();
+    if (/\bpie\b/.test(q)) return 'pie';
+    if (/\b(donut|doughnut)\b/.test(q)) return 'donut';
+    if (/\bbar\b/.test(q)) return 'bar';
+    if (/\b(line|trend)\b/.test(q)) return 'line';
+    return null;
+}
+
 function buildAutoChart(prompt, contextSnapshot) {
     const q = String(prompt || '').toLowerCase();
-    const wantsChart = /\b(chart|graph|visual|plot|diagram|bar|pie|donut|graphical)\b/.test(q);
+    const wantsChart = /\b(chart|graph|visual|plot|diagram|bar|pie|donut|doughnut|line|graphical)\b/.test(q);
     if (!wantsChart) return null;
+    const chartType = detectRequestedChartType(q) || 'column';
 
     if (q.includes('invoice') || q.includes('ar') || q.includes('ap') || q.includes('cash') || q.includes('revenue')) {
         const ar = (contextSnapshot.customerInvoices || []).reduce((s, i) => s + Number(i.totalAmount || 0), 0);
         const ap = (contextSnapshot.vendorInvoices || []).reduce((s, i) => s + Number(i.totalAmount || 0), 0);
         return {
             title: 'Customer AR vs Vendor AP',
-            chartType: 'column',
+            chartType,
             items: [
                 { label: 'Customer AR', value: Number(ar.toFixed(2)) },
                 { label: 'Vendor AP', value: Number(ap.toFixed(2)) },
-                { label: 'Net Spread', value: Number((ar - ap).toFixed(2)) }
+                ...(chartType === 'pie' || chartType === 'donut' ? [] : [{ label: 'Net Spread', value: Number((ar - ap).toFixed(2)) }])
             ]
         };
     }
@@ -66,7 +78,7 @@ function buildAutoChart(prompt, contextSnapshot) {
             byStatus[k] = (byStatus[k] || 0) + Number(t.hoursWorked || 0);
         }
         const items = Object.entries(byStatus).map(([label, value]) => ({ label, value: Number(value.toFixed(2)) }));
-        return items.length ? { title: 'Timesheet Hours by Status', chartType: 'column', items } : null;
+        return items.length ? { title: 'Timesheet Hours by Status', chartType, items } : null;
     }
 
     if (q.includes('project')) {
@@ -76,7 +88,7 @@ function buildAutoChart(prompt, contextSnapshot) {
             byStatus[k] = (byStatus[k] || 0) + 1;
         }
         const items = Object.entries(byStatus).map(([label, value]) => ({ label, value }));
-        return items.length ? { title: 'Projects by Status', chartType: 'column', items } : null;
+        return items.length ? { title: 'Projects by Status', chartType, items } : null;
     }
 
     const byStatus = {};
@@ -85,22 +97,25 @@ function buildAutoChart(prompt, contextSnapshot) {
         byStatus[k] = (byStatus[k] || 0) + Number(c.totalValue || 0);
     }
     const items = Object.entries(byStatus).map(([label, value]) => ({ label, value: Number(value.toFixed(2)) }));
-    return items.length ? { title: 'Customer Contracts Value by Status', chartType: 'column', items } : null;
+    return items.length ? { title: 'Customer Contracts Value by Status', chartType, items } : null;
 }
 
 function extractChartFromAnswer(rawAnswer, prompt, contextSnapshot) {
     const text = String(rawAnswer || '');
     const match = /```chart\s*([\s\S]*?)```/i.exec(text);
+    const requestedType = detectRequestedChartType(prompt);
     if (match) {
         try {
             const parsed = JSON.parse(match[1].trim());
             if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
                 const cleanAnswer = text.replace(match[0], '').trim();
+                const rawType = String(parsed.chartType || '').toLowerCase();
+                const chartType = requestedType || (VALID_CHART_TYPES.has(rawType) ? rawType : 'column');
                 return {
                     answer: cleanAnswer || `Here is the chart for **${parsed.title || 'your data'}**:`,
                     chart: {
                         title: String(parsed.title || 'Chart'),
-                        chartType: 'column',
+                        chartType,
                         items: parsed.items
                             .filter(it => it && it.label !== undefined && Number.isFinite(Number(it.value)))
                             .slice(0, 12)

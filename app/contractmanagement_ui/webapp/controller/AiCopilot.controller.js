@@ -109,6 +109,8 @@ sap.ui.define([
                 rawText: m.rawText,
                 htmlText: m.htmlText || "",
                 hasChart: !!m.hasChart,
+                isPieChart: !!m.isPieChart,
+                chartType: m.chartType || "column",
                 chartTitle: m.chartTitle || "",
                 chartItems: Array.isArray(m.chartItems) ? m.chartItems : []
             }));
@@ -386,7 +388,10 @@ sap.ui.define([
                                 oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText, oPayload.html));
                                 oAiModel.setProperty(`/messages/${iBotIdx}/mode`, sMode);
                                 if (oPayload.chart && Array.isArray(oPayload.chart.items) && oPayload.chart.items.length) {
+                                    const sCT = oPayload.chart.chartType || "column";
                                     oAiModel.setProperty(`/messages/${iBotIdx}/hasChart`, true);
+                                    oAiModel.setProperty(`/messages/${iBotIdx}/chartType`, sCT);
+                                    oAiModel.setProperty(`/messages/${iBotIdx}/isPieChart`, sCT === "pie" || sCT === "donut");
                                     oAiModel.setProperty(`/messages/${iBotIdx}/chartTitle`, oPayload.chart.title || "Chart");
                                     oAiModel.setProperty(`/messages/${iBotIdx}/chartItems`, oPayload.chart.items);
                                 }
@@ -401,7 +406,10 @@ sap.ui.define([
                     oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText, oData.html));
                     oAiModel.setProperty(`/messages/${iBotIdx}/mode`, sMode);
                     if (oData.chart && Array.isArray(oData.chart.items) && oData.chart.items.length) {
+                        const sCT = oData.chart.chartType || "column";
                         oAiModel.setProperty(`/messages/${iBotIdx}/hasChart`, true);
+                        oAiModel.setProperty(`/messages/${iBotIdx}/chartType`, sCT);
+                        oAiModel.setProperty(`/messages/${iBotIdx}/isPieChart`, sCT === "pie" || sCT === "donut");
                         oAiModel.setProperty(`/messages/${iBotIdx}/chartTitle`, oData.chart.title || "Chart");
                         oAiModel.setProperty(`/messages/${iBotIdx}/chartItems`, oData.chart.items);
                     }
