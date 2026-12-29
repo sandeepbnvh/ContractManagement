@@ -7,6 +7,13 @@ sap.ui.define([
 ], function (BaseController, JSONModel, MessageToast, markedMod, DOMPurifyMod) {
     "use strict";
 
+    let _markedLib = markedMod || null;
+    if (!_markedLib && typeof sap !== "undefined" && sap.ui && sap.ui.require) {
+        sap.ui.require(["marked"], function (m) {
+            _markedLib = m;
+        });
+    }
+
     function escapeHtml(sText) {
         return String(sText)
             .replace(/&/g, "&amp;")
@@ -20,7 +27,7 @@ sap.ui.define([
         if (!sMarkdown) return "";
         const sRaw = String(sMarkdown);
         const oPurify = DOMPurifyMod || window.DOMPurify;
-        const oMarked = markedMod || (typeof sap !== "undefined" && sap.ui && sap.ui.require && sap.ui.require("marked")) || window.marked;
+        const oMarked = _markedLib || window.marked;
         const fnParse = oMarked && (oMarked.parse || (oMarked.marked && oMarked.marked.parse));
         const bHasPurify = oPurify && typeof oPurify.sanitize === "function";
         let sSafe;
@@ -229,7 +236,9 @@ sap.ui.define([
                 };
                 oRec.onerror = (event) => {
                     oAiModel.setProperty("/listening", false);
-                    if (event.error !== "aborted" && event.error !== "no-speech") {
+                    if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+                        MessageToast.show("Microphone access blocked. Please allow microphone permission in your browser.");
+                    } else if (event.error !== "aborted" && event.error !== "no-speech") {
                         MessageToast.show(`Voice input error: ${event.error}`);
                     }
                 };

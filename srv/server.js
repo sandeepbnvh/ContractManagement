@@ -51,7 +51,7 @@ cds.on('bootstrap', (app) => {
     }));
     app.use(cookieParser());
     app.use((_req, res, next) => {
-        res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
         next();
     });
 
