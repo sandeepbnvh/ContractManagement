@@ -68,6 +68,7 @@
 		}
 	},
 	"sap.ui5": {
+		"flexEnabled": false,
 		"rootView": {
 			"viewName": "contractmanagementui.view.App",
 			"type": "XML",
