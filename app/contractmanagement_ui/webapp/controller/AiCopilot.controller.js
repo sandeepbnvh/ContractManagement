@@ -1,8 +1,10 @@
 sap.ui.define([
     "./BaseController",
     "sap/ui/model/json/JSONModel",
-    "sap/m/MessageToast"
-], function (BaseController, JSONModel, MessageToast) {
+    "sap/m/MessageToast",
+    "../lib/marked.umd",
+    "../lib/purify.min"
+], function (BaseController, JSONModel, MessageToast, markedMod, DOMPurifyMod) {
     "use strict";
 
     function escapeHtml(sText) {
@@ -17,10 +19,13 @@ sap.ui.define([
     function toHtml(sMarkdown) {
         if (!sMarkdown) return "";
         const sRaw = String(sMarkdown);
-        const bHasPurify = window.DOMPurify && typeof window.DOMPurify.sanitize === "function";
+        const oPurify = DOMPurifyMod || window.DOMPurify;
+        const oMarked = markedMod || (typeof sap !== "undefined" && sap.ui && sap.ui.require && sap.ui.require("marked")) || window.marked;
+        const fnParse = oMarked && (oMarked.parse || (oMarked.marked && oMarked.marked.parse));
+        const bHasPurify = oPurify && typeof oPurify.sanitize === "function";
         let sSafe;
-        if (bHasPurify && window.marked && typeof window.marked.parse === "function") {
-            sSafe = window.DOMPurify.sanitize(window.marked.parse(sRaw, { gfm: true, breaks: true }));
+        if (bHasPurify && typeof fnParse === "function") {
+            sSafe = oPurify.sanitize(fnParse(sRaw, { gfm: true, breaks: true }));
         } else {
             // Fail closed: never render unsanitized HTML when DOMPurify is unavailable
             sSafe = escapeHtml(sRaw).replace(/\n/g, "<br/>");

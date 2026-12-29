@@ -1,12 +1,21 @@
 sap.ui.define([
     "./BaseController",
-    "sap/ui/model/json/JSONModel"
-], function (BaseController, JSONModel) {
+    "sap/ui/model/json/JSONModel",
+    "../lib/marked.umd",
+    "../lib/purify.min"
+], function (BaseController, JSONModel, markedMod, DOMPurifyMod) {
     "use strict";
 
     function toHtml(sMarkdown) {
         if (!sMarkdown) return "";
-        return String(sMarkdown)
+        const sRaw = String(sMarkdown);
+        const oPurify = DOMPurifyMod || window.DOMPurify;
+        const oMarked = markedMod || (typeof sap !== "undefined" && sap.ui && sap.ui.require && sap.ui.require("marked")) || window.marked;
+        const fnParse = oMarked && (oMarked.parse || (oMarked.marked && oMarked.marked.parse));
+        if (oPurify && typeof oPurify.sanitize === "function" && typeof fnParse === "function") {
+            return oPurify.sanitize(fnParse(sRaw, { gfm: true, breaks: true }));
+        }
+        return sRaw
             .replace(/&/g, "&amp;")
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")

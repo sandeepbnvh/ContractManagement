@@ -175,14 +175,6 @@
 				{
 					"uri": "css/style.css"
 				}
-			],
-			"js": [
-				{
-					"uri": "lib/marked.umd.js"
-				},
-				{
-					"uri": "lib/purify.min.js"
-				}
 			]
 		},
 		"routing": {
