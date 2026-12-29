@@ -251,6 +251,14 @@ service AnalyticsService {
             label : String;
             value : String;
         };
+        chart     : {
+            title     : String;
+            chartType : String;
+            items     : array of {
+                label : String;
+                value : Decimal(15, 2);
+            };
+        };
     };
 }
 

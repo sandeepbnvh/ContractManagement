@@ -106,7 +106,11 @@ sap.ui.define([
                 isUser: !!m.isUser,
                 sender: m.sender,
                 mode: m.mode,
-                rawText: m.rawText
+                rawText: m.rawText,
+                htmlText: m.htmlText || "",
+                hasChart: !!m.hasChart,
+                chartTitle: m.chartTitle || "",
+                chartItems: Array.isArray(m.chartItems) ? m.chartItems : []
             }));
 
             let oSession = sId ? aSessions.find(s => s.id === sId) : null;
@@ -381,6 +385,11 @@ sap.ui.define([
                                 oAiModel.setProperty(`/messages/${iBotIdx}/rawText`, sFullText);
                                 oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText, oPayload.html));
                                 oAiModel.setProperty(`/messages/${iBotIdx}/mode`, sMode);
+                                if (oPayload.chart && Array.isArray(oPayload.chart.items) && oPayload.chart.items.length) {
+                                    oAiModel.setProperty(`/messages/${iBotIdx}/hasChart`, true);
+                                    oAiModel.setProperty(`/messages/${iBotIdx}/chartTitle`, oPayload.chart.title || "Chart");
+                                    oAiModel.setProperty(`/messages/${iBotIdx}/chartItems`, oPayload.chart.items);
+                                }
                             }
                         }
                     }
@@ -391,6 +400,11 @@ sap.ui.define([
                     oAiModel.setProperty(`/messages/${iBotIdx}/rawText`, sFullText);
                     oAiModel.setProperty(`/messages/${iBotIdx}/htmlText`, toHtml(sFullText, oData.html));
                     oAiModel.setProperty(`/messages/${iBotIdx}/mode`, sMode);
+                    if (oData.chart && Array.isArray(oData.chart.items) && oData.chart.items.length) {
+                        oAiModel.setProperty(`/messages/${iBotIdx}/hasChart`, true);
+                        oAiModel.setProperty(`/messages/${iBotIdx}/chartTitle`, oData.chart.title || "Chart");
+                        oAiModel.setProperty(`/messages/${iBotIdx}/chartItems`, oData.chart.items);
+                    }
                 }
 
                 oAiModel.setProperty("/lastMode", sMode);
