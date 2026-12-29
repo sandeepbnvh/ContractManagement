@@ -76,14 +76,16 @@ annotate AnalyticsService.DashboardOverview with {
 
 // ─── 2. ContractingService: CustomerContracts & Items ────────────────────────
 annotate ContractingService.CustomerContracts with @(
+    Analytics.query            : true,
     Aggregation.ApplySupported : {
+        PropertyRestrictions   : true,
         Transformations        : [ 'aggregate', 'topcount', 'bottomcount', 'identity', 'concat', 'groupby', 'filter', 'top', 'skip', 'orderby', 'search' ],
         GroupableProperties    : [ status_code, currency_code, customer_ID, project_ID, startDate, endDate ],
         AggregatableProperties : [
             { Property : totalValue }
         ]
     },
-    UI.Chart #ContractValueByStatus : {
+    UI.Chart : {
         Title               : 'Customer Contract Value by Status',
         ChartType           : #Column,
         Dimensions          : [ status_code ],
@@ -135,14 +137,16 @@ annotate ContractingService.CustomerPOItems with {
 
 // ─── 3. ContractingService: VendorContracts & Items ──────────────────────────
 annotate ContractingService.VendorContracts with @(
+    Analytics.query            : true,
     Aggregation.ApplySupported : {
+        PropertyRestrictions   : true,
         Transformations        : [ 'aggregate', 'topcount', 'bottomcount', 'identity', 'concat', 'groupby', 'filter', 'top', 'skip', 'orderby', 'search' ],
         GroupableProperties    : [ status_code, currency_code, vendor_ID, project_ID, startDate, endDate ],
         AggregatableProperties : [
             { Property : valueLimit }
         ]
     },
-    UI.Chart #VendorValueByStatus : {
+    UI.Chart : {
         Title               : 'Vendor Contract Limit by Status',
         ChartType           : #Column,
         Dimensions          : [ status_code ],
@@ -194,7 +198,9 @@ annotate ContractingService.VendorPOItems with {
 
 // ─── 4. BillingService: CustomerInvoices & Items (AR & GST) ──────────────────
 annotate BillingService.CustomerInvoices with @(
+    Analytics.query            : true,
     Aggregation.ApplySupported : {
+        PropertyRestrictions   : true,
         Transformations        : [ 'aggregate', 'topcount', 'bottomcount', 'identity', 'concat', 'groupby', 'filter', 'top', 'skip', 'orderby', 'search' ],
         GroupableProperties    : [ status_code, documentType, supplyType, fiscalYear, currency_code, customer_ID, project_ID, dueDate ],
         AggregatableProperties : [
@@ -211,7 +217,7 @@ annotate BillingService.CustomerInvoices with @(
             { Property : outstandingAmount }
         ]
     },
-    UI.Chart #ARByStatus : {
+    UI.Chart : {
         Title               : 'Customer Invoices (AR) by Status',
         ChartType           : #Column,
         Dimensions          : [ status_code ],
@@ -277,7 +283,9 @@ annotate BillingService.CustomerInvoiceItems with {
 
 // ─── 5. BillingService: VendorInvoices & Items (AP, GST & TDS) ───────────────
 annotate BillingService.VendorInvoices with @(
+    Analytics.query            : true,
     Aggregation.ApplySupported : {
+        PropertyRestrictions   : true,
         Transformations        : [ 'aggregate', 'topcount', 'bottomcount', 'identity', 'concat', 'groupby', 'filter', 'top', 'skip', 'orderby', 'search' ],
         GroupableProperties    : [ status_code, documentType, supplyType, tdsSection, fiscalYear, currency_code, vendor_ID, dueDate ],
         AggregatableProperties : [
@@ -294,7 +302,7 @@ annotate BillingService.VendorInvoices with @(
             { Property : outstandingAmount }
         ]
     },
-    UI.Chart #APByStatus : {
+    UI.Chart : {
         Title               : 'Vendor Invoices (AP) by Status',
         ChartType           : #Column,
         Dimensions          : [ status_code ],
@@ -362,19 +370,21 @@ annotate BillingService.VendorInvoiceItems with {
 
 // ─── 6. BillingService: Timesheets & Payments ────────────────────────────────
 annotate BillingService.Timesheets with @(
+    Analytics.query            : true,
     Aggregation.ApplySupported : {
+        PropertyRestrictions   : true,
         Transformations        : [ 'aggregate', 'topcount', 'bottomcount', 'identity', 'concat', 'groupby', 'filter', 'top', 'skip', 'orderby', 'search' ],
         GroupableProperties    : [ status_code, type_code, consultant_ID, project_ID, date ],
         AggregatableProperties : [
             { Property : hoursWorked }
         ]
     },
-    UI.Chart #HoursByProject : {
-        Title               : 'Logged Hours by Project',
+    UI.Chart : {
+        Title               : 'Logged Hours by Status',
         ChartType           : #Bar,
-        Dimensions          : [ project_ID ],
+        Dimensions          : [ status_code ],
         DimensionAttributes : [
-            { $Type : 'UI.ChartDimensionAttributeType', Dimension : project_ID, Role : #Category }
+            { $Type : 'UI.ChartDimensionAttributeType', Dimension : status_code, Role : #Category }
         ],
         Measures            : [ hoursWorked ],
         MeasureAttributes   : [

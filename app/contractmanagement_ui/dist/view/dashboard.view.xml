@@ -2,7 +2,8 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:l="sap.ui.layout"
-    xmlns:w="sap.ui.integration.widgets">
+    xmlns:w="sap.ui.integration.widgets"
+    xmlns:smartchart="sap.ui.comp.smartchart">
     <Page id="overviewPage" showHeader="false" enableScrolling="true" class="dashPage">
         <content>
             <VBox class="dashContainer">
@@ -165,11 +166,57 @@
                     </l:content>
                 </l:Grid>
 
-                <!-- Row 1: Live Analytical Chart Integration Cards -->
+                <!-- Row 1: Annotation-Driven SmartCharts (CDS @UI.Chart + @Aggregation.ApplySupported) -->
                 <l:Grid defaultSpan="XL6 L6 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid">
                     <l:content>
-                        <w:Card id="cardContractsChart"/>
-                        <w:Card id="cardFinancialsChart"/>
+                        <VBox class="repCard" renderType="Bare">
+                            <smartchart:SmartChart id="scContractsChart"
+                                entitySet="CustomerContracts"
+                                enableAutoBinding="true"
+                                useVariantManagement="false"
+                                persistencyKey="SC_Dashboard_CC"
+                                header="Customer Contract Value by Status"
+                                height="340px"
+                                showFullScreenButton="true"
+                                showDrillButtons="true"
+                                showChartTypeSelectionButton="true"/>
+                        </VBox>
+                        <VBox class="repCard" renderType="Bare">
+                            <smartchart:SmartChart id="scVendorContractsChart"
+                                entitySet="VendorContracts"
+                                enableAutoBinding="true"
+                                useVariantManagement="false"
+                                persistencyKey="SC_Dashboard_VC"
+                                header="Vendor Contract Limit by Status"
+                                height="340px"
+                                showFullScreenButton="true"
+                                showDrillButtons="true"
+                                showChartTypeSelectionButton="true"/>
+                        </VBox>
+                        <VBox class="repCard" renderType="Bare">
+                            <smartchart:SmartChart id="scArInvoicesChart"
+                                entitySet="CustomerInvoices"
+                                enableAutoBinding="true"
+                                useVariantManagement="false"
+                                persistencyKey="SC_Dashboard_AR"
+                                header="Customer Invoices (AR) by Status"
+                                height="340px"
+                                showFullScreenButton="true"
+                                showDrillButtons="true"
+                                showChartTypeSelectionButton="true"/>
+                        </VBox>
+                        <VBox class="repCard" renderType="Bare">
+                            <smartchart:SmartChart id="scApInvoicesChart"
+                                entitySet="VendorInvoices"
+                                enableAutoBinding="true"
+                                useVariantManagement="false"
+                                persistencyKey="SC_Dashboard_AP"
+                                header="Vendor Invoices (AP) by Status"
+                                height="340px"
+                                showFullScreenButton="true"
+                                showDrillButtons="true"
+                                showChartTypeSelectionButton="true"/>
+                        </VBox>
                     </l:content>
                 </l:Grid>
 

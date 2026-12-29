@@ -2,7 +2,9 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:core="sap.ui.core"
-    xmlns:smartTable="sap.ui.comp.smarttable">
+    xmlns:l="sap.ui.layout"
+    xmlns:smartTable="sap.ui.comp.smarttable"
+    xmlns:smartchart="sap.ui.comp.smartchart">
     <Page id="reportsPage" showHeader="false" enableScrolling="true" class="repPage">
         <content>
             <VBox class="dashContainer">
@@ -96,6 +98,36 @@
                     </VBox>
                 </HBox>
 
+                <!-- Annotation-Driven Analytical SmartCharts (Admin / Partner) -->
+                <l:Grid defaultSpan="XL6 L6 M12 S12" hSpacing="1" vSpacing="1" class="dashCardGrid" visible="{= !${reportsModel>/isConsultant} }">
+                    <l:content>
+                        <VBox class="repCard" renderType="Bare">
+                            <smartchart:SmartChart id="repContractsSmartChart"
+                                entitySet="CustomerContracts"
+                                enableAutoBinding="true"
+                                useVariantManagement="false"
+                                persistencyKey="SC_Reports_CC"
+                                header="Customer Contract Value by Status"
+                                height="320px"
+                                showFullScreenButton="true"
+                                showDrillButtons="true"
+                                showChartTypeSelectionButton="true"/>
+                        </VBox>
+                        <VBox class="repCard" renderType="Bare">
+                            <smartchart:SmartChart id="repArSmartChart"
+                                entitySet="CustomerInvoices"
+                                enableAutoBinding="true"
+                                useVariantManagement="false"
+                                persistencyKey="SC_Reports_AR"
+                                header="Customer Invoices (AR) by Status"
+                                height="320px"
+                                showFullScreenButton="true"
+                                showDrillButtons="true"
+                                showChartTypeSelectionButton="true"/>
+                        </VBox>
+                    </l:content>
+                </l:Grid>
+
                 <!-- Contracts SmartTable Card (Admin / Partner only, OData V2) -->
                 <VBox class="repCard" visible="{= !${reportsModel>/isConsultant} }" renderType="Bare">
                     <smartTable:SmartTable id="repContractsSmartTable"
@@ -138,6 +170,20 @@
                             <items><ColumnListItem type="Navigation"/></items>
                         </Table>
                     </smartTable:SmartTable>
+                </VBox>
+
+                <!-- Annotation-Driven Timesheets SmartChart (All Roles) -->
+                <VBox class="repCard" renderType="Bare">
+                    <smartchart:SmartChart id="repTimesheetsSmartChart"
+                        entitySet="Timesheets"
+                        enableAutoBinding="true"
+                        useVariantManagement="false"
+                        persistencyKey="SC_Reports_TS"
+                        header="Logged Hours by Status"
+                        height="300px"
+                        showFullScreenButton="true"
+                        showDrillButtons="true"
+                        showChartTypeSelectionButton="true"/>
                 </VBox>
 
                 <!-- Timesheets SmartTable Card (OData V2) -->

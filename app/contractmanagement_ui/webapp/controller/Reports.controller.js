@@ -18,6 +18,10 @@ sap.ui.define([
             if (oTsTable && oComp.getModel("billingModel")) {
                 oTsTable.setModel(oComp.getModel("billingModel"));
             }
+            if (oComp.getModel("billingModel")) {
+                this.byId("repArSmartChart")?.setModel(oComp.getModel("billingModel"));
+                this.byId("repTimesheetsSmartChart")?.setModel(oComp.getModel("billingModel"));
+            }
 
             this.getView().setModel(new JSONModel({
                 isConsultant: false,

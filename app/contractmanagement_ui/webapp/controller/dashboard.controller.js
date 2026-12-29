@@ -26,6 +26,12 @@ sap.ui.define([
     return BaseController.extend("contractmanagementui.controller.dashboard", {
         onInit() {
             BaseController.prototype.onInit.apply(this, arguments);
+            const oComp = this.getOwnerComponent();
+            const oBillingModel = oComp && oComp.getModel("billingModel");
+            if (oBillingModel) {
+                this.byId("scArInvoicesChart")?.setModel(oBillingModel);
+                this.byId("scApInvoicesChart")?.setModel(oBillingModel);
+            }
             this.getView().setModel(new JSONModel({
                 isConsultant: false,
                 totalProjects: 0,
@@ -320,87 +326,8 @@ sap.ui.define([
                 oDash.setProperty("/vendContractsSub", `${aVC.length} Agreements →`);
                 oDash.setProperty("/projectsSub", `${oKpi.totalProjects ?? aPrj.length} Total Projects →`);
 
-                // 1. Live Analytical Donut Card — Contract Lifecycle
-                const counts = {};
-                for (const c of aCC) {
-                    const k = c.status_code || "OTHER";
-                    counts[k] = (counts[k] || 0) + 1;
-                }
-                const aDonut = Object.entries(counts).map(([Status, Count]) => ({ Status, Count }));
-                this.byId("cardContractsChart")?.setManifest({
-                    "sap.app": { id: "ciq.card.contractschart", type: "card" },
-                    "sap.card": {
-                        type: "Analytical",
-                        header: {
-                            type: "Numeric",
-                            title: "Contract Lifecycle Breakdown",
-                            subTitle: "Live status distribution",
-                            unitOfMeasurement: "Contracts",
-                            mainIndicator: { number: String(aCC.length), unit: "Total", state: "Good" },
-                            status: { text: "Live", state: "Success" }
-                        },
-                        content: {
-                            chartType: "Donut",
-                            legend: { visible: true, position: "Bottom", alignment: "Center" },
-                            plotArea: { dataLabel: { visible: true, showTotal: true } },
-                            title: { text: "Customer Contracts by Status", visible: false },
-                            measureAxis: "size",
-                            dimensionAxis: "color",
-                            data: { json: aDonut },
-                            dimensions: [{ label: "Status", value: "{Status}" }],
-                            measures: [{ label: "Count", value: "{Count}" }],
-                            feeds: [
-                                { uid: "size", type: "Measure", values: ["Count"] },
-                                { uid: "color", type: "Dimension", values: ["Status"] }
-                            ]
-                        }
-                    }
-                });
-
-                // 2. Live Analytical Column Integration Card — AR vs AP vs Net Margin
-                const nAR = Number(oKpi.totalCustomerInvoices || 0);
-                const nAP = Number(oKpi.totalVendorInvoices || 0);
-                const nSpread = nAR - nAP;
-                this.byId("cardFinancialsChart")?.setManifest({
-                    "sap.app": { id: "ciq.card.financialschart", type: "card" },
-                    "sap.card": {
-                        type: "Analytical",
-                        header: {
-                            type: "Numeric",
-                            title: "Financial Cash Flow (AR vs AP)",
-                            subtitle: "Invoiced revenue vs supplier costs",
-                            unitOfMeasurement: "INR",
-                            mainIndicator: { number: this._fmtMoney(nSpread), unit: "Net", state: nSpread >= 0 ? "Good" : "Error" },
-                            status: { text: "Live", state: nSpread >= 0 ? "Success" : "Error" }
-                        },
-                        content: {
-                            chartType: "column",
-                            chartProperties: {
-                                legendGroup: { position: "bottom", alignment: "center" },
-                                plotArea: { dataLabel: { visible: true } },
-                                categoryAxis: { title: { visible: false } },
-                                valueAxis: { title: { visible: false } },
-                                title: { text: "AR vs AP (INR)", visible: false }
-                            },
-                            data: {
-                                json: {
-                                    list: [
-                                        { Category: "Customer AR", Amount: nAR },
-                                        { Category: "Vendor AP", Amount: nAP },
-                                        { Category: "Net Margin", Amount: nSpread }
-                                    ]
-                                },
-                                path: "/list"
-                            },
-                            dimensions: [{ name: "Category", value: "{Category}" }],
-                            measures: [{ name: "Amount", value: "{Amount}" }],
-                            feeds: [
-                                { type: "Dimension", uid: "categoryAxis", values: ["Category"] },
-                                { type: "Measure", uid: "valueAxis", values: ["Amount"] }
-                            ]
-                        }
-                    }
-                });
+                // Charts (scContractsChart, scVendorContractsChart, scArInvoicesChart, scApInvoicesChart)
+                // are driven declaratively by CDS @UI.Chart & @Aggregation.ApplySupported annotations.
 
                 // 3. Table Integration Card — Customer Contracts Portfolio
                 this.byId("cardCustContracts")?.setManifest({
