@@ -1,5 +1,6 @@
 const cds = require('@sap/cds');
 const { getNextSequenceValue } = require('./sequence-helper');
+const { validateAndNormalizePhone } = require('./phone-helper');
 
 function registerBusinessPartnersHandlers(srv) {
     const { BusinessPartners } = srv.entities;
@@ -47,12 +48,13 @@ function registerBusinessPartnersHandlers(srv) {
             }
             req.data.pan = p;
         }
+        validateAndNormalizePhone(req);
     });
 
     // ─── Enforce editable field whitelist for non-Admins ────────────────────
     const SYSTEM_KEYS = new Set(['ID']);
     const ALLOWED_BP_FIELDS = new Set([
-        'phone', 'email', 'website', 'addressLine1', 'addressLine2', 'city', 'state', 'postalCode', 'country_code'
+        'phoneCountryCode', 'phone', 'email', 'website', 'addressLine1', 'addressLine2', 'city', 'state', 'postalCode', 'country_code'
     ]);
     srv.before(['UPDATE', 'PATCH'], BusinessPartners, async (req) => {
         if (req.user && req.user.is('Admin')) return;

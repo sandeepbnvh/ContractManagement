@@ -18,6 +18,7 @@ entity Users : cuid, managed {
     email              : String(255);
     firstName          : String(100);
     lastName           : String(100);
+    phoneCountryCode   : String(10) default '+91';
     phone              : String(30);
     companyName        : String(150);
     isApproved         : Boolean default false;
@@ -47,6 +48,7 @@ entity Consultants : cuid, managed {
     lastName           : String(100) @mandatory;
     fullName           : String(201);
     email              : String(255) @mandatory;
+    phoneCountryCode   : String(10) default '+91';
     phone              : String(30);
     dateOfBirth        : Date;
     employeeId         : String(50);

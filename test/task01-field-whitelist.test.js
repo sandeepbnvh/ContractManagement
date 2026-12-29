@@ -109,7 +109,13 @@ describe('Task 1: Whitelist editable profile fields for non-admins (incl. drafts
         assert.ok([200, 403].includes(bpRes.status));
         const bpRow = await SELECT.one.from(cds.entities('contractmanagement').BusinessPartners).where({ ID: bpAId });
         assert.strictEqual(bpRow.bpNumber, 'CUST0001', 'bpNumber must not be modifiable by Partner');
-        const ok = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(${bpAId})`, { phone: '+91 9111122222' }, h);
+        const ok = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(${bpAId})`, { phoneCountryCode: '+91', phone: '9111122222' }, h);
         assert.strictEqual(ok.status, 200);
+
+        const badCode = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/BusinessPartners(${bpAId})`, { phoneCountryCode: 'INVALID' }, h);
+        assert.strictEqual(badCode.status, 400);
+
+        const badPhone = await reqJson(baseUrl, 'PATCH', `/odata/v4/master-data/Consultants(${consId})`, { phoneCountryCode: '+91', phone: '12' }, { Authorization: `Bearer ${consToken}` });
+        assert.strictEqual(badPhone.status, 400);
     });
 });

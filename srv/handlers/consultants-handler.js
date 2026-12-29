@@ -1,5 +1,6 @@
 const cds = require('@sap/cds');
 const { getNextSequenceValue } = require('./sequence-helper');
+const { validateAndNormalizePhone } = require('./phone-helper');
 
 function registerProjectScoping(srv) {
     const db = cds.entities('contractmanagement');
@@ -56,11 +57,12 @@ function registerConsultantsHandlers(srv) {
     // ─── Enforce editable field whitelist for non-Admins (active & draft) ────
     const SYSTEM_KEYS = new Set(['ID', 'IsActiveEntity', 'HasActiveEntity', 'HasDraftEntity', 'DraftAdministrativeData_DraftUUID']);
     const ALLOWED_CONSULTANT_FIELDS = new Set([
-        'phone', 'email', 'addressLine1', 'addressLine2', 'city', 'state', 'postalCode',
+        'phoneCountryCode', 'phone', 'email', 'addressLine1', 'addressLine2', 'city', 'state', 'postalCode',
         'country_code', 'bankName', 'bankAccountNumber', 'bankRoutingNumber', 'swiftCode'
     ]);
     const consMutTargets = [Consultants];
     if (Consultants.drafts) consMutTargets.push(Consultants.drafts);
+    srv.before(['CREATE', 'UPDATE', 'PATCH'], consMutTargets, (req) => validateAndNormalizePhone(req));
     srv.before(['UPDATE', 'PATCH'], consMutTargets, async (req) => {
         if (req.user && req.user.is('Admin')) return;
         for (const key of Object.keys(req.data || {})) {

@@ -13,7 +13,7 @@ function registerUsersHandlers(srv) {
 
     // ─── Prevent privilege escalation & enforce field whitelist on self-update ──
     const SYSTEM_KEYS = new Set(['ID']);
-    const ALLOWED_USER_FIELDS = new Set(['firstName', 'lastName', 'phone', 'email', 'companyName', 'profilePic', 'profilePicMimeType', 'profilePicFileName']);
+    const ALLOWED_USER_FIELDS = new Set(['firstName', 'lastName', 'phoneCountryCode', 'phone', 'email', 'companyName', 'profilePic', 'profilePicMimeType', 'profilePicFileName']);
 
     srv.before(['UPDATE', 'PATCH'], Users, async (req) => {
         if (req.user.is('Admin')) return;

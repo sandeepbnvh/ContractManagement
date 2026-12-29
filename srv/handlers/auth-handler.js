@@ -162,6 +162,7 @@ function registerAuthHandlers(srv) {
             email: inviteEmail,
             firstName: targetRecord.firstName || null,
             lastName: targetRecord.lastName || null,
+            phoneCountryCode: targetRecord.phoneCountryCode || '+91',
             phone: targetRecord.phone || null,
             companyName: role === 'PARTNER' ? (targetRecord.name || null) : null,
             isApproved: true,

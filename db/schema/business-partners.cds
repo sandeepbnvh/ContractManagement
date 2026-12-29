@@ -14,6 +14,7 @@ entity BusinessPartners : cuid, managed {
     roleType           : Association to BusinessPartnerRoles on roleType.code = roleType_code;
     taxId              : String(50)  @PersonalData.IsPotentiallySensitive;
     email              : String(255);
+    phoneCountryCode   : String(10) default '+91';
     phone              : String(50);
     website            : String(255);
     status_code        : String(20) default 'ACTIVE';

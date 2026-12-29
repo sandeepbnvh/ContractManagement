@@ -19,7 +19,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/BusinessPartners", { properties: { status_code: "ACTIVE", roleType_code: "CUSTOMER" } });
+                const oCtx = oModel.createEntry("/BusinessPartners", { properties: { status_code: "ACTIVE", roleType_code: "CUSTOMER", phoneCountryCode: "+91" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });

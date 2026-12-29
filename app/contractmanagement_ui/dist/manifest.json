@@ -107,6 +107,10 @@
 					]
 				}
 			},
+			"countryCodes": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/countryCodes.json"
+			},
 			"": {
 				"type": "sap.ui.model.odata.v2.ODataModel",
 				"dataSource": "mainService",

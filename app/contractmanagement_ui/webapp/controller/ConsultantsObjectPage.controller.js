@@ -20,7 +20,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 if (oModel.resetChanges) {
                     oModel.resetChanges(undefined, true, true);
                 }
-                const oCtx = oModel.createEntry("/Consultants", { properties: { billingType: "HOURLY", source_code: "INTERNAL", status_code: "ACTIVE", currency_code: "INR" } });
+                const oCtx = oModel.createEntry("/Consultants", { properties: { billingType: "HOURLY", source_code: "INTERNAL", status_code: "ACTIVE", currency_code: "INR", phoneCountryCode: "+91" } });
                 this.getView().setBindingContext(oCtx);
             } else {
                 oUi.setData({ editable: false, isNew: false });

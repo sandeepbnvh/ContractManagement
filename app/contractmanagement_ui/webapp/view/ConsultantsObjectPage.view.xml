@@ -44,7 +44,17 @@
                             <smartForm:GroupElement><smartField:SmartField value="{firstName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{lastName}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{email}"/></smartForm:GroupElement>
-                            <smartForm:GroupElement><smartField:SmartField value="{phone}"/></smartForm:GroupElement>
+                            <smartForm:GroupElement label="Phone Number">
+                                <HBox alignItems="Center" width="100%" visible="{ui>/editable}" renderType="Bare">
+                                    <ComboBox selectedKey="{phoneCountryCode}" items="{countryCodes>/}" width="135px" showSecondaryValues="true" placeholder="+91" class="sapUiTinyMarginEnd">
+                                        <core:ListItem key="{countryCodes>code}" text="{countryCodes>code}" additionalText="{countryCodes>country} · {countryCodes>name}"/>
+                                    </ComboBox>
+                                    <Input value="{phone}" type="Tel" placeholder="Phone number">
+                                        <layoutData><FlexItemData growFactor="1"/></layoutData>
+                                    </Input>
+                                </HBox>
+                                <Text text="{= ${phone} ? (${phone}.startsWith('+') ? ${phone} : ((${phoneCountryCode} || '+91') + ' ' + ${phone})) : '' }" visible="{= !${ui>/editable} }"/>
+                            </smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{designation}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{billingType}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>
                             <smartForm:GroupElement><smartField:SmartField value="{source_code}" editable="{= ${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/></smartForm:GroupElement>

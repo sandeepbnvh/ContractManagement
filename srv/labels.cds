@@ -9,6 +9,7 @@ annotate db.BusinessPartners with {
     roleType          @title : 'Role Type';
     taxId             @title : 'Tax ID';
     email             @title : 'Email Address';
+    phoneCountryCode  @title : 'Country Code';
     phone             @title : 'Phone Number';
     website           @title : 'Website';
     status_code       @title : 'Status';
@@ -25,6 +26,7 @@ annotate db.Consultants with {
     lastName          @title : 'Last Name';
     fullName          @title : 'Full Name';
     email             @title : 'Email Address';
+    phoneCountryCode  @title : 'Country Code';
     phone             @title : 'Phone Number';
     dateOfBirth       @title : 'Date of Birth';
     designation       @title : 'Designation';
