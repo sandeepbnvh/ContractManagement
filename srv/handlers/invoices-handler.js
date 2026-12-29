@@ -10,6 +10,7 @@ const {
     getIndianFiscalYear
 } = require('../lib/financial-engine');
 const { determineSupplyType } = require('../lib/tax-engine');
+const { requireRole } = require('../lib/errors');
 
 const LOCKED_CI_FIELDS = [
     'customer_ID', 'customerContract_ID', 'customerPO_ID',
@@ -115,9 +116,7 @@ function scopeByPartnerField(srv, entity, fieldName, denyUnscoped = false) {
 }
 
 async function handleInvoicePayment({ req, dbEntity, entityName, label, invoiceType, allowedStatuses, isVendor }) {
-    if (!req.user?.is('Admin')) {
-        return req.reject(403, `Only Administrators can ${isVendor ? 'pay vendor invoices' : 'record payments'}.`);
-    }
+    requireRole(req, 'Admin', `Only Administrators can ${isVendor ? 'pay vendor invoices' : 'record payments'}.`);
     const id = getRecordId(req);
     const inv = await SELECT.one.from(dbEntity).where({ ID: id });
     if (!inv) return req.error(404, `${label} not found.`);
@@ -130,17 +129,12 @@ async function handleInvoicePayment({ req, dbEntity, entityName, label, invoiceT
         ? fromMinor(toMinor(inv.totalAmount || 0) - toMinor(inv.paidAmount || 0) - toMinor(tdsArg))
         : req.data?.amount;
 
-    let alloc;
-    try {
-        alloc = computePaymentAllocation({
-            invoiceTotal: inv.totalAmount,
-            alreadyPaid: inv.paidAmount || 0,
-            paymentAmount: payArg,
-            tdsAmount: tdsArg
-        });
-    } catch (e) {
-        return req.error(400, e.message);
-    }
+    const alloc = computePaymentAllocation({
+        invoiceTotal: inv.totalAmount,
+        alreadyPaid: inv.paidAmount || 0,
+        paymentAmount: payArg,
+        tdsAmount: tdsArg
+    });
 
     const nowIso = new Date().toISOString();
     const payDate = req.data?.paymentDate || nowIso.slice(0, 10);
@@ -193,9 +187,7 @@ async function handleInvoicePayment({ req, dbEntity, entityName, label, invoiceT
 }
 
 async function handleInvoicePaymentReversal({ req, dbEntity, entityName, label, invoiceType, zeroPaidStatus }) {
-    if (!req.user?.is('Admin')) {
-        return req.reject(403, 'Only Administrators can reverse payments.');
-    }
+    requireRole(req, 'Admin', 'Only Administrators can reverse payments.');
     const id = getRecordId(req);
     const paymentId = req.data?.paymentId;
     const reason = String(req.data?.reason || '').trim();
@@ -309,8 +301,7 @@ function registerInvoicesHandlers(srv) {
                     return req.error(400, 'Customer Invoice customer does not match the linked Customer Contract.');
                 }
                 if (currency_code && contract.currency_code) {
-                    try { assertSameCurrency(contract.currency_code, currency_code, 'Customer Invoice currency'); }
-                    catch (e) { return req.error(400, e.message); }
+                    assertSameCurrency(contract.currency_code, currency_code, 'Customer Invoice currency');
                 }
             }
 
@@ -440,9 +431,7 @@ function registerInvoicesHandlers(srv) {
             }));
 
             srv.on('markOverdueInvoices', async (req) => {
-                if (!req.user?.is('Admin')) {
-                    return req.reject(403, 'Only Administrators can run overdue check.');
-                }
+                requireRole(req, 'Admin', 'Only Administrators can run overdue check.');
                 const today = new Date().toISOString().slice(0, 10);
                 const overdue = await SELECT.from(dbCI).columns('ID').where({
                     status_code: { in: ['SENT', 'PARTIALLY_PAID'] },
@@ -489,8 +478,7 @@ function registerInvoicesHandlers(srv) {
                     return req.error(400, 'Vendor Invoice vendor does not match the linked Vendor Contract.');
                 }
                 if (currency_code && vc.currency_code) {
-                    try { assertSameCurrency(vc.currency_code, currency_code, 'Vendor Invoice currency'); }
-                    catch (e) { return req.error(400, e.message); }
+                    assertSameCurrency(vc.currency_code, currency_code, 'Vendor Invoice currency');
                 }
             }
 

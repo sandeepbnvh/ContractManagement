@@ -1,4 +1,5 @@
 const cds = require('@sap/cds');
+const { isUniqueConstraintError, throwConflict } = require('../lib/errors');
 
 // Per-prefix in-process serialization queue so concurrent saves on a single
 // Node instance (or SQLite :memory:) never race on the counter row.
@@ -74,22 +75,20 @@ async function getNextSequenceValue(entity, field, prefix, options = {}) {
                 return `${effectivePrefix}${String(nextVal).padStart(padLength, '0')}`;
             } catch (err) {
                 const code = err?.code || err?.status;
-                const msg = String(err?.message || '');
                 const isConflict =
+                    isUniqueConstraintError(err) ||
                     code === 'SQLITE_CONSTRAINT' ||
                     code === 'SQLITE_CONSTRAINT_PRIMARYKEY' ||
-                    code === '23505' ||
                     code === 301 ||
                     code === 11000 ||
-                    code === 409 ||
-                    /unique|duplicate|constraint|conflict/i.test(msg);
+                    code === 409;
                 if (isConflict && attempt < maxRetries - 1) {
                     continue;
                 }
                 throw err;
             }
         }
-        throw new Error(`Failed to allocate unique sequence number for prefix '${effectivePrefix}' after ${maxRetries} retries.`);
+        throwConflict(`Failed to allocate unique sequence number for prefix '${effectivePrefix}' after ${maxRetries} retries.`);
     });
 }
 

@@ -4,6 +4,7 @@ const cds = require('@sap/cds');
 const cron = require('node-cron');
 const { sendEmail } = require('./email-helper');
 const { logError } = require('./logger');
+const { isUniqueConstraintError } = require('../lib/errors');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -15,12 +16,6 @@ function getBusinessDate(timeZone = process.env.BUSINESS_TIMEZONE || 'UTC', now 
         day: '2-digit'
     });
     return fmt.format(now);
-}
-
-function isUniqueError(err) {
-    const msg = String(err?.message || '').toLowerCase();
-    const code = String(err?.code || '');
-    return code === '23505' || code === 'SQLITE_CONSTRAINT_UNIQUE' || msg.includes('unique') || msg.includes('duplicate');
 }
 
 /**
@@ -170,7 +165,7 @@ async function runDailyMaintenance({ timeZone, emailSender = sendEmail } = {}) {
                     });
                     summary.sentReminders++;
                 } catch (dbErr) {
-                    if (!isUniqueError(dbErr)) throw dbErr;
+                    if (!isUniqueConstraintError(dbErr)) throw dbErr;
                 }
             }
         }

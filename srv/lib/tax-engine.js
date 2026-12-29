@@ -20,6 +20,7 @@ const {
     pow10,
     roundToWholeUnit
 } = require('./financial-engine');
+const { throwBadRequest } = require('./errors');
 
 const VALID_TAXABILITIES = new Set(['TAXABLE', 'EXEMPT', 'NIL_RATED', 'ZERO_RATED', 'NON_GST']);
 const VALID_DOC_TYPES = new Set(['INVOICE', 'CREDIT_NOTE', 'DEBIT_NOTE']);
@@ -39,7 +40,7 @@ function determineSupplyType({
     const sup = String(supplierStateCode || '').trim();
     const pos = String(placeOfSupplyStateCode || '').trim();
     if (!sup || !pos) {
-        throw new Error('Both supplierStateCode and placeOfSupplyStateCode are required to determine GST supply type.');
+        throwBadRequest('Both supplierStateCode and placeOfSupplyStateCode are required to determine GST supply type.');
     }
     if (sup !== pos) return 'INTER_STATE';
     return isPlaceOfSupplyUT ? 'UT' : 'INTRA_STATE';
@@ -51,7 +52,7 @@ function determineSupplyType({
  */
 function selectEffectiveRule(rules, { taxCode, supplyType, invoiceDate }) {
     const dt = String(invoiceDate || '').slice(0, 10);
-    if (!dt) throw new Error('invoiceDate is required for effective-dated tax rule lookup.');
+    if (!dt) throwBadRequest('invoiceDate is required for effective-dated tax rule lookup.');
 
     const matches = (rules || []).filter((r) => {
         if (r.isActive === false) return false;
@@ -66,7 +67,7 @@ function selectEffectiveRule(rules, { taxCode, supplyType, invoiceDate }) {
     });
 
     if (matches.length === 0) {
-        throw new Error(`No active TaxRule found for taxCode='${taxCode}', supplyType='${supplyType}' on '${dt}'.`);
+        throwBadRequest(`No active TaxRule found for taxCode='${taxCode}', supplyType='${supplyType}' on '${dt}'.`);
     }
     // Sort most-recent effectiveFrom first
     matches.sort((a, b) => String(b.effectiveFrom || '').localeCompare(String(a.effectiveFrom || '')));
@@ -113,15 +114,15 @@ function calculateGst({
 }) {
     const normTaxability = String(taxability || 'TAXABLE').toUpperCase();
     if (!VALID_TAXABILITIES.has(normTaxability)) {
-        throw new Error(`Invalid taxability classification: '${taxability}'.`);
+        throwBadRequest(`Invalid taxability classification: '${taxability}'.`);
     }
     const normDocType = String(documentType || 'INVOICE').toUpperCase();
     if (!VALID_DOC_TYPES.has(normDocType)) {
-        throw new Error(`Invalid documentType: '${documentType}'.`);
+        throwBadRequest(`Invalid documentType: '${documentType}'.`);
     }
 
     const inputMinor = toMinor(amount, currencyDecimals);
-    if (inputMinor < 0n) throw new Error('Taxable/input amount cannot be negative.');
+    if (inputMinor < 0n) throwBadRequest('Taxable/input amount cannot be negative.');
 
     // Non-taxable supplies yield zero tax components
     const isZeroTax = normTaxability !== 'TAXABLE';
@@ -132,7 +133,7 @@ function calculateGst({
     const cessRate = isZeroTax ? 0 : Number(rule?.cessRate || 0);
 
     if (!isZeroTax && !rule) {
-        throw new Error(`A configured TaxRule is required for '${normTaxability}' supply.`);
+        throwBadRequest(`A configured TaxRule is required for '${normTaxability}' supply.`);
     }
 
     let taxableMinor;
@@ -214,7 +215,7 @@ function calculateGst({
  */
 function selectEffectiveTdsSection(sections, { sectionCode, entityType = 'ALL', invoiceDate }) {
     const dt = String(invoiceDate || '').slice(0, 10);
-    if (!dt) throw new Error('invoiceDate is required for effective-dated TDS rule lookup.');
+    if (!dt) throwBadRequest('invoiceDate is required for effective-dated TDS rule lookup.');
 
     const candidates = (sections || []).filter((s) => {
         if (s.isActive === false) return false;
@@ -229,7 +230,7 @@ function selectEffectiveTdsSection(sections, { sectionCode, entityType = 'ALL', 
     });
 
     if (candidates.length === 0) {
-        throw new Error(`No active TdsSection found for section='${sectionCode}', entityType='${entityType}' on '${dt}'.`);
+        throwBadRequest(`No active TdsSection found for section='${sectionCode}', entityType='${entityType}' on '${dt}'.`);
     }
     // Prefer exact entityType over ALL, then newest effectiveFrom
     candidates.sort((a, b) => {
@@ -272,7 +273,7 @@ function calculateTds({
         };
     }
     if (!tdsSection) {
-        throw new Error('Configured TdsSection is required when vendor.isTdsApplicable is true.');
+        throwBadRequest('Configured TdsSection is required when vendor.isTdsApplicable is true.');
     }
 
     const singleThreshMinor = toMinor(tdsSection.singleThreshold || 0, currencyDecimals);

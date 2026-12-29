@@ -5,6 +5,7 @@ const { transitionStatus, assertPartnerActive } = require('./workflow-helper');
 const { getNextSequenceValue } = require('./sequence-helper');
 const { sendEmail } = require('./email-helper');
 const { toMinor, fromMinor, assertSameCurrency } = require('../lib/financial-engine');
+const { requireRole } = require('../lib/errors');
 
 const LOCKED_CC_FIELDS = ['customer_ID', 'project_ID', 'startDate', 'endDate', 'totalValue', 'currency_code'];
 const LOCKED_VC_FIELDS = ['vendor_ID', 'project_ID', 'startDate', 'endDate', 'valueLimit', 'currency_code'];
@@ -304,11 +305,7 @@ function registerContractsHandlers(srv) {
             await withContractLock(`cc:${po.customerContract_ID}`, async () => {
                 const cc = await SELECT.one.from(dbCC).where({ ID: po.customerContract_ID });
                 if (!cc || cc.totalValue == null) return;
-                try {
-                    assertSameCurrency(cc.currency_code, itemCurrency, 'Customer PO Item currency');
-                } catch (e) {
-                    return req.error(400, e.message);
-                }
+                assertSameCurrency(cc.currency_code, itemCurrency, 'Customer PO Item currency');
                 const siblingPOs = await SELECT.from(dbCPO).columns('ID').where({ customerContract_ID: cc.ID });
                 const poIds = siblingPOs.map(p => p.ID);
                 const activeRows = poIds.length > 0
@@ -353,11 +350,7 @@ function registerContractsHandlers(srv) {
             await withContractLock(`vc:${po.vendorContract_ID}`, async () => {
                 const vc = await SELECT.one.from(dbVC).where({ ID: po.vendorContract_ID });
                 if (!vc || vc.valueLimit == null) return;
-                try {
-                    assertSameCurrency(vc.currency_code, itemCurrency, 'Vendor PO Item currency');
-                } catch (e) {
-                    return req.error(400, e.message);
-                }
+                assertSameCurrency(vc.currency_code, itemCurrency, 'Vendor PO Item currency');
                 const siblingPOs = await SELECT.from(dbVPO).columns('ID').where({ vendorContract_ID: vc.ID });
                 const poIds = siblingPOs.map(p => p.ID);
                 const existing = poIds.length > 0
@@ -399,9 +392,7 @@ function registerContractsHandlers(srv) {
 
     // ─── Auto-expire overdue ACTIVE contracts ────────────────────────────────
     srv.on('expireOverdueContracts', async (req) => {
-        if (!req.user || !req.user.is('Admin')) {
-            return req.reject(403, 'Only Administrators can expire contracts.');
-        }
+        requireRole(req, 'Admin', 'Only Administrators can expire contracts.');
         const today = new Date().toISOString().slice(0, 10);
         let expiredCount = 0;
 
@@ -428,9 +419,7 @@ function registerContractsHandlers(srv) {
 
     // ─── Contract expiry email reminders (60, 30, 7 days, sent once each) ────
     srv.on('sendExpiryReminders', async (req) => {
-        if (!req.user || !req.user.is('Admin')) {
-            return req.reject(403, 'Only Administrators can send expiry reminders.');
-        }
+        requireRole(req, 'Admin', 'Only Administrators can send expiry reminders.');
         const dbReminders = db.ContractExpiryReminders;
         const dbBP = db.BusinessPartners;
         const dbUsers = db.Users;

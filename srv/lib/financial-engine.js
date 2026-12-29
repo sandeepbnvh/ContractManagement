@@ -6,6 +6,7 @@
  */
 
 const Decimal = require('decimal.js');
+const { throwBadRequest } = require('./errors');
 
 const MoneyDecimal = Decimal.clone({ precision: 34, rounding: Decimal.ROUND_HALF_UP });
 const ZERO = 0n;
@@ -16,7 +17,7 @@ function toDecimalInput(value) {
     if (value === null || value === undefined || value === '') return '0';
     if (typeof value === 'number') {
         if (!Number.isFinite(value)) {
-            throw new Error(`Invalid monetary value: ${value}`);
+            throwBadRequest(`Invalid monetary value: ${value}`);
         }
         return String(value);
     }
@@ -24,11 +25,11 @@ function toDecimalInput(value) {
         const trimmed = value.trim();
         if (trimmed === '') return '0';
         if (!/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) {
-            throw new Error(`Invalid decimal format: "${trimmed}"`);
+            throwBadRequest(`Invalid decimal format: "${trimmed}"`);
         }
         return trimmed;
     }
-    throw new Error(`Unsupported monetary value type: ${typeof value}`);
+    throwBadRequest(`Unsupported monetary value type: ${typeof value}`);
 }
 
 /**
@@ -36,7 +37,7 @@ function toDecimalInput(value) {
  * denominator MUST be > 0n.
  */
 function divRoundHalfUp(numerator, denominator) {
-    if (denominator <= 0n) throw new Error('Denominator must be positive.');
+    if (denominator <= 0n) throwBadRequest('Denominator must be positive.');
     const res = new MoneyDecimal(BigInt(numerator).toString())
         .div(new MoneyDecimal(BigInt(denominator).toString()))
         .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
@@ -130,14 +131,14 @@ function computeLineItem({
 }) {
     const qtyMinor = toMinor(quantity, 4);
     const rateMinor = toMinor(rate, 4);
-    if (qtyMinor <= 0n) throw new Error('Line item quantity must be greater than zero.');
-    if (rateMinor < 0n) throw new Error('Line item rate cannot be negative.');
+    if (qtyMinor <= 0n) throwBadRequest('Line item quantity must be greater than zero.');
+    if (rateMinor < 0n) throwBadRequest('Line item rate cannot be negative.');
 
     const grossMinor = mulDecimal(quantity, rate, currencyDecimals, 4);
     const discountMinor = toMinor(discountAmount, currencyDecimals);
-    if (discountMinor < 0n) throw new Error('Line item discount cannot be negative.');
+    if (discountMinor < 0n) throwBadRequest('Line item discount cannot be negative.');
     if (discountMinor > grossMinor) {
-        throw new Error('Line item discount cannot exceed gross line amount.');
+        throwBadRequest('Line item discount cannot exceed gross line amount.');
     }
 
     const netMinor = grossMinor - discountMinor;
@@ -179,7 +180,7 @@ function reconcileInvoice({
             if (it.amount !== undefined && it.amount !== null) {
                 const supplied = toMinor(it.amount, currencyDecimals);
                 if (supplied !== calc.netMinor && supplied !== calc.grossMinor) {
-                    throw new Error(
+                    throwBadRequest(
                         `Invoice line ${i + 1} amount (${fromMinor(supplied, currencyDecimals)}) does not match quantity × rate (${fromMinor(calc.grossMinor, currencyDecimals)}).`
                     );
                 }
@@ -189,21 +190,21 @@ function reconcileInvoice({
         } else {
             lineNetMinor = toMinor(it.amount, currencyDecimals);
             if (lineNetMinor < 0n) {
-                throw new Error(`Invoice line ${i + 1} amount cannot be negative.`);
+                throwBadRequest(`Invoice line ${i + 1} amount cannot be negative.`);
             }
         }
         subtotalMinor += lineNetMinor;
     }
 
     const headerDiscountMinor = toMinor(headerDiscount, currencyDecimals);
-    if (headerDiscountMinor < 0n) throw new Error('Header discount cannot be negative.');
+    if (headerDiscountMinor < 0n) throwBadRequest('Header discount cannot be negative.');
     if (headerDiscountMinor > subtotalMinor) {
-        throw new Error('Header discount cannot exceed invoice subtotal.');
+        throwBadRequest('Header discount cannot exceed invoice subtotal.');
     }
 
     const taxableMinor = subtotalMinor - headerDiscountMinor;
     const taxMinor = toMinor(taxAmount, currencyDecimals);
-    if (taxMinor < 0n) throw new Error('Tax amount cannot be negative.');
+    if (taxMinor < 0n) throwBadRequest('Tax amount cannot be negative.');
 
     const roundOffMinor = toMinor(roundOffAmount, currencyDecimals);
     const grandTotalMinor = taxableMinor + taxMinor + roundOffMinor;
@@ -211,7 +212,7 @@ function reconcileInvoice({
     if (expectedTotal !== null && expectedTotal !== undefined) {
         const expMinor = toMinor(expectedTotal, currencyDecimals);
         if (expMinor !== grandTotalMinor) {
-            throw new Error(
+            throwBadRequest(
                 `Invoice total (${fromMinor(expMinor, currencyDecimals)}) does not match calculated total (${fromMinor(grandTotalMinor, currencyDecimals)}).`
             );
         }
@@ -249,18 +250,18 @@ function computePaymentAllocation({
     const payMinor = toMinor(paymentAmount, currencyDecimals);
     const tdsMinor = toMinor(tdsAmount, currencyDecimals);
 
-    if (totalMinor <= 0n) throw new Error('Invoice total must be greater than zero.');
-    if (payMinor <= 0n) throw new Error('Payment amount must be greater than zero.');
-    if (tdsMinor < 0n) throw new Error('TDS amount cannot be negative.');
+    if (totalMinor <= 0n) throwBadRequest('Invoice total must be greater than zero.');
+    if (payMinor <= 0n) throwBadRequest('Payment amount must be greater than zero.');
+    if (tdsMinor < 0n) throwBadRequest('TDS amount cannot be negative.');
 
     const settlementMinor = payMinor + tdsMinor;
     const outstandingBeforeMinor = totalMinor - paidMinor;
 
     if (outstandingBeforeMinor <= 0n) {
-        throw new Error('Invoice is already fully paid.');
+        throwBadRequest('Invoice is already fully paid.');
     }
     if (settlementMinor > outstandingBeforeMinor) {
-        throw new Error(
+        throwBadRequest(
             `Payment (${fromMinor(settlementMinor, currencyDecimals)}) exceeds outstanding balance (${fromMinor(outstandingBeforeMinor, currencyDecimals)}).`
         );
     }
@@ -291,7 +292,7 @@ function assertSameCurrency(expected, actual, contextLabel = 'Currency') {
     const act = String(actual || '').trim().toUpperCase();
     if (!exp || !act) return;
     if (exp !== act) {
-        throw new Error(`${contextLabel} mismatch: expected '${exp}' but got '${act}'. Mixing currencies is not allowed.`);
+        throwBadRequest(`${contextLabel} mismatch: expected '${exp}' but got '${act}'. Mixing currencies is not allowed.`);
     }
 }
 

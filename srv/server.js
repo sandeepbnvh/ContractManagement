@@ -17,6 +17,7 @@ const cookieParser = require('cookie-parser');
 const cds = require('@sap/cds');
 const { logError } = require('./handlers/logger');
 const { startDailyScheduler } = require('./handlers/daily-jobs');
+const { isUniqueConstraintError, isForeignKeyError } = require('./lib/errors');
 
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
 // otherwise webapp/).
@@ -69,11 +70,28 @@ cds.on('bootstrap', (app) => {
 });
 
 cds.on('error', (err, req) => {
+    if (err && !err.status && !err.statusCode) {
+        if (isUniqueConstraintError(err)) {
+            err.status = 409;
+            err.code = '409';
+            err.message = 'A record with the same unique key already exists.';
+        } else if (isForeignKeyError(err)) {
+            err.status = 400;
+            err.code = '400';
+            err.message = 'Invalid reference: related record does not exist or is in use.';
+        }
+    }
+
     logError(req?.event || 'cds.error', err, {
         path: req?.path,
         method: req?.method,
         user: req?.user?.id
     });
+
+    const status = err?.status || err?.statusCode || 500;
+    if (process.env.NODE_ENV === 'production' && status >= 500 && err) {
+        err.message = 'An unexpected server error occurred. Please contact support.';
+    }
 });
 
 let dailyTask = null;
