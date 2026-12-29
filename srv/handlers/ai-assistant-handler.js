@@ -28,109 +28,12 @@ function renderMarkdownHtml(markdown) {
 }
 
 function buildGeminiSystemInstruction(contextSnapshot) {
-    return `You are ContractIQ Assistant, an expert enterprise Contract Management AI. Answer ANY question related to contract management, vendors, customers, projects, consultant staffing/assignments, purchase orders, timesheets, billing, AR/AP invoices, margins, renewals, risk, compliance, and governance.
-When the user asks for a chart, graph, plot, or visual comparison, ALSO include a fenced \`\`\`chart JSON block using ONLY exact numbers from Live Context in this format (choose chartType from "column", "bar", "pie", "donut", "line" matching what the user asked for):
-\`\`\`chart
-{"title":"Chart Title","chartType":"column","items":[{"label":"Category A","value":100},{"label":"Category B","value":200}]}
-\`\`\`
+    return `You are ContractIQ Assistant, an expert enterprise Contract Management AI. Answer ANY question related to contract management, vendors, customers, projects, consultant staffing/assignments, purchase orders, timesheets, billing, AR/AP invoices, margins, renewals, risk, compliance, and governance. Format responses clearly using clean Markdown (headings, bullet lists, tables, bold metrics).
 
 ${GUARDRAIL_SYSTEM_RULES}
 
 Live Context:
 ${JSON.stringify(contextSnapshot)}`;
-}
-
-const VALID_CHART_TYPES = new Set(['column', 'bar', 'pie', 'donut', 'line']);
-
-function detectRequestedChartType(prompt) {
-    const q = String(prompt || '').toLowerCase();
-    if (/\bpie\b/.test(q)) return 'pie';
-    if (/\b(donut|doughnut)\b/.test(q)) return 'donut';
-    if (/\bbar\b/.test(q)) return 'bar';
-    if (/\b(line|trend)\b/.test(q)) return 'line';
-    return null;
-}
-
-function buildAutoChart(prompt, contextSnapshot) {
-    const q = String(prompt || '').toLowerCase();
-    const wantsChart = /\b(chart|graph|visual|plot|diagram|bar|pie|donut|doughnut|line|graphical)\b/.test(q);
-    if (!wantsChart) return null;
-    const chartType = detectRequestedChartType(q) || 'column';
-
-    if (q.includes('invoice') || q.includes('ar') || q.includes('ap') || q.includes('cash') || q.includes('revenue')) {
-        const ar = (contextSnapshot.customerInvoices || []).reduce((s, i) => s + Number(i.totalAmount || 0), 0);
-        const ap = (contextSnapshot.vendorInvoices || []).reduce((s, i) => s + Number(i.totalAmount || 0), 0);
-        return {
-            title: 'Customer AR vs Vendor AP',
-            chartType,
-            items: [
-                { label: 'Customer AR', value: Number(ar.toFixed(2)) },
-                { label: 'Vendor AP', value: Number(ap.toFixed(2)) },
-                ...(chartType === 'pie' || chartType === 'donut' ? [] : [{ label: 'Net Spread', value: Number((ar - ap).toFixed(2)) }])
-            ]
-        };
-    }
-
-    if (q.includes('timesheet') || q.includes('hour')) {
-        const byStatus = {};
-        for (const t of (contextSnapshot.recentTimesheets || [])) {
-            const k = t.status || 'OTHER';
-            byStatus[k] = (byStatus[k] || 0) + Number(t.hoursWorked || 0);
-        }
-        const items = Object.entries(byStatus).map(([label, value]) => ({ label, value: Number(value.toFixed(2)) }));
-        return items.length ? { title: 'Timesheet Hours by Status', chartType, items } : null;
-    }
-
-    if (q.includes('project')) {
-        const byStatus = {};
-        for (const p of (contextSnapshot.projects || [])) {
-            const k = p.status || 'OTHER';
-            byStatus[k] = (byStatus[k] || 0) + 1;
-        }
-        const items = Object.entries(byStatus).map(([label, value]) => ({ label, value }));
-        return items.length ? { title: 'Projects by Status', chartType, items } : null;
-    }
-
-    const byStatus = {};
-    for (const c of (contextSnapshot.customerContracts || [])) {
-        const k = c.status || 'OTHER';
-        byStatus[k] = (byStatus[k] || 0) + Number(c.totalValue || 0);
-    }
-    const items = Object.entries(byStatus).map(([label, value]) => ({ label, value: Number(value.toFixed(2)) }));
-    return items.length ? { title: 'Customer Contracts Value by Status', chartType, items } : null;
-}
-
-function extractChartFromAnswer(rawAnswer, prompt, contextSnapshot) {
-    const text = String(rawAnswer || '');
-    const match = /```chart\s*([\s\S]*?)```/i.exec(text);
-    const requestedType = detectRequestedChartType(prompt);
-    if (match) {
-        try {
-            const parsed = JSON.parse(match[1].trim());
-            if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-                const cleanAnswer = text.replace(match[0], '').trim();
-                const rawType = String(parsed.chartType || '').toLowerCase();
-                const chartType = requestedType || (VALID_CHART_TYPES.has(rawType) ? rawType : 'column');
-                return {
-                    answer: cleanAnswer || `Here is the chart for **${parsed.title || 'your data'}**:`,
-                    chart: {
-                        title: String(parsed.title || 'Chart'),
-                        chartType,
-                        items: parsed.items
-                            .filter(it => it && it.label !== undefined && Number.isFinite(Number(it.value)))
-                            .slice(0, 12)
-                            .map(it => ({ label: String(it.label), value: Number(it.value) }))
-                    }
-                };
-            }
-        } catch {
-            // Fall through to auto chart
-        }
-    }
-    return {
-        answer: text,
-        chart: buildAutoChart(prompt, contextSnapshot)
-    };
 }
 
 async function prepareAssistantExecution(rawPrompt, rawHistory, user) {
@@ -461,15 +364,11 @@ function registerAiAssistantHandlers(srv) {
         if (ctx.error) return req.error(ctx.error.code, ctx.error.message);
 
         const { prompt, contextSnapshot, historyTurns, highlights, buildFallbackAnswer } = ctx;
-        const withChart = (res) => {
-            const extracted = extractChartFromAnswer(res.answer, prompt, contextSnapshot);
-            return {
-                ...res,
-                answer: extracted.answer,
-                html: renderMarkdownHtml(extracted.answer),
-                chart: extracted.chart
-            };
-        };
+        const withHtml = (res) => ({
+            ...res,
+            html: renderMarkdownHtml(res.answer),
+            chart: null
+        });
         const geminiKey = process.env.GEMINI_API_KEY;
         const openAiKey = process.env.OPENAI_API_KEY;
         const anthropicKey = process.env.ANTHROPIC_API_KEY;
@@ -492,7 +391,7 @@ function registerAiAssistantHandlers(srv) {
                     config: { systemInstruction: buildGeminiSystemInstruction(contextSnapshot), temperature: 0.2 }
                 });
                 if (response?.text) {
-                    return withChart({ answer: sanitizeOutputGuardrails(response.text), mode, highlights });
+                    return withHtml({ answer: sanitizeOutputGuardrails(response.text), mode, highlights });
                 }
             } catch {
                 // Fall back below
@@ -517,7 +416,7 @@ function registerAiAssistantHandlers(srv) {
                 if (aiRes.ok) {
                     const data = await aiRes.json();
                     const answer = data.choices?.[0]?.message?.content;
-                    if (answer) return withChart({ answer: sanitizeOutputGuardrails(answer), mode: `cap-llm-openai (${model})`, highlights });
+                    if (answer) return withHtml({ answer: sanitizeOutputGuardrails(answer), mode: `cap-llm-openai (${model})`, highlights });
                 }
             } catch {
                 // Fall back below
@@ -541,14 +440,14 @@ function registerAiAssistantHandlers(srv) {
                 if (aiRes.ok) {
                     const data = await aiRes.json();
                     const answer = data.content?.[0]?.text;
-                    if (answer) return withChart({ answer: sanitizeOutputGuardrails(answer), mode: 'cap-llm-anthropic', highlights });
+                    if (answer) return withHtml({ answer: sanitizeOutputGuardrails(answer), mode: 'cap-llm-anthropic', highlights });
                 }
             } catch {
                 // Fall back below
             }
         }
 
-        return withChart({
+        return withHtml({
             answer: buildFallbackAnswer(),
             mode: 'cap-cql-live (MCP enabled)',
             highlights
@@ -619,11 +518,9 @@ function registerAiStreamRoute(app, authMiddleware) {
                 }
                 if (fullText) {
                     const safeAnswer = sanitizeOutputGuardrails(fullText);
-                    const extracted = extractChartFromAnswer(safeAnswer, prompt, contextSnapshot);
                     sendEvent('done', {
-                        answer: extracted.answer,
-                        html: renderMarkdownHtml(extracted.answer),
-                        chart: extracted.chart,
+                        answer: safeAnswer,
+                        html: renderMarkdownHtml(safeAnswer),
                         mode,
                         highlights
                     });
@@ -643,11 +540,9 @@ function registerAiStreamRoute(app, authMiddleware) {
             sendEvent('chunk', { text: tok, html: renderMarkdownHtml(acc) });
             await new Promise(r => setTimeout(r, 18));
         }
-        const extracted = extractChartFromAnswer(fallback, prompt, contextSnapshot);
         sendEvent('done', {
-            answer: extracted.answer,
-            html: renderMarkdownHtml(extracted.answer),
-            chart: extracted.chart,
+            answer: fallback,
+            html: renderMarkdownHtml(fallback),
             mode: 'cap-cql-live (MCP enabled)',
             highlights
         });

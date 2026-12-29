@@ -2,9 +2,6 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:core="sap.ui.core"
-    xmlns:viz="sap.viz.ui5.controls"
-    xmlns:viz.data="sap.viz.ui5.data"
-    xmlns:viz.feeds="sap.viz.ui5.controls.common.feeds"
     height="100%">
     <Page id="aiCopilotPage" showHeader="false" enableScrolling="false" class="ciqPage">
         <content>
@@ -89,53 +86,6 @@
                                             <Avatar src="sap-icon://ai" displaySize="XS" displayShape="Circle" class="ciqBotAvatar sapUiSmallMarginEnd sapUiTinyMarginTop"/>
                                             <VBox renderType="Bare" width="100%">
                                                 <core:HTML preferDOM="false" content="{aiModel>htmlText}"/>
-                                                <VBox visible="{= !!${aiModel>hasChart} }" class="sapUiSmallMarginTop" width="100%">
-                                                    <Title text="{aiModel>chartTitle}" level="H6" class="sapUiTinyMarginBottom"/>
-                                                    <viz:VizFrame
-                                                        visible="{= !${aiModel>isPieChart} }"
-                                                        vizType="{= ${aiModel>chartType} || 'column' }"
-                                                        width="100%"
-                                                        height="260px"
-                                                        uiConfig="{applicationSet:'fiori'}"
-                                                        vizProperties="{ title: { visible: false }, legend: { visible: false }, plotArea: { dataLabel: { visible: true } } }">
-                                                        <viz:dataset>
-                                                            <viz.data:FlattenedDataset data="{aiModel>chartItems}">
-                                                                <viz.data:dimensions>
-                                                                    <viz.data:DimensionDefinition name="Category" value="{aiModel>label}"/>
-                                                                </viz.data:dimensions>
-                                                                <viz.data:measures>
-                                                                    <viz.data:MeasureDefinition name="Value" value="{aiModel>value}"/>
-                                                                </viz.data:measures>
-                                                            </viz.data:FlattenedDataset>
-                                                        </viz:dataset>
-                                                        <viz:feeds>
-                                                            <viz.feeds:FeedItem uid="valueAxis" type="Measure" values="Value"/>
-                                                            <viz.feeds:FeedItem uid="categoryAxis" type="Dimension" values="Category"/>
-                                                        </viz:feeds>
-                                                    </viz:VizFrame>
-                                                    <viz:VizFrame
-                                                        visible="{= !!${aiModel>isPieChart} }"
-                                                        vizType="{= ${aiModel>chartType} || 'pie' }"
-                                                        width="100%"
-                                                        height="280px"
-                                                        uiConfig="{applicationSet:'fiori'}"
-                                                        vizProperties="{ title: { visible: false }, legend: { visible: true }, plotArea: { dataLabel: { visible: true } } }">
-                                                        <viz:dataset>
-                                                            <viz.data:FlattenedDataset data="{aiModel>chartItems}">
-                                                                <viz.data:dimensions>
-                                                                    <viz.data:DimensionDefinition name="Category" value="{aiModel>label}"/>
-                                                                </viz.data:dimensions>
-                                                                <viz.data:measures>
-                                                                    <viz.data:MeasureDefinition name="Value" value="{aiModel>value}"/>
-                                                                </viz.data:measures>
-                                                            </viz.data:FlattenedDataset>
-                                                        </viz:dataset>
-                                                        <viz:feeds>
-                                                            <viz.feeds:FeedItem uid="size" type="Measure" values="Value"/>
-                                                            <viz.feeds:FeedItem uid="color" type="Dimension" values="Category"/>
-                                                        </viz:feeds>
-                                                    </viz:VizFrame>
-                                                </VBox>
                                                 <HBox alignItems="Center" class="ciqMsgActions" renderType="Bare">
                                                     <Button icon="sap-icon://copy" type="Transparent" tooltip="Copy response" press="onCopyMessage"/>
                                                 </HBox>
