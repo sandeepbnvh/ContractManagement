@@ -1,4 +1,5 @@
 const cds = require('@sap/cds');
+const { GoogleGenAI } = require('@google/genai');
 const {
     validateInputGuardrails,
     sanitizeOutputGuardrails,
@@ -304,18 +305,41 @@ function registerAiAssistantHandlers(srv) {
         const openAiKey = process.env.OPENAI_API_KEY;
         const anthropicKey = process.env.ANTHROPIC_API_KEY;
 
-        if (geminiKey || openAiKey) {
-            const isGemini = Boolean(geminiKey);
-            const baseUrl = (
-                isGemini
-                    ? (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai')
-                    : (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1')
-            ).replace(/\/$/, '');
-            const apiKey = isGemini ? geminiKey : openAiKey;
-            const model = isGemini
-                ? (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
-                : (process.env.OPENAI_MODEL || 'gpt-4o-mini');
-            const mode = isGemini ? `gemini (${model})` : `cap-llm-openai (${model})`;
+        // Prefer official @google/genai SDK when GEMINI_API_KEY is configured
+        if (geminiKey) {
+            const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+            const mode = `gemini (${model})`;
+            try {
+                const ai = new GoogleGenAI({ apiKey: geminiKey });
+                const systemInstruction = `You are ContractIQ Assistant, an expert enterprise Contract Management AI. Answer ANY question related to contract management, vendors, customers, projects, consultant staffing/assignments, purchase orders, timesheets, billing, AR/AP invoices, margins, renewals, risk, compliance, and governance.\n\n${GUARDRAIL_SYSTEM_RULES}\n\nLive Context:\n${JSON.stringify(contextSnapshot)}`;
+                const contents = [
+                    ...historyTurns.map(t => ({
+                        role: t.role === 'assistant' ? 'model' : 'user',
+                        parts: [{ text: t.content }]
+                    })),
+                    { role: 'user', parts: [{ text: prompt }] }
+                ];
+                const response = await ai.models.generateContent({
+                    model,
+                    contents,
+                    config: { systemInstruction, temperature: 0.2 }
+                });
+                const answer = response?.text;
+                if (answer) {
+                    return {
+                        answer: sanitizeOutputGuardrails(answer),
+                        mode,
+                        highlights: buildHighlights()
+                    };
+                }
+            } catch {
+                // Fall back to deterministic CAP CQL intelligence below
+            }
+        } else if (openAiKey) {
+            const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+            const apiKey = openAiKey;
+            const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+            const mode = `cap-llm-openai (${model})`;
 
             try {
                 const aiRes = await fetch(`${baseUrl}/chat/completions`, {

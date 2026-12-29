@@ -50,10 +50,10 @@ function registerAuthHandlers(srv) {
         const clientIp = getClientIp(req);
         const normalizedUser = String(username || '').trim().toLowerCase();
 
-        if (!checkAuthRateLimit('login-ip', clientIp, 20)) {
+        if (!(await checkAuthRateLimit('login-ip', clientIp, 20))) {
             return req.reject(429, 'Too many login attempts. Please try again later.');
         }
-        if (normalizedUser && isAuthRateLimited('login-user', normalizedUser, 10)) {
+        if (normalizedUser && await isAuthRateLimited('login-user', normalizedUser, 10)) {
             return req.reject(429, 'Too many failed login attempts for this account. Please try again later.');
         }
 
@@ -64,12 +64,12 @@ function registerAuthHandlers(srv) {
         const user = await SELECT.one.from(dbUsers).where({ username });
         if (!user || !verifyPassword(password, user.password)) {
             if (normalizedUser) {
-                recordAuthRateLimitFailure('login-user', normalizedUser);
+                await recordAuthRateLimitFailure('login-user', normalizedUser);
             }
             return req.error(401, 'Invalid username or password.');
         }
 
-        clearAuthRateLimit('login-user', normalizedUser);
+        await clearAuthRateLimit('login-user', normalizedUser);
 
         if (user.isDisabled === true) {
             return req.reject(403, 'Your account has been disabled. Please contact an Administrator.');
@@ -194,7 +194,7 @@ function registerAuthHandlers(srv) {
     // ─── Custom Action: acceptInvite (public, single-use hashed token) ────────
     srv.on('acceptInvite', async (req) => {
         const clientIp = getClientIp(req);
-        if (!checkAuthRateLimit('accept-invite', clientIp, 15)) {
+        if (!(await checkAuthRateLimit('accept-invite', clientIp, 15))) {
             return req.reject(429, 'Too many attempts. Please try again later.');
         }
 
@@ -301,7 +301,7 @@ function registerAuthHandlers(srv) {
     // ─── Custom Action: forgotPassword (public, no account enumeration) ───────
     srv.on('forgotPassword', async (req) => {
         const clientIp = getClientIp(req);
-        if (!checkAuthRateLimit('forgot-password', clientIp, 10)) {
+        if (!(await checkAuthRateLimit('forgot-password', clientIp, 10))) {
             return req.reject(429, 'Too many requests. Please try again later.');
         }
         const email = String(req.data?.email || '').trim().toLowerCase();
@@ -333,7 +333,7 @@ function registerAuthHandlers(srv) {
     // ─── Custom Action: completePasswordReset (public, single-use token) ──────
     srv.on('completePasswordReset', async (req) => {
         const clientIp = getClientIp(req);
-        if (!checkAuthRateLimit('reset-complete', clientIp, 15)) {
+        if (!(await checkAuthRateLimit('reset-complete', clientIp, 15))) {
             return req.reject(429, 'Too many attempts. Please try again later.');
         }
         const { token, newPassword } = req.data || {};

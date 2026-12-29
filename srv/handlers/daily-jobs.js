@@ -1,6 +1,7 @@
 'use strict';
 
 const cds = require('@sap/cds');
+const cron = require('node-cron');
 const { sendEmail } = require('./email-helper');
 const { logError } = require('./logger');
 
@@ -179,14 +180,22 @@ async function runDailyMaintenance({ timeZone, emailSender = sendEmail } = {}) {
 }
 
 function startDailyScheduler() {
-    if (process.env.DISABLE_SCHEDULER === 'true' || process.env.NODE_ENV === 'test') {
+    if (
+        process.env.DISABLE_SCHEDULER === 'true' ||
+        process.env.NODE_ENV === 'test' ||
+        process.execArgv.includes('--test')
+    ) {
         return null;
     }
-    const timer = setInterval(() => {
-        runDailyMaintenance().catch((err) => logError('daily-jobs.scheduler', err));
-    }, DAY_MS);
-    if (typeof timer.unref === 'function') timer.unref();
-    return timer;
+    const timezone = process.env.BUSINESS_TIMEZONE || 'UTC';
+    const cronExpr = process.env.DAILY_JOB_CRON || '5 0 * * *';
+    return cron.schedule(
+        cronExpr,
+        () => {
+            runDailyMaintenance().catch((err) => logError('daily-jobs.scheduler', err));
+        },
+        { timezone }
+    );
 }
 
 module.exports = {

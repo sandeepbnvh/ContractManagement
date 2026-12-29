@@ -12,6 +12,8 @@ try {
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
 const cds = require('@sap/cds');
 const { logError } = require('./handlers/logger');
 const { startDailyScheduler } = require('./handlers/daily-jobs');
@@ -37,15 +39,16 @@ cds.on('bootstrap', (app) => {
     }
     app.set('trust proxy', trustProxy);
 
-    // Baseline HTTP security headers
+    // Baseline HTTP security headers via helmet + cookie parsing
+    app.use(helmet({
+        contentSecurityPolicy: false,
+        frameguard: { action: 'deny' },
+        referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+        hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false
+    }));
+    app.use(cookieParser());
     app.use((_req, res, next) => {
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-        res.setHeader('X-Frame-Options', 'DENY');
-        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-        if (process.env.NODE_ENV === 'production') {
-            res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-        }
         next();
     });
 
@@ -73,8 +76,15 @@ cds.on('error', (err, req) => {
     });
 });
 
+let dailyTask = null;
 cds.on('served', () => {
-    startDailyScheduler();
+    dailyTask = startDailyScheduler();
+});
+cds.on('shutdown', () => {
+    if (dailyTask && typeof dailyTask.stop === 'function') {
+        dailyTask.stop();
+        dailyTask = null;
+    }
 });
 
 module.exports = cds.server;

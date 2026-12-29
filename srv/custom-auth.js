@@ -16,21 +16,18 @@ const ROLE_MAP = {
 };
 
 function extractJwtFromCookie(req) {
-    let token = req?.cookies?.jwt_token || null;
-    if (!token && req?.headers?.cookie) {
-        try {
-            for (const part of req.headers.cookie.split(';')) {
-                const idx = part.indexOf('=');
-                if (idx > -1 && part.slice(0, idx).trim() === 'jwt_token') {
-                    token = part.slice(idx + 1).trim();
-                    break;
-                }
+    if (req?.cookies?.jwt_token) {
+        return req.cookies.jwt_token;
+    }
+    if (req?.headers?.cookie) {
+        for (const part of req.headers.cookie.split(';')) {
+            const idx = part.indexOf('=');
+            if (idx > -1 && part.slice(0, idx).trim() === 'jwt_token') {
+                return decodeURIComponent(part.slice(idx + 1).trim());
             }
-        } catch {
-            // Ignore malformed cookie header
         }
     }
-    return token;
+    return null;
 }
 
 const opts = {

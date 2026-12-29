@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+const { RateLimiterMemory } = require('rate-limiter-flexible');
 
 const MIN_JWT_SECRET_LENGTH = 32;
 
@@ -38,27 +40,13 @@ function verifyPassword(password, storedHash) {
 }
 
 /**
- * Generates an HS256-signed JWT with iat and exp claims.
+ * Generates an HS256-signed JWT using jsonwebtoken.
  */
 function generateJWT(payload, expiresInSeconds = 86400) {
-    const now = Math.floor(Date.now() / 1000);
-    const fullPayload = {
-        ...payload,
-        iat: now,
-        exp: now + expiresInSeconds
-    };
-
-    const header = { alg: 'HS256', typ: 'JWT' };
-    const base64UrlEncode = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
-    const encodedHeader = base64UrlEncode(header);
-    const encodedPayload = base64UrlEncode(fullPayload);
-    const signatureInput = `${encodedHeader}.${encodedPayload}`;
-    const signature = crypto
-        .createHmac('sha256', getJwtSecret())
-        .update(signatureInput)
-        .digest('base64url');
-
-    return `${signatureInput}.${signature}`;
+    return jwt.sign(payload, getJwtSecret(), {
+        algorithm: 'HS256',
+        expiresIn: expiresInSeconds
+    });
 }
 
 /**
@@ -84,40 +72,52 @@ function validatePasswordPolicy(password) {
     return { valid: true };
 }
 
-// Simple in-memory sliding-window rate limiter keyed by bucket + identifier
-const _rateBuckets = new Map();
+// TTL-evicting sliding-window rate limiters via rate-limiter-flexible
+const _limiters = new Map();
 
-function checkAuthRateLimit(bucket, key, maxAttempts, windowMs = 15 * 60 * 1000) {
-    const now = Date.now();
-    const fullKey = `${bucket}:${key || 'unknown'}`;
-    const timestamps = (_rateBuckets.get(fullKey) || []).filter(ts => now - ts < windowMs);
-    if (timestamps.length >= maxAttempts) {
-        _rateBuckets.set(fullKey, timestamps);
+function getLimiter(bucket, maxAttempts, windowMs = 15 * 60 * 1000) {
+    const durationSec = Math.max(1, Math.ceil(windowMs / 1000));
+    const cacheKey = `${bucket}:${maxAttempts}:${durationSec}`;
+    let limiter = _limiters.get(cacheKey);
+    if (!limiter) {
+        limiter = new RateLimiterMemory({
+            keyPrefix: bucket,
+            points: maxAttempts,
+            duration: durationSec
+        });
+        _limiters.set(cacheKey, limiter);
+    }
+    return limiter;
+}
+
+async function checkAuthRateLimit(bucket, key, maxAttempts, windowMs = 15 * 60 * 1000) {
+    const limiter = getLimiter(bucket, maxAttempts, windowMs);
+    try {
+        await limiter.consume(key || 'unknown', 1);
+        return true;
+    } catch {
         return false;
     }
-    timestamps.push(now);
-    _rateBuckets.set(fullKey, timestamps);
-    return true;
 }
 
-function isAuthRateLimited(bucket, key, maxAttempts, windowMs = 15 * 60 * 1000) {
-    const now = Date.now();
-    const fullKey = `${bucket}:${key || 'unknown'}`;
-    const timestamps = (_rateBuckets.get(fullKey) || []).filter(ts => now - ts < windowMs);
-    _rateBuckets.set(fullKey, timestamps);
-    return timestamps.length >= maxAttempts;
+async function isAuthRateLimited(bucket, key, maxAttempts, windowMs = 15 * 60 * 1000) {
+    const limiter = getLimiter(bucket, maxAttempts, windowMs);
+    const res = await limiter.get(key || 'unknown');
+    return Boolean(res && res.consumedPoints >= maxAttempts);
 }
 
-function recordAuthRateLimitFailure(bucket, key, windowMs = 15 * 60 * 1000) {
-    const now = Date.now();
-    const fullKey = `${bucket}:${key || 'unknown'}`;
-    const timestamps = (_rateBuckets.get(fullKey) || []).filter(ts => now - ts < windowMs);
-    timestamps.push(now);
-    _rateBuckets.set(fullKey, timestamps);
+async function recordAuthRateLimitFailure(bucket, key, windowMs = 15 * 60 * 1000, maxAttempts = 10) {
+    const limiter = getLimiter(bucket, maxAttempts, windowMs);
+    try {
+        await limiter.consume(key || 'unknown', 1);
+    } catch {
+        // Already at limit
+    }
 }
 
-function clearAuthRateLimit(bucket, key) {
-    _rateBuckets.delete(`${bucket}:${key || 'unknown'}`);
+async function clearAuthRateLimit(bucket, key, windowMs = 15 * 60 * 1000, maxAttempts = 10) {
+    const limiter = getLimiter(bucket, maxAttempts, windowMs);
+    await limiter.delete(key || 'unknown');
 }
 
 module.exports = {

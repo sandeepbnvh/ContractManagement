@@ -8,13 +8,17 @@
     "sapui5"
   ],
   "main": "webapp/index.html",
-  "dependencies": {},
   "devDependencies": {
+    "@sap/ux-ui5-tooling": "1",
     "@ui5/cli": "^4.0.33",
-    "@sap/ux-ui5-tooling": "1"
+    "@ui5/linter": "^1.23.10",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3"
   },
   "scripts": {
     "build": "ui5 build --clean-dest --dest dist && node ../../scripts/strip-ui-debug.js",
+    "lint:ui5": "ui5lint",
+    "format:check": "prettier --check \"webapp/**/*.{js,xml}\"",
     "deploy-config": "npx -p @sap/ux-ui5-tooling fiori add deploy-config cf"
   }
 }

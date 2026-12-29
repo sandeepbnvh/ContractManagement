@@ -1,19 +1,34 @@
 'use strict';
 
 /**
- * Decimal-safe financial arithmetic engine using BigInt minor units.
- * Avoids IEEE-754 binary floating-point rounding drift for all monetary calculations.
- *
- * All public helpers accept numeric strings, finite JS numbers, or BigInt minor values
- * and return exact formatted decimal strings (e.g. "1234.56") or BigInt minor units.
+ * Decimal-safe financial arithmetic engine powered by decimal.js (ROUND_HALF_UP)
+ * and BigInt minor-unit APIs for exact monetary calculations.
  */
 
-const ZERO = 0n;
+const Decimal = require('decimal.js');
 
-function pow10(decimals) {
-    let n = 1n;
-    for (let i = 0; i < decimals; i++) n *= 10n;
-    return n;
+const MoneyDecimal = Decimal.clone({ precision: 34, rounding: Decimal.ROUND_HALF_UP });
+const ZERO = 0n;
+const pow10 = (decimals) => 10n ** BigInt(decimals);
+
+function toDecimalInput(value) {
+    if (typeof value === 'bigint') return value.toString();
+    if (value === null || value === undefined || value === '') return '0';
+    if (typeof value === 'number') {
+        if (!Number.isFinite(value)) {
+            throw new Error(`Invalid monetary value: ${value}`);
+        }
+        return String(value);
+    }
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (trimmed === '') return '0';
+        if (!/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) {
+            throw new Error(`Invalid decimal format: "${trimmed}"`);
+        }
+        return trimmed;
+    }
+    throw new Error(`Unsupported monetary value type: ${typeof value}`);
 }
 
 /**
@@ -22,12 +37,11 @@ function pow10(decimals) {
  */
 function divRoundHalfUp(numerator, denominator) {
     if (denominator <= 0n) throw new Error('Denominator must be positive.');
-    const negative = numerator < 0n;
-    const absNum = negative ? -numerator : numerator;
-    const quotient = absNum / denominator;
-    const remainder = absNum % denominator;
-    const rounded = remainder * 2n >= denominator ? quotient + 1n : quotient;
-    return negative ? -rounded : rounded;
+    const res = new MoneyDecimal(BigInt(numerator).toString())
+        .div(new MoneyDecimal(BigInt(denominator).toString()))
+        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+        .toFixed(0);
+    return BigInt(res);
 }
 
 /**
@@ -36,51 +50,13 @@ function divRoundHalfUp(numerator, denominator) {
  */
 function toMinor(value, decimals = 2) {
     if (typeof value === 'bigint') return value;
-    if (value === null || value === undefined || value === '') return 0n;
-
-    let str;
-    if (typeof value === 'number') {
-        if (!Number.isFinite(value)) {
-            throw new Error(`Invalid monetary value: ${value}`);
-        }
-        // Convert scientific notation safely via toFixed when needed
-        str = String(value);
-        if (str.includes('e') || str.includes('E')) {
-            str = value.toFixed(Math.max(decimals + 6, 12));
-        }
-    } else if (typeof value === 'string') {
-        str = value.trim();
-        if (str === '') return 0n;
-    } else {
-        throw new Error(`Unsupported monetary value type: ${typeof value}`);
-    }
-
-    const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(str);
-    if (!match) {
-        throw new Error(`Invalid decimal format: "${str}"`);
-    }
-
-    const sign = match[1] === '-' ? -1n : 1n;
-    const intPart = match[2];
-    const fracPart = match[3] || '';
-
-    const scale = pow10(decimals);
-    let minor = BigInt(intPart) * scale;
-
-    if (fracPart.length <= decimals) {
-        minor += BigInt(fracPart.padEnd(decimals, '0'));
-    } else {
-        const keep = fracPart.slice(0, decimals);
-        const rest = fracPart.slice(decimals);
-        minor += BigInt(keep);
-        // HALF_UP on remaining digits
-        const halfBase = pow10(rest.length);
-        if (BigInt(rest) * 2n >= halfBase) {
-            minor += 1n;
-        }
-    }
-
-    return sign * minor;
+    const str = toDecimalInput(value);
+    const scale = new MoneyDecimal(10).pow(decimals);
+    const scaled = new MoneyDecimal(str)
+        .mul(scale)
+        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+        .toFixed(0);
+    return BigInt(scaled);
 }
 
 /**
@@ -88,13 +64,9 @@ function toMinor(value, decimals = 2) {
  */
 function fromMinor(minor, decimals = 2) {
     const val = BigInt(minor);
-    const negative = val < 0n;
-    const abs = negative ? -val : val;
-    const scale = pow10(decimals);
-    const intPart = abs / scale;
-    const fracPart = String(abs % scale).padStart(decimals, '0');
-    const formatted = decimals > 0 ? `${intPart}.${fracPart}` : String(intPart);
-    return negative && abs > 0n ? `-${formatted}` : formatted;
+    const scale = new MoneyDecimal(10).pow(decimals);
+    const formatted = new MoneyDecimal(val.toString()).div(scale).toFixed(decimals);
+    return formatted === `-0.${'0'.repeat(decimals)}` || formatted === '-0' ? formatted.slice(1) : formatted;
 }
 
 /**
@@ -116,21 +88,21 @@ function subMinor(a, b) {
 /**
  * Multiply quantity (e.g. scale 4) by rate (e.g. scale 4) and round to `outDecimals` (default 2).
  */
-function mulDecimal(a, b, outDecimals = 2, workDecimals = 6) {
-    const am = toMinor(a, workDecimals);
-    const bm = toMinor(b, workDecimals);
-    const prod = am * bm; // scale = 2 * workDecimals
-    const factor = pow10(2 * workDecimals - outDecimals);
-    return divRoundHalfUp(prod, factor);
+function mulDecimal(a, b, outDecimals = 2) {
+    const prod = new MoneyDecimal(toDecimalInput(a)).mul(new MoneyDecimal(toDecimalInput(b)));
+    return toMinor(prod.toFixed(outDecimals, Decimal.ROUND_HALF_UP), outDecimals);
 }
 
 /**
  * Compute percentage of a minor-unit amount: amount * (ratePercent / 100), rounded HALF_UP.
  */
-function percentOfMinor(amountMinor, ratePercent, rateScale = 4) {
-    const rateScaled = toMinor(ratePercent, rateScale);
-    const denom = 100n * pow10(rateScale);
-    return divRoundHalfUp(BigInt(amountMinor) * rateScaled, denom);
+function percentOfMinor(amountMinor, ratePercent) {
+    const res = new MoneyDecimal(BigInt(amountMinor).toString())
+        .mul(new MoneyDecimal(toDecimalInput(ratePercent)))
+        .div(100)
+        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+        .toFixed(0);
+    return BigInt(res);
 }
 
 /**
@@ -138,7 +110,7 @@ function percentOfMinor(amountMinor, ratePercent, rateScale = 4) {
  * Returns { roundedMinor, roundOffMinor } where roundedMinor = originalMinor + roundOffMinor.
  */
 function roundToWholeUnit(minor, decimals = 2) {
-    const unit = pow10(decimals);
+    const unit = 10n ** BigInt(decimals);
     const roundedUnits = divRoundHalfUp(BigInt(minor), unit);
     const roundedMinor = roundedUnits * unit;
     return {

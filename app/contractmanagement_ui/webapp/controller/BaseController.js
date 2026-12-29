@@ -19,8 +19,13 @@ sap.ui.define([
     "sap/ui/comp/smartform/SmartForm",
     "sap/ui/comp/smartform/Group",
     "sap/ui/comp/smartform/GroupElement",
-    "sap/ui/comp/smartfield/SmartField"
-], function (Controller, History, Messaging, Message, coreLibrary, JSONModel, MessageBox, MessageToast, MessagePopover, MessageItem, Dialog, Button, Input, Text, TextArea, Label, VBox, SmartForm, Group, GroupElement, SmartField) {
+    "sap/ui/comp/smartfield/SmartField",
+    "../model/formatter",
+    "../util/messages",
+    "../util/notes",
+    "../util/attachments",
+    "../util/workflow"
+], function (Controller, History, Messaging, Message, coreLibrary, JSONModel, MessageBox, MessageToast, MessagePopover, MessageItem, Dialog, Button, Input, Text, TextArea, Label, VBox, SmartForm, Group, GroupElement, SmartField, formatter, messagesUtil, notesUtil, attachmentsUtil, workflowUtil) {
     "use strict";
 
     const MessageType = coreLibrary.MessageType;
@@ -69,23 +74,7 @@ sap.ui.define([
         },
 
         formatStatusState(sStatus) {
-            const s = (sStatus || "").toUpperCase();
-            if (["ACTIVE", "APPROVED", "PAID", "COMPLETED", "BILLED", "CLOSED", "SUCCESS", "CREATE"].includes(s)) {
-                return "Success";
-            }
-            if (["PENDING", "RECEIVED", "SUBMITTED", "PARTIALLY_PAID", "PLANNING", "IN_PROGRESS", "ON_HOLD", "BENCH", "ON_LEAVE", "UPDATE"].includes(s)) {
-                return "Warning";
-            }
-            if (["REJECTED", "OVERDUE", "INACTIVE", "BLOCKED", "CANCELLED", "EXPIRED", "TERMINATED", "DELETE", "ERROR"].includes(s)) {
-                return "Error";
-            }
-            if (["SENT"].includes(s)) {
-                return "Information";
-            }
-            if (["DRAFT"].includes(s)) {
-                return "None";
-            }
-            return "Information";
+            return formatter.formatStatusState(sStatus);
         },
 
         initObjectPageUX(sRefType, sRouteName, sEntityLabel) {
@@ -149,15 +138,7 @@ sap.ui.define([
         },
 
         clearMessages() {
-            Messaging.removeAllMessages();
-            this._iLastMessageCount = 0;
-            if (this._oMessagePopover && this._oMessagePopover.isOpen()) {
-                this._oMessagePopover.close();
-            }
-            const oView = this.getView();
-            if (oView) {
-                oView.setBusy(false);
-            }
+            messagesUtil.clearMessages(this);
         },
 
         onOpenMessagePopover(oEvent) {
@@ -167,30 +148,7 @@ sap.ui.define([
         },
 
         extractODataError(oError) {
-            try {
-                if (oError && oError.responseText) {
-                    const oParsed = JSON.parse(oError.responseText);
-                    const oErr = oParsed && oParsed.error;
-                    if (oErr) {
-                        const aDetails = oErr.innererror && oErr.innererror.errordetails;
-                        if (Array.isArray(aDetails) && aDetails.length) {
-                            return aDetails
-                                .map((d) => (d && d.message && typeof d.message === "object" ? d.message.value : d && d.message))
-                                .filter(Boolean)
-                                .join("\n");
-                        }
-                        if (oErr.message && typeof oErr.message === "object") {
-                            return oErr.message.value || JSON.stringify(oErr.message);
-                        }
-                        if (typeof oErr.message === "string") {
-                            return oErr.message;
-                        }
-                    }
-                }
-            } catch {
-                // fallback below
-            }
-            return (oError && oError.message) || "Save failed. Please review highlighted fields.";
+            return messagesUtil.extractODataError(oError);
         },
 
         extractSavedId(oData, oCtx) {
@@ -216,22 +174,7 @@ sap.ui.define([
         },
 
         _findBatchError(oData) {
-            const aBatch = oData && oData.__batchResponses;
-            if (!Array.isArray(aBatch)) return null;
-            for (const oBatch of aBatch) {
-                if (oBatch.response && Number(oBatch.response.statusCode) >= 400) {
-                    return oBatch.response;
-                }
-                const aChanges = oBatch.__changeResponses;
-                if (Array.isArray(aChanges)) {
-                    for (const oChange of aChanges) {
-                        if (oChange.response && Number(oChange.response.statusCode) >= 400) {
-                            return oChange.response;
-                        }
-                    }
-                }
-            }
-            return null;
+            return messagesUtil.findBatchError(oData);
         },
 
         onSaveObject(oEvent) {
@@ -418,32 +361,11 @@ sap.ui.define([
         },
 
         getNoteDateGroup(oContext) {
-            const sIso = oContext && oContext.getProperty("createdAt");
-            const sKey = sIso ? new Date(sIso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Recent";
-            return { key: sKey, text: sKey };
+            return formatter.getNoteDateGroup(oContext);
         },
 
-        async onPostNote(oEvent) {
-            const sContent = (oEvent.getParameter("value") || "").trim();
-            if (!sContent) return;
-            const oUser = this.getUsrData() || {};
-            const oRes = await fetch("/odata/v4/collaboration/Notes", {
-                method: "POST",
-                headers: this.getAuthHeaders(),
-                body: JSON.stringify({
-                    refId: this._sCurrentRefId,
-                    refType: this._sCollabRefType,
-                    title: "Note",
-                    content: sContent,
-                    author: oUser.fullName || oUser.username || "User"
-                })
-            });
-            if (oRes.ok) {
-                MessageToast.show("Note posted.");
-                this.loadCollaborationData(this._sCurrentRefId);
-            } else {
-                MessageBox.error("Could not post note.");
-            }
+        onPostNote(oEvent) {
+            return notesUtil.postNote(this, oEvent.getParameter("value"), "Note");
         },
 
         onTimelineCustomAction(oEvent) {
@@ -455,117 +377,20 @@ sap.ui.define([
             }
         },
 
-        async onReplyNote(oEvent) {
+        onReplyNote(oEvent) {
             const sText = (oEvent.getParameter("value") || "").trim();
-            if (!sText) return;
+            if (!sText) return Promise.resolve(false);
             const oCtx = oEvent.getSource().getBindingContext("collab");
             const sOrigAuthor = (oCtx && oCtx.getProperty("author")) || "";
-            const oUser = this.getUsrData() || {};
-            const oRes = await fetch("/odata/v4/collaboration/Notes", {
-                method: "POST",
-                headers: this.getAuthHeaders(),
-                body: JSON.stringify({
-                    refId: this._sCurrentRefId,
-                    refType: this._sCollabRefType,
-                    title: "Reply",
-                    content: sOrigAuthor ? `@${sOrigAuthor}: ${sText}` : sText,
-                    author: oUser.fullName || oUser.username || "User"
-                })
-            });
-            if (oRes.ok) {
-                MessageToast.show("Reply posted.");
-                this.loadCollaborationData(this._sCurrentRefId);
-            } else {
-                MessageBox.error("Could not post reply.");
-            }
+            return notesUtil.postNote(this, sOrigAuthor ? `@${sOrigAuthor}: ${sText}` : sText, "Reply");
         },
 
         onEditNote(oEvent) {
-            const oCtx = oEvent.getSource().getBindingContext("collab");
-            const oNote = oCtx && oCtx.getObject();
-            if (!oNote || !oNote.ID) return;
-
-            const oContentArea = new TextArea({ value: oNote.content || "", rows: 4, width: "100%", growing: true });
-
-            const oDialog = new Dialog({
-                title: "Edit Note",
-                contentWidth: "30rem",
-                content: [
-                    new VBox({
-                        items: [
-                            new Label({ text: "Note", labelFor: oContentArea }),
-                            oContentArea
-                        ]
-                    }).addStyleClass("sapUiSmallMargin")
-                ],
-                beginButton: new Button({
-                    text: "Save",
-                    type: "Emphasized",
-                    press: async () => {
-                        const sContent = (oContentArea.getValue() || "").trim();
-                        if (!sContent) {
-                            MessageToast.show("Note text cannot be empty.");
-                            return;
-                        }
-                        oDialog.setBusy(true);
-                        try {
-                            const oRes = await fetch(`/odata/v4/collaboration/Notes(${oNote.ID})`, {
-                                method: "PATCH",
-                                headers: this.getAuthHeaders(),
-                                body: JSON.stringify({ content: sContent })
-                            });
-                            if (oRes.ok) {
-                                MessageToast.show("Note updated.");
-                                oDialog.close();
-                                this.loadCollaborationData(this._sCurrentRefId);
-                            } else {
-                                MessageBox.error("Could not update note.");
-                            }
-                        } catch (err) {
-                            MessageBox.error(err.message || "Could not update note.");
-                        } finally {
-                            oDialog.setBusy(false);
-                        }
-                    }
-                }),
-                endButton: new Button({
-                    text: "Cancel",
-                    press: () => oDialog.close()
-                }),
-                afterClose: () => oDialog.destroy()
-            });
-
-            this.getView().addDependent(oDialog);
-            oDialog.open();
+            notesUtil.editNote(this, oEvent);
         },
 
         onDeleteNote(oEvent) {
-            const oCtx = oEvent.getSource().getBindingContext("collab");
-            const oNote = oCtx && oCtx.getObject();
-            if (!oNote || !oNote.ID) return;
-
-            MessageBox.confirm("Delete this note?", {
-                title: "Confirm Delete",
-                actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL],
-                emphasizedAction: MessageBox.Action.CANCEL,
-                onClose: async (sAction) => {
-                    if (sAction !== MessageBox.Action.DELETE) return;
-                    try {
-                        const oRes = await fetch(`/odata/v4/collaboration/Notes(${oNote.ID})`, {
-                            method: "DELETE",
-                            headers: this.getAuthHeaders(false)
-                        });
-                        if (oRes.ok) {
-                            MessageToast.show("Note deleted.");
-                            this.loadCollaborationData(this._sCurrentRefId);
-                        } else {
-                            MessageBox.error("Could not delete note.");
-                        }
-                    } catch (err) {
-                        MessageBox.error(err.message || "Could not delete note.");
-                    }
-                }
-            });
+            notesUtil.deleteNote(this, oEvent);
         },
 
         async onAddNote() {
@@ -576,88 +401,19 @@ sap.ui.define([
                 MessageToast.show("Please enter note text.");
                 return;
             }
-            const oUser = this.getUsrData() || {};
-            const oRes = await fetch("/odata/v4/collaboration/Notes", {
-                method: "POST",
-                headers: this.getAuthHeaders(),
-                body: JSON.stringify({
-                    refId: this._sCurrentRefId,
-                    refType: this._sCollabRefType,
-                    title: sTitle || "Note",
-                    content: sContent,
-                    author: oUser.username || "User"
-                })
-            });
-            if (oRes.ok) {
+            const bOk = await notesUtil.postNote(this, sContent, sTitle || "Note");
+            if (bOk) {
                 oCollab.setProperty("/newNoteTitle", "");
                 oCollab.setProperty("/newNoteContent", "");
-                MessageToast.show("Note added.");
-                this.loadCollaborationData(this._sCurrentRefId);
-            } else {
-                MessageBox.error("Could not save note.");
             }
         },
 
         onUploadAttachmentChange(oEvent) {
-            const oFile = oEvent.getParameter("files") && oEvent.getParameter("files")[0];
-            if (!oFile || !this._sCurrentRefId) return;
-            const MAX_BYTES = 10 * 1024 * 1024;
-            if (oFile.size > MAX_BYTES) {
-                MessageBox.error(`File "${oFile.name}" is too large (${(oFile.size / (1024 * 1024)).toFixed(1)} MB). Maximum allowed size is 10 MB.`);
-                return;
-            }
-            const oUser = this.getUsrData() || {};
-            const oCollab = this.getView().getModel("collab");
-            const oReader = new FileReader();
-            oReader.onload = async (e) => {
-                if (oCollab) oCollab.setProperty("/loading", true);
-                try {
-                    const sBase64 = (e.target.result || "").split(",")[1] || "";
-                    const oRes = await fetch("/odata/v4/collaboration/Attachments", {
-                        method: "POST",
-                        headers: this.getAuthHeaders(),
-                        body: JSON.stringify({
-                            refId: this._sCurrentRefId,
-                            refType: this._sCollabRefType,
-                            fileName: oFile.name,
-                            mimeType: oFile.type || "application/octet-stream",
-                            size: oFile.size || 0,
-                            content: sBase64,
-                            uploadedBy: oUser.username || "User",
-                            uploadedOn: new Date().toISOString()
-                        })
-                    });
-                    if (oRes.ok) {
-                        MessageToast.show(`Uploaded ${oFile.name}`);
-                        this.loadCollaborationData(this._sCurrentRefId);
-                    } else {
-                        const sErrText = await oRes.text().catch(() => "");
-                        const sMsg = this.extractODataError({ responseText: sErrText, message: `Upload failed (HTTP ${oRes.status}).` });
-                        MessageBox.error(sMsg);
-                    }
-                } catch (err) {
-                    MessageBox.error(err.message || "Upload failed.");
-                } finally {
-                    if (oCollab) oCollab.setProperty("/loading", false);
-                }
-            };
-            oReader.readAsDataURL(oFile);
+            attachmentsUtil.uploadAttachment(this, oEvent);
         },
 
-        async onDeleteAttachment(oEvent) {
-            const oCtx = oEvent.getSource().getBindingContext("collab");
-            const sId = oCtx && oCtx.getProperty("ID");
-            if (!sId) return;
-            const oRes = await fetch(`/odata/v4/collaboration/Attachments(${sId})`, {
-                method: "DELETE",
-                headers: this.getAuthHeaders(false)
-            });
-            if (oRes.ok) {
-                MessageToast.show("Attachment removed.");
-                this.loadCollaborationData(this._sCurrentRefId);
-            } else {
-                MessageBox.error("Could not delete attachment.");
-            }
+        onDeleteAttachment(oEvent) {
+            return attachmentsUtil.deleteAttachment(this, oEvent);
         },
 
         onDeleteSelectedRows(sTableId, sSvcPath, sEntitySet) {
@@ -974,74 +730,8 @@ sap.ui.define([
             });
         },
 
-        runWorkflowAction({ title, message, url, requireReason = false, extraInputs = [], onSuccess }) {
-            const aItems = [new Text({ text: message || "Confirm this action?" })];
-            const oReason = requireReason ? new TextArea({ placeholder: "Enter reason (required)...", rows: 3, width: "100%" }) : null;
-            const mExtras = {};
-            for (const inp of extraInputs) {
-                aItems.push(new Label({ text: inp.label, required: !!inp.required }));
-                const oCtrl = new Input({ type: inp.type || "Text", placeholder: inp.placeholder || "", width: "100%" });
-                mExtras[inp.key] = { ctrl: oCtrl, cfg: inp };
-                aItems.push(oCtrl);
-            }
-            if (oReason) {
-                aItems.push(new Label({ text: "Reason", required: true }));
-                aItems.push(oReason);
-            }
-
-            const oDlg = new Dialog({
-                title: title || "Confirm Action",
-                contentWidth: "28rem",
-                content: new VBox({ items: aItems }).addStyleClass("sapUiSmallMargin"),
-                beginButton: new Button({
-                    text: "Confirm",
-                    type: "Emphasized",
-                    press: async () => {
-                        const oPayload = {};
-                        if (oReason) {
-                            const sReason = (oReason.getValue() || "").trim();
-                            if (!sReason) {
-                                MessageBox.error("Please provide a reason.");
-                                return;
-                            }
-                            oPayload.reason = sReason;
-                        }
-                        for (const [k, entry] of Object.entries(mExtras)) {
-                            const val = (entry.ctrl.getValue() || "").trim();
-                            if (entry.cfg.required && !val) {
-                                MessageBox.error(`Please enter ${entry.cfg.label}.`);
-                                return;
-                            }
-                            oPayload[k] = entry.cfg.type === "Number" ? Number(val) : val;
-                        }
-                        try {
-                            this.getView().setBusy(true);
-                            const sToken = localStorage.getItem("jwt_token") || "";
-                            const res = await fetch(url, {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json", Authorization: "Bearer " + sToken },
-                                body: JSON.stringify(oPayload)
-                            });
-                            const data = await res.json().catch(() => ({}));
-                            this.getView().setBusy(false);
-                            if (!res.ok) {
-                                throw new Error((data && data.error && data.error.message) || "Action failed.");
-                            }
-                            oDlg.close();
-                            MessageToast.show(`${title} completed.`);
-                            if (typeof onSuccess === "function") onSuccess(data);
-                            const oModel = this.getView().getModel();
-                            if (oModel && typeof oModel.refresh === "function") oModel.refresh(true);
-                        } catch (err) {
-                            this.getView().setBusy(false);
-                            MessageBox.error((err && err.message) || "Action failed.");
-                        }
-                    }
-                }),
-                endButton: new Button({ text: "Cancel", press: () => oDlg.close() }),
-                afterClose: () => oDlg.destroy()
-            });
-            oDlg.open();
+        runWorkflowAction(oOptions) {
+            workflowUtil.runWorkflowAction(this, oOptions);
         },
 
         onNavBack() {

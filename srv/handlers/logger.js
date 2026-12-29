@@ -1,9 +1,23 @@
 'use strict';
 
+const pino = require('pino');
+
 const SENSITIVE_KEY_RE = /password|token|secret|authorization|cookie|api[-_]?key|credential|bankaccount|iban|ifsc|swift|routing|gstin|\bpan\b|\btan\b|taxid|ssn/i;
 const JWT_RE = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
 const SCRYPT_RE = /scrypt\$[^\s$]+\$[^\s]+/gi;
 const KV_SECRET_RE = /(password|token|secret|api[-_]?key)\s*[:=]\s*[^\s,;]+/gi;
+
+const pinoLogger = pino({
+    level: process.env.LOG_LEVEL || 'info',
+    redact: {
+        paths: [
+            '*.password', '*.newPassword', '*.token', '*.secret',
+            '*.authorization', '*.cookie', '*.apiKey', '*.inviteToken',
+            '*.resetTokenHash', '*.bankAccountNumber', '*.swiftCode', '*.gstin', '*.pan'
+        ],
+        censor: '[REDACTED]'
+    }
+});
 
 function scrubString(str) {
     return str
@@ -25,11 +39,7 @@ function redactSecrets(value, seen = new WeakSet()) {
 
     const out = {};
     for (const [k, v] of Object.entries(value)) {
-        if (SENSITIVE_KEY_RE.test(k)) {
-            out[k] = '[REDACTED]';
-        } else {
-            out[k] = redactSecrets(v, seen);
-        }
+        out[k] = SENSITIVE_KEY_RE.test(k) ? '[REDACTED]' : redactSecrets(v, seen);
     }
     return out;
 }
@@ -47,8 +57,10 @@ function formatErrorLog(context, err, meta = {}) {
 }
 
 function logError(context, err, meta = {}) {
-    const line = formatErrorLog(context, err, meta);
-    console.error(line);
+    const cleanMeta = redactSecrets(meta);
+    const cleanMsg = scrubString(String(err?.message || err || 'Unknown error'));
+    pinoLogger.error({ context: String(context || 'app'), code: err?.code || err?.status, meta: cleanMeta }, cleanMsg);
+
     const webhookUrl = process.env.ALERT_WEBHOOK_URL;
     if (webhookUrl && typeof fetch === 'function') {
         let validUrl = false;
@@ -62,7 +74,7 @@ function logError(context, err, meta = {}) {
             fetch(webhookUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: line,
+                body: formatErrorLog(context, err, meta),
                 signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined
             }).catch(() => { /* never crash on alert delivery failure */ });
         }
