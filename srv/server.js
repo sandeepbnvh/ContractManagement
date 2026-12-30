@@ -11,6 +11,7 @@ try {
 
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const express = require('express');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
@@ -67,8 +68,67 @@ const mediaAndSecurityMiddleware = (req, res, next) => {
     next();
 };
 
+const CSRF_EXEMPT_PATHS = new Set([
+    '/odata/v4/auth/login',
+    '/odata/v4/auth/acceptInvite',
+    '/odata/v4/auth/forgotPassword',
+    '/odata/v4/auth/resetPasswordWithToken',
+    '/odata/v2/auth/login',
+    '/odata/v2/auth/acceptInvite',
+    '/odata/v2/auth/forgotPassword',
+    '/odata/v2/auth/resetPasswordWithToken'
+]);
+
+const csrfProtectionMiddleware = (req, res, next) => {
+    const method = req.method.toUpperCase();
+    // Support SAPUI5 ODataModel V2 X-CSRF-Token: Fetch
+    if (method === 'GET' || method === 'HEAD') {
+        if (String(req.headers['x-csrf-token'] || '').toLowerCase() === 'fetch') {
+            let token = req.cookies?.['XSRF-TOKEN'];
+            if (!token) {
+                token = crypto.randomBytes(24).toString('hex');
+                const isSecure = process.env.NODE_ENV === 'production'
+                    || Boolean(req.secure)
+                    || req.headers['x-forwarded-proto'] === 'https';
+                res.cookie('XSRF-TOKEN', token, {
+                    httpOnly: false,
+                    secure: isSecure,
+                    sameSite: 'lax',
+                    path: '/',
+                    maxAge: 24 * 60 * 60 * 1000
+                });
+            }
+            res.setHeader('X-CSRF-Token', token);
+        }
+        return next();
+    }
+
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        return next();
+    }
+    if (CSRF_EXEMPT_PATHS.has(req.path)) {
+        return next();
+    }
+
+    // Require double-submit CSRF token whenever auth comes from the jwt_token cookie (without Bearer)
+    const hasBearer = String(req.headers.authorization || '').startsWith('Bearer ');
+    const hasAuthCookie = Boolean(req.cookies?.jwt_token);
+    if (hasAuthCookie && !hasBearer) {
+        const cookieToken = String(req.cookies?.['XSRF-TOKEN'] || '');
+        const headerToken = String(req.headers['x-csrf-token'] || req.headers['x-xsrf-token'] || '');
+        const a = Buffer.from(cookieToken);
+        const b = Buffer.from(headerToken);
+        if (!cookieToken || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+            return res.status(403).json({
+                error: { code: '403', message: 'Invalid or missing CSRF token.' }
+            });
+        }
+    }
+    return next();
+};
+
 if (cds.middlewares && Array.isArray(cds.middlewares.before)) {
-    cds.middlewares.before.unshift(helmetMiddleware, cookieMiddleware, mediaAndSecurityMiddleware);
+    cds.middlewares.before.unshift(helmetMiddleware, cookieMiddleware, csrfProtectionMiddleware, mediaAndSecurityMiddleware);
 }
 
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
@@ -95,6 +155,7 @@ cds.on('bootstrap', (app) => {
     // Baseline HTTP security headers via helmet + cookie parsing
     app.use(helmetMiddleware);
     app.use(cookieMiddleware);
+    app.use(csrfProtectionMiddleware);
     app.use(mediaAndSecurityMiddleware);
 
     const uiDist = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'dist');

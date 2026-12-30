@@ -16,8 +16,8 @@ sap.ui.define([
         },
 
         handleLoginSuccess(data) {
-            localStorage.setItem("jwt_token", data.token);
-            document.cookie = "jwt_token=" + data.token + "; path=/; max-age=86400; SameSite=Lax";
+            // Token is stored in HttpOnly cookie set by the server; only store non-sensitive UI profile info
+            localStorage.removeItem("jwt_token");
 
             const oUserInfo = {
                 username: data.username,

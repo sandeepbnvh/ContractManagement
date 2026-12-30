@@ -1,7 +1,7 @@
 const cds = require('@sap/cds');
 const passport = require('passport');
 const { Strategy: JwtStrategy, ExtractJwt } = require('passport-jwt');
-const { getJwtSecret } = require('./handlers/auth-helper');
+const { getJwtSecret, isJwtIdRevoked } = require('./handlers/auth-helper');
 
 class AppUser extends cds.User {
     constructor({ id, roles, attr }) {
@@ -44,6 +44,9 @@ passport.use(new JwtStrategy(opts, async (jwtPayload, done) => {
     try {
         const username = jwtPayload?.username;
         if (!username) {
+            return done(null, false);
+        }
+        if (jwtPayload.jti && isJwtIdRevoked(jwtPayload.jti)) {
             return done(null, false);
         }
 

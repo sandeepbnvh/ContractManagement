@@ -44,10 +44,10 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             if (!oObj || !oObj.ID) return;
             try {
                 this.getView().setBusy(true);
-                const sToken = localStorage.getItem("jwt_token") || "";
                 const res = await fetch("/odata/v4/auth/inviteUser", {
                     method: "POST",
-                    headers: { "Content-Type": "application/json", Authorization: "Bearer " + sToken },
+                    headers: this.getAuthHeaders(),
+                    credentials: "same-origin",
                     body: JSON.stringify({ entityType: "PARTNER", recordId: oObj.ID, email: oObj.email })
                 });
                 const data = await res.json().catch(() => ({}));

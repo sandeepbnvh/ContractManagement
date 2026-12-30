@@ -2,8 +2,11 @@
 
 const cds = require('@sap/cds');
 const crypto = require('node:crypto');
+const jwt = require('jsonwebtoken');
 const {
     generateJWT,
+    getJwtSecret,
+    revokeJwtId,
     hashPassword,
     verifyPassword,
     validatePasswordPolicy,
@@ -88,6 +91,28 @@ function registerAuthHandlers(srv) {
             businessPartnerId: user.businessPartner_ID || null
         });
 
+        const res = req.http?.res;
+        if (res && typeof res.cookie === 'function') {
+            const isSecure = process.env.NODE_ENV === 'production'
+                || Boolean(req.http?.req?.secure)
+                || req.http?.req?.headers?.['x-forwarded-proto'] === 'https';
+            res.cookie('jwt_token', token, {
+                httpOnly: true,
+                secure: isSecure,
+                sameSite: 'lax',
+                path: '/',
+                maxAge: 24 * 60 * 60 * 1000
+            });
+            const csrfToken = crypto.randomBytes(24).toString('hex');
+            res.cookie('XSRF-TOKEN', csrfToken, {
+                httpOnly: false,
+                secure: isSecure,
+                sameSite: 'lax',
+                path: '/',
+                maxAge: 24 * 60 * 60 * 1000
+            });
+        }
+
         return {
             token,
             userType: user.userType_code,
@@ -95,6 +120,33 @@ function registerAuthHandlers(srv) {
             consultantId: user.consultant_ID || null,
             businessPartnerId: user.businessPartner_ID || null
         };
+    });
+
+    // ─── Server-side Logout ───────────────────────────────────────────────────
+    srv.on('logout', async (req) => {
+        const httpReq = req.http?.req;
+        const res = req.http?.res;
+        const authHeader = httpReq?.headers?.authorization || '';
+        const rawToken = (authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null)
+            || httpReq?.cookies?.jwt_token;
+        if (rawToken) {
+            try {
+                const decoded = jwt.verify(rawToken, getJwtSecret(), { algorithms: ['HS256'] });
+                if (decoded?.jti) revokeJwtId(decoded.jti, decoded.exp);
+                if (decoded?.username) {
+                    await UPDATE(dbUsers)
+                        .set({ passwordChangedAt: new Date().toISOString() })
+                        .where({ username: decoded.username });
+                }
+            } catch {
+                // Ignore invalid/expired tokens during logout
+            }
+        }
+        if (res && typeof res.clearCookie === 'function') {
+            res.clearCookie('jwt_token', { path: '/' });
+            res.clearCookie('XSRF-TOKEN', { path: '/' });
+        }
+        return true;
     });
 
     // ─── Custom Action: inviteUser (Admin only) ───────────────────────────────

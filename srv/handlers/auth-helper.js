@@ -39,11 +39,36 @@ function verifyPassword(password, storedHash) {
     return crypto.timingSafeEqual(keyBuffer, derivedBuffer);
 }
 
+const _revokedJtis = new Map();
+
+function revokeJwtId(jti, expSec) {
+    if (!jti) return;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const expiresAt = Number.isFinite(expSec) ? expSec : nowSec + 86400;
+    _revokedJtis.set(jti, expiresAt);
+    if (_revokedJtis.size > 1000) {
+        for (const [k, v] of _revokedJtis.entries()) {
+            if (v < nowSec) _revokedJtis.delete(k);
+        }
+    }
+}
+
+function isJwtIdRevoked(jti) {
+    if (!jti) return false;
+    const exp = _revokedJtis.get(jti);
+    if (!exp) return false;
+    if (exp < Math.floor(Date.now() / 1000)) {
+        _revokedJtis.delete(jti);
+        return false;
+    }
+    return true;
+}
+
 /**
  * Generates an HS256-signed JWT using jsonwebtoken.
  */
 function generateJWT(payload, expiresInSeconds = 86400) {
-    return jwt.sign(payload, getJwtSecret(), {
+    return jwt.sign({ ...payload, jti: crypto.randomUUID() }, getJwtSecret(), {
         algorithm: 'HS256',
         expiresIn: expiresInSeconds
     });
@@ -125,6 +150,8 @@ module.exports = {
     hashPassword,
     verifyPassword,
     generateJWT,
+    revokeJwtId,
+    isJwtIdRevoked,
     validatePasswordPolicy,
     checkAuthRateLimit,
     isAuthRateLimited,

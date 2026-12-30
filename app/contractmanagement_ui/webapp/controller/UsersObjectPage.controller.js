@@ -43,10 +43,10 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             if (!sId) return;
             try {
                 this.getView().setBusy(true);
-                const sToken = localStorage.getItem("jwt_token") || "";
                 const res = await fetch("/odata/v4/auth/resendInvite", {
                     method: "POST",
-                    headers: { "Content-Type": "application/json", Authorization: "Bearer " + sToken },
+                    headers: this.getAuthHeaders(),
+                    credentials: "same-origin",
                     body: JSON.stringify({ userId: sId })
                 });
                 const data = await res.json().catch(() => ({}));
@@ -81,10 +81,10 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         async _userPostAction(sPath, oBody, sSuccess) {
             try {
                 this.getView().setBusy(true);
-                const sToken = localStorage.getItem("jwt_token") || "";
                 const res = await fetch(sPath, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json", Authorization: "Bearer " + sToken },
+                    headers: this.getAuthHeaders(),
+                    credentials: "same-origin",
                     body: JSON.stringify(oBody)
                 });
                 const data = await res.json().catch(() => ({}));

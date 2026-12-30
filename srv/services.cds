@@ -26,6 +26,9 @@ service AuthService {
         businessPartnerId : UUID;
     };
 
+    @(requires: 'any')
+    action logout() returns Boolean;
+
     action inviteUser(
         entityType : String,
         recordId   : UUID,

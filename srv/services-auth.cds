@@ -31,6 +31,7 @@ annotate AuthService.disableUser      with @(requires: 'Admin');
 annotate AuthService.resetPassword    with @(requires: 'Admin');
 annotate AuthService.updateProfilePic with @(requires: 'authenticated-user');
 annotate AuthService.removeProfilePic with @(requires: 'authenticated-user');
+annotate AuthService.logout           with @(requires: 'any');
 
 // ─── MasterDataService ───────────────────────────────────────────────────────
 annotate MasterDataService.BusinessPartners with @restrict: [

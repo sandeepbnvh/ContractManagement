@@ -61,14 +61,19 @@ sap.ui.define([
             return null;
         },
 
+        getCsrfToken() {
+            const m = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+            return m ? decodeURIComponent(m[1]) : "";
+        },
+
         getAuthHeaders(bJson) {
-            const sToken = localStorage.getItem("jwt_token");
             const oHeaders = {};
             if (bJson !== false) {
                 oHeaders["Content-Type"] = "application/json";
             }
-            if (sToken) {
-                oHeaders["Authorization"] = "Bearer " + sToken;
+            const sCsrf = this.getCsrfToken();
+            if (sCsrf) {
+                oHeaders["X-CSRF-Token"] = sCsrf;
             }
             return oHeaders;
         },
@@ -743,7 +748,17 @@ sap.ui.define([
             }
         },
 
-        logout() {
+        async logout() {
+            try {
+                await fetch("/odata/v4/auth/logout", {
+                    method: "POST",
+                    headers: this.getAuthHeaders(),
+                    credentials: "same-origin",
+                    body: "{}"
+                });
+            } catch {
+                // Always clear local UI state even if network request fails
+            }
             const oUser = this.getUsrData();
             const sUsername = oUser && oUser.username;
             if (sUsername) {
@@ -756,7 +771,6 @@ sap.ui.define([
             }
             localStorage.removeItem("jwt_token");
             localStorage.removeItem("user_info");
-            document.cookie = "jwt_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
             MessageToast.show("Logged out successfully.");
             this.getRouter().navTo("Login");
         }

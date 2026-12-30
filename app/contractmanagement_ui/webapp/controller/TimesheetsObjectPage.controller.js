@@ -75,11 +75,7 @@ sap.ui.define([
         },
 
         _authHeaders(bJson = true) {
-            const oHeaders = {};
-            const sToken = localStorage.getItem("jwt_token");
-            if (sToken) oHeaders["Authorization"] = "Bearer " + sToken;
-            if (bJson) oHeaders["Content-Type"] = "application/json";
-            return oHeaders;
+            return this.getAuthHeaders(bJson);
         },
 
         async _apiFetch(sUrl, oOptions = {}) {

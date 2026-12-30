@@ -65,9 +65,8 @@ sap.ui.define([
                 return;
             }
 
-            const sToken = localStorage.getItem("jwt_token");
             const oUser = this.getUsrData();
-            if (!sToken || !oUser || !oUser.username) {
+            if (!oUser || !oUser.username) {
                 if (oUiModel) oUiModel.setProperty("/authenticated", false);
                 this.getRouter().navTo("Login");
                 return;
