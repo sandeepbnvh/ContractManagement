@@ -68,7 +68,7 @@ function isJwtIdRevoked(jti) {
  * Generates an HS256-signed JWT using jsonwebtoken.
  */
 function generateJWT(payload, expiresInSeconds = 86400) {
-    return jwt.sign({ ...payload, jti: crypto.randomUUID() }, getJwtSecret(), {
+    return jwt.sign({ ...payload, jti: crypto.randomUUID(), iatMs: Date.now() }, getJwtSecret(), {
         algorithm: 'HS256',
         expiresIn: expiresInSeconds
     });

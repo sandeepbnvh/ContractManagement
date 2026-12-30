@@ -61,7 +61,10 @@ function registerUsersHandlers(srv) {
             return req.error(404, `User with ID ${userId} not found.`);
         }
 
-        await UPDATE(dbUsers).set({ password: hashPassword(newPassword) }).where({ ID: userId });
+        await UPDATE(dbUsers).set({
+            password: hashPassword(newPassword),
+            passwordChangedAt: new Date().toISOString()
+        }).where({ ID: userId });
         return `Password for user '${targetUser.username}' has been successfully reset.`;
     });
 
