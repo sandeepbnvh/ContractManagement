@@ -6,10 +6,20 @@ const {
     toMinor,
     fromMinor,
     computePaymentAllocation,
+    computeLineItem,
+    reconcileInvoice,
     assertSameCurrency,
     getIndianFiscalYear
 } = require('../lib/financial-engine');
-const { determineSupplyType } = require('../lib/tax-engine');
+const {
+    determineSupplyType,
+    selectEffectiveRule,
+    calculateGst,
+    selectEffectiveTdsSection,
+    calculateTds,
+    buildTaxSnapshot,
+    buildEInvoicePayload
+} = require('../lib/tax-engine');
 
 const LOCKED_CI_FIELDS = [
     'customer_ID', 'customerContract_ID', 'customerPO_ID',
@@ -28,6 +38,205 @@ const LOCKED_VI_FIELDS = [
 
 function getRecordId(req) {
     return req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+}
+
+async function computeAndVerifyInvoiceFinancials({ req, d, items, isVendor, party, db, currentInvId }) {
+    const invoiceDate = d.billingPeriodEnd || d.receivedDate || d.dueDate || new Date().toISOString().slice(0, 10);
+    if (!d.fiscalYear) {
+        d.fiscalYear = getIndianFiscalYear(invoiceDate);
+    }
+    if (!d.supplyType && d.supplierStateCode && d.placeOfSupplyStateCode) {
+        d.supplyType = determineSupplyType({
+            supplierStateCode: d.supplierStateCode,
+            placeOfSupplyStateCode: d.placeOfSupplyStateCode
+        });
+    }
+
+    const { TaxCodes, TaxRules, TdsSections, VendorInvoices } = db;
+    let allTaxCodes = null;
+    let allTaxRules = null;
+    let hasItemTax = false;
+
+    let cgstSum = 0n;
+    let sgstSum = 0n;
+    let igstSum = 0n;
+    let utgstSum = 0n;
+    let cessSum = 0n;
+
+    for (const item of items) {
+        if (item.quantity !== undefined && item.quantity !== null && item.rate !== undefined && item.rate !== null) {
+            const calc = computeLineItem({
+                quantity: item.quantity,
+                rate: item.rate,
+                discountAmount: item.discountAmount || 0
+            });
+            if (item.amount !== undefined && item.amount !== null && toMinor(item.amount) !== calc.netMinor && toMinor(item.amount) !== calc.grossMinor) {
+                return req.error(400, `Invoice line amount (${item.amount}) does not match quantity × rate (${calc.gross}).`);
+            }
+            item.amount = calc.net;
+            item.taxableAmount = calc.net;
+        } else if (item.amount !== undefined && item.amount !== null) {
+            item.taxableAmount = fromMinor(toMinor(item.amount));
+        }
+
+        if (item.taxCode || item.taxability) {
+            if (!allTaxCodes && TaxCodes) allTaxCodes = await SELECT.from(TaxCodes).where({ isActive: true });
+            if (!allTaxRules && TaxRules) allTaxRules = await SELECT.from(TaxRules).where({ isActive: true });
+
+            const tc = item.taxCode && allTaxCodes ? allTaxCodes.find(t => t.code === item.taxCode) : null;
+            const taxability = item.taxability || tc?.taxability || 'TAXABLE';
+            let rule = null;
+            if (taxability === 'TAXABLE') {
+                if (!d.supplyType) {
+                    return req.error(400, 'supplyType (or supplierStateCode + placeOfSupplyStateCode) is required for taxable items.');
+                }
+                const matchingRules = (allTaxRules || []).filter(r =>
+                    (!tc || r.taxCode_ID === tc.ID) && r.supplyType === d.supplyType
+                );
+                rule = selectEffectiveRule(matchingRules, {
+                    taxCode: tc ? tc.ID : item.taxCode,
+                    supplyType: d.supplyType,
+                    invoiceDate
+                });
+                if (!rule) {
+                    return req.error(400, `No active TaxRule found for taxCode '${item.taxCode || ''}' and supplyType '${d.supplyType}' on ${invoiceDate}.`);
+                }
+            }
+
+            const gst = calculateGst({
+                amount: item.amount || 0,
+                taxability,
+                rule,
+                isTaxInclusive: Boolean(d.isTaxInclusive),
+                isReverseCharge: Boolean(d.isReverseCharge),
+                documentType: d.documentType || 'INVOICE'
+            });
+            hasItemTax = true;
+            item.taxability = taxability;
+            item.taxableAmount = gst.taxableAmount;
+            item.cgstRate = gst.cgstRate;
+            item.cgstAmount = gst.cgstAmount;
+            item.sgstRate = gst.sgstRate;
+            item.sgstAmount = gst.sgstAmount;
+            item.igstRate = gst.igstRate;
+            item.igstAmount = gst.igstAmount;
+            item.utgstRate = gst.utgstRate;
+            item.utgstAmount = gst.utgstAmount;
+            item.cessRate = gst.cessRate;
+            item.cessAmount = gst.cessAmount;
+            item.lineTotal = gst.totalAmount;
+            const { minor: _gstMinor, ...gstPublic } = gst;
+            item.taxSnapshotJson = JSON.stringify(gstPublic);
+
+            cgstSum += toMinor(gst.cgstAmount);
+            sgstSum += toMinor(gst.sgstAmount);
+            igstSum += toMinor(gst.igstAmount);
+            utgstSum += toMinor(gst.utgstAmount);
+            cessSum += toMinor(gst.cessAmount);
+        }
+    }
+
+    let totalTaxMinor;
+    if (hasItemTax) {
+        d.cgstAmount = fromMinor(cgstSum);
+        d.sgstAmount = fromMinor(sgstSum);
+        d.igstAmount = fromMinor(igstSum);
+        d.utgstAmount = fromMinor(utgstSum);
+        d.cessAmount = fromMinor(cessSum);
+        totalTaxMinor = cgstSum + sgstSum + igstSum + utgstSum + cessSum;
+        d.taxAmount = fromMinor(totalTaxMinor);
+    } else {
+        const splitMinor = toMinor(d.cgstAmount || 0) + toMinor(d.sgstAmount || 0) +
+            toMinor(d.igstAmount || 0) + toMinor(d.utgstAmount || 0) + toMinor(d.cessAmount || 0);
+        totalTaxMinor = splitMinor > 0n ? splitMinor : toMinor(d.taxAmount || 0);
+        d.taxAmount = fromMinor(totalTaxMinor);
+    }
+
+    const rec = reconcileInvoice({
+        items,
+        headerDiscount: d.discountAmount || 0,
+        taxAmount: fromMinor(totalTaxMinor),
+        roundOffAmount: d.roundOffAmount || 0,
+        expectedTotal: d.totalAmount !== undefined && d.totalAmount !== null ? d.totalAmount : null
+    });
+
+    d.subtotalAmount = rec.subtotal;
+    d.taxableAmount = rec.taxable;
+    d.taxAmount = rec.tax;
+    d.totalAmount = rec.grandTotal;
+    d.outstandingAmount = fromMinor(toMinor(rec.grandTotal) - toMinor(d.paidAmount || 0));
+
+    if (party) {
+        d.partyLegalName = d.partyLegalName || party.legalName || party.name || null;
+        d.partyGstin = d.partyGstin || party.gstin || null;
+        d.partyPan = d.partyPan || party.pan || null;
+        d.partyAddress = d.partyAddress || party.billingAddress || null;
+    }
+
+    let tdsResult = null;
+    if (isVendor) {
+        const secCode = d.tdsSection || party?.defaultTdsSection;
+        if (party?.isTdsApplicable && secCode && TdsSections) {
+            const sections = await SELECT.from(TdsSections).where({ sectionCode: secCode, isActive: true });
+            const matchedSec = selectEffectiveTdsSection(sections, {
+                sectionCode: secCode,
+                entityType: party.tdsEntityType || 'ALL',
+                invoiceDate
+            });
+            if (matchedSec) {
+                let cumFyMinor = 0n;
+                if (VendorInvoices && party?.ID) {
+                    const fyWhere = { vendor_ID: party.ID, fiscalYear: d.fiscalYear, status_code: { '!=': 'CANCELLED' } };
+                    if (currentInvId) fyWhere.ID = { '!=': currentInvId };
+                    const priorVis = await SELECT.from(VendorInvoices).columns('taxableAmount', 'subtotalAmount', 'totalAmount').where(fyWhere);
+                    for (const pv of priorVis) {
+                        cumFyMinor += toMinor(pv.taxableAmount ?? pv.subtotalAmount ?? pv.totalAmount ?? 0);
+                    }
+                }
+                tdsResult = calculateTds({
+                    vendor: party,
+                    tdsSection: matchedSec,
+                    baseAmount: d.taxableAmount,
+                    grossPayableAmount: d.totalAmount,
+                    cumulativeFyBase: fromMinor(cumFyMinor),
+                    invoiceDate
+                });
+                d.tdsSection = tdsResult.sectionCode || secCode;
+                d.tdsRate = tdsResult.rate;
+                d.tdsAmount = tdsResult.tdsAmount;
+                d.netPayableAmount = tdsResult.netPayableAmount;
+            }
+        }
+        if (!tdsResult) {
+            d.tdsRate = d.tdsRate || 0;
+            d.tdsAmount = d.tdsAmount || 0;
+            d.netPayableAmount = fromMinor(toMinor(d.totalAmount) - toMinor(d.tdsAmount || 0));
+        }
+    }
+
+    const snapStr = buildTaxSnapshot({
+        invoice: d,
+        party,
+        gstResult: {
+            taxability: items[0]?.taxability || 'TAXABLE',
+            taxableAmount: d.taxableAmount,
+            cgstRate: items[0]?.cgstRate || 0,
+            cgstAmount: d.cgstAmount || '0.00',
+            sgstRate: items[0]?.sgstRate || 0,
+            sgstAmount: d.sgstAmount || '0.00',
+            igstRate: items[0]?.igstRate || 0,
+            igstAmount: d.igstAmount || '0.00',
+            utgstRate: items[0]?.utgstRate || 0,
+            utgstAmount: d.utgstAmount || '0.00',
+            cessRate: items[0]?.cessRate || 0,
+            cessAmount: d.cessAmount || '0.00',
+            totalTaxAmount: d.taxAmount || '0.00',
+            roundOffAmount: d.roundOffAmount || '0.00',
+            totalAmount: d.totalAmount
+        },
+        tdsResult
+    });
+    d.taxSnapshotJson = snapStr;
 }
 
 function validateInvoiceGstFields(req, d) {
@@ -327,6 +536,14 @@ function registerInvoicesHandlers(srv) {
                 return req.error(400, 'Customer Invoice must have at least one line item.');
             }
 
+            const party = customer_ID && db.BusinessPartners
+                ? await SELECT.one.from(db.BusinessPartners).where({ ID: customer_ID })
+                : null;
+            await computeAndVerifyInvoiceFinancials({
+                req, d: req.data, items, isVendor: false, party, db, currentInvId
+            });
+            if (req.errors?.length) return;
+
             const priorWhere = { status_code: { '!=': 'CANCELLED' } };
             if (currentInvId) priorWhere.ID = { '!=': currentInvId };
             const priorInvIds = (await SELECT.from(CustomerInvoices).columns('ID').where(priorWhere)).map(i => i.ID);
@@ -390,11 +607,27 @@ function registerInvoicesHandlers(srv) {
 
         // ─── Customer Invoice Actions ───────────────────────────────────────
         if (dbCI) {
-            srv.on('sendInvoice', CustomerInvoices, async (req) => transitionStatus({
-                req, dbEntity: dbCI, entityName: 'CustomerInvoices', id: getRecordId(req),
-                allowedFrom: ['DRAFT'], toStatus: 'SENT',
-                allowedRoles: ['Admin'], reason: req.data?.reason
-            }));
+            srv.on('sendInvoice', CustomerInvoices, async (req) => {
+                const id = getRecordId(req);
+                const updated = await transitionStatus({
+                    req, dbEntity: dbCI, entityName: 'CustomerInvoices', id,
+                    allowedFrom: ['DRAFT'], toStatus: 'SENT',
+                    allowedRoles: ['Admin'], reason: req.data?.reason
+                });
+                if (updated) {
+                    const buyer = updated.customer_ID && db.BusinessPartners
+                        ? await SELECT.one.from(db.BusinessPartners).where({ ID: updated.customer_ID })
+                        : null;
+                    const invItems = await SELECT.from(CustomerInvoiceItems).where({ invoice_ID: id });
+                    const payload = buildEInvoicePayload({ invoice: updated, supplier: {}, buyer, items: invItems });
+                    const qrPayload = JSON.stringify(payload);
+                    const eInvoiceStatus = updated.partyGstin || buyer?.gstin ? 'PENDING' : 'NOT_APPLICABLE';
+                    await UPDATE(dbCI).set({ qrPayload, eInvoiceStatus }).where({ ID: id });
+                    updated.qrPayload = qrPayload;
+                    updated.eInvoiceStatus = eInvoiceStatus;
+                }
+                return updated;
+            });
 
             srv.on('cancel', CustomerInvoices, async (req) => {
                 const id = getRecordId(req);
@@ -499,6 +732,14 @@ function registerInvoicesHandlers(srv) {
             if (!items || items.length === 0) {
                 return req.error(400, 'Vendor Invoice must have at least one line item.');
             }
+
+            const party = vendor_ID && db.BusinessPartners
+                ? await SELECT.one.from(db.BusinessPartners).where({ ID: vendor_ID })
+                : null;
+            await computeAndVerifyInvoiceFinancials({
+                req, d: req.data, items, isVendor: true, party, db, currentInvId
+            });
+            if (req.errors?.length) return;
 
             const priorWhere = { status_code: { '!=': 'CANCELLED' } };
             if (currentInvId) priorWhere.ID = { '!=': currentInvId };
