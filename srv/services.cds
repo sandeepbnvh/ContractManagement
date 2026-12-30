@@ -129,7 +129,7 @@ service ContractingService {
         action reject(reason : String) returns CustomerContracts;
         action terminate(reason : String) returns CustomerContracts;
         action renew(newStartDate : Date, newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns CustomerContracts;
-        action amend(newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns CustomerContracts;
+        action amend(effectiveDate : Date, newEndDate : Date, newTotalValue : Decimal(15, 2), newDescription : String, reason : String) returns ContractAmendments;
     };
     entity CustomerContractItems as projection on my.CustomerContractItems;
     entity CustomerPOs           as projection on my.CustomerPOs actions {
@@ -147,7 +147,7 @@ service ContractingService {
         action reject(reason : String) returns VendorContracts;
         action terminate(reason : String) returns VendorContracts;
         action renew(newStartDate : Date, newEndDate : Date, newValueLimit : Decimal(15, 2), newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
-        action amend(newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
+        action amend(effectiveDate : Date, newEndDate : Date, newValueLimit : Decimal(15, 2), newTotalValue : Decimal(15, 2), newDescription : String, reason : String) returns ContractAmendments;
     };
     action expireOverdueContracts() returns {
         expiredCount : Integer;
@@ -161,6 +161,14 @@ service ContractingService {
         action close(reason : String) returns VendorPOs;
     };
     entity VendorPOItems         as projection on my.VendorPOItems;
+
+    entity ContractAmendments    as projection on my.ContractAmendments actions {
+        action submit(reason : String) returns ContractAmendments;
+        action approve(reason : String) returns ContractAmendments;
+        action rejectAmendment(reason : String) returns ContractAmendments;
+        action apply(reason : String) returns ContractAmendments;
+    };
+    entity ContractAmendmentItems as projection on my.ContractAmendmentItems;
 
     @readonly entity CustomerContractsAnalytics as projection on my.CustomerContracts;
     @readonly entity VendorContractsAnalytics   as projection on my.VendorContracts;

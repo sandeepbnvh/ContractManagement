@@ -78,6 +78,7 @@ describe('Phase 2 M6 & M7: Amend/Renew guards and concurrent payment reversal sa
 
     it('M7: blocks amend below allocated PO or billed invoice amount', async () => {
         const res = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.amend`, {
+            effectiveDate: '2026-06-01',
             newTotalValue: 50000, // Below 60,000 PO allocation!
             reason: 'Reduce value'
         }, adminH);

@@ -72,15 +72,31 @@ describe('Task 11: Contracts lifecycle, active field lock, auto-expire, renew, a
         }, adminToken);
         assert.strictEqual(lockPatch.status, 403, 'Key fields must be locked once ACTIVE');
 
-        // Amend creates a version snapshot and updates value
+        // Amend creates a DRAFT versioned amendment (live contract unchanged until approved & applied)
         const amend = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerContracts(${ccId})/ContractingService.amend`, {
+            effectiveDate: '2026-06-01',
             newEndDate: '2027-06-30',
             newTotalValue: 150000,
             reason: 'Scope extension'
         }, adminToken);
         assert.strictEqual(amend.status, 200);
-        assert.strictEqual(Number(amend.data.totalValue), 150000);
-        assert.strictEqual(amend.data.endDate, '2027-06-30');
+        assert.strictEqual(amend.data.status_code, 'DRAFT');
+        const amdId = amend.data.ID;
+        const subAmd = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/ContractAmendments(${amdId})/ContractingService.submit`, {}, adminToken);
+        assert.strictEqual(subAmd.status, 200);
+        process.env.ALLOW_SELF_APPROVAL = 'true';
+        try {
+            const appAmd = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/ContractAmendments(${amdId})/ContractingService.approve`, { reason: 'Approved' }, adminToken);
+            assert.strictEqual(appAmd.status, 200);
+        } finally {
+            delete process.env.ALLOW_SELF_APPROVAL;
+        }
+        const applyAmd = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/ContractAmendments(${amdId})/ContractingService.apply`, { reason: 'Applied' }, adminToken);
+        assert.strictEqual(applyAmd.status, 200);
+
+        const updatedLive = await reqJson(baseUrl, 'GET', `/odata/v4/contracts/CustomerContracts(${ccId})`, undefined, adminToken);
+        assert.strictEqual(Number(updatedLive.data.totalValue), 150000);
+        assert.strictEqual(updatedLive.data.endDate, '2027-06-30');
 
         const { ContractVersions, StatusHistory } = cds.entities('contractmanagement');
         const versions = await SELECT.from(ContractVersions).where({ contractId: ccId });

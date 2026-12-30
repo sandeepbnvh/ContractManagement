@@ -142,3 +142,45 @@ entity VendorPOItems : cuid, managed {
   vendorContractItem : Association to VendorContractItems         @mandatory;
   po                 : Association to VendorPOs;
 }
+
+// ─── Versioned Contract Amendments ───────────────────────────────────────────
+
+@assert.unique: { contractAmendmentNumber: [ amendmentNumber ] }
+entity ContractAmendments : cuid, managed {
+  contractType         : String(20)  @mandatory; // 'CUSTOMER' | 'VENDOR'
+  contractId           : UUID        @mandatory;
+  amendmentNumber      : String(100);
+  versionNumber        : Integer     @mandatory;
+  status_code          : String(20)  default 'DRAFT'; // DRAFT | SUBMITTED | APPROVED | APPLIED | REJECTED
+  effectiveDate        : Date        @mandatory;
+  proposedEndDate      : Date;
+  proposedValue        : Decimal(15, 2);
+  proposedDescription  : String(500);
+  currency_code        : String(3);
+  reason               : String(500) @mandatory;
+  submittedBy          : String(100);
+  submittedAt          : Timestamp;
+  approvedBy           : String(100);
+  approvedAt           : Timestamp;
+  appliedBy            : String(100);
+  appliedAt            : Timestamp;
+  rejectedBy           : String(100);
+  rejectedAt           : Timestamp;
+  rejectionReason      : String(500);
+  selfApprovalOverride : Boolean     default false;
+  beforeSnapshotJson   : LargeString;
+  afterSnapshotJson    : LargeString;
+  items                : Composition of many ContractAmendmentItems
+                           on items.amendment = $self;
+}
+
+entity ContractAmendmentItems : cuid, managed {
+  amendment     : Association to ContractAmendments;
+  sourceItemId  : UUID;
+  actionType    : String(20) default 'UNCHANGED'; // UNCHANGED | ADD | MODIFY | REMOVE
+  itemNumber    : String(10);
+  description   : String(255);
+  billingModel  : String(20);
+  targetValue   : Decimal(15, 2);
+  currency_code : String(3);
+}
