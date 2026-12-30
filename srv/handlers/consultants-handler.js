@@ -128,11 +128,21 @@ function registerConsultantsHandlers(srv) {
         }
     };
 
-    const redactFields = (obj, fields) => {
-        if (!obj || !fields.length) return;
+    const redactFields = (obj, fields, seen = new Set()) => {
+        if (!obj || typeof obj !== 'object' || !fields.length || seen.has(obj)) return;
+        seen.add(obj);
+        if (Array.isArray(obj)) {
+            for (const entry of obj) redactFields(entry, fields, seen);
+            return;
+        }
         for (const f of fields) {
             if (Object.prototype.hasOwnProperty.call(obj, f)) {
                 obj[f] = null;
+            }
+        }
+        for (const val of Object.values(obj)) {
+            if (val && typeof val === 'object') {
+                redactFields(val, fields, seen);
             }
         }
     };
@@ -168,10 +178,7 @@ function registerConsultantsHandlers(srv) {
         srv.after('READ', SrvProjectAssignments, async (results, req) => {
             const forbidden = await getForbiddenRateFields(req);
             if (!forbidden.length) return;
-            const items = Array.isArray(results) ? results : [results];
-            for (const item of items) {
-                redactFields(item, forbidden);
-            }
+            redactFields(results, forbidden);
         });
     }
 
@@ -179,14 +186,7 @@ function registerConsultantsHandlers(srv) {
         srv.after('READ', srv.entities.Projects, async (results, req) => {
             const forbidden = await getForbiddenRateFields(req);
             if (!forbidden.length) return;
-            const items = Array.isArray(results) ? results : [results];
-            for (const item of items) {
-                if (item && Array.isArray(item.assignments)) {
-                    for (const a of item.assignments) {
-                        redactFields(a, forbidden);
-                    }
-                }
-            }
+            redactFields(results, forbidden);
         });
     }
 

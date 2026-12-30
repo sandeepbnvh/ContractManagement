@@ -164,6 +164,9 @@ function registerAttachmentsHandlers(srv) {
         if (!ownsRecord || !hasRefAccess) {
             return req.reject(403, 'Forbidden: You can only modify or delete your own entries.');
         }
+        if (req.event === 'UPDATE' && req.data?.refId && (!allowed || !allowed.has(req.data.refId))) {
+            return req.reject(403, 'Forbidden: You do not have access to the target record.');
+        }
     };
 
     srv.before('READ', 'Notes', scopeRead);

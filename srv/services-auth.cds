@@ -142,14 +142,8 @@ annotate BillingService.VendorInvoiceItems with @restrict: [
     { grant: 'READ', to: 'Partner', where: 'invoice.vendor_ID = $user.businessPartnerId' }
 ];
 annotate BillingService.Payments      with @(requires: 'Admin');
-annotate BillingService.TaxCodes      with @restrict: [
-    { grant: '*', to: 'Admin' },
-    { grant: 'READ', to: ['Consultant', 'Partner'] }
-];
-annotate BillingService.HsnSacCodes   with @restrict: [
-    { grant: '*', to: 'Admin' },
-    { grant: 'READ', to: ['Consultant', 'Partner'] }
-];
+annotate BillingService.TaxCodes      with @(requires: 'Admin');
+annotate BillingService.HsnSacCodes   with @(requires: 'Admin');
 annotate BillingService.TaxRules      with @(requires: 'Admin');
 annotate BillingService.TdsSections   with @(requires: 'Admin');
 annotate BillingService.ExchangeRates with @(requires: 'Admin');
