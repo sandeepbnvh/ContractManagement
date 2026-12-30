@@ -38,75 +38,117 @@ function registerTimesheetsHandlers(srv) {
     };
     srv.before(['CREATE', 'UPDATE', 'PATCH'], TimesheetHeaders, enforceStatusWorkflow);
 
-    // ─── SAVE validation for TimesheetHeaders ────────────────────────────────
-    srv.before('SAVE', TimesheetHeaders, async (req) => {
+    async function validateTimesheetItem(req, item, batchItems = []) {
+        if (!item.consultant_ID) return req.error(400, 'Consultant must be specified for a Timesheet.');
+        if (!item.project_ID) return req.error(400, 'Project must be specified for a Timesheet.');
+        if (!item.date) return req.error(400, 'Date must be specified for a Timesheet.');
+
+        // Auto-compute hoursWorked from startTime/endTime when omitted or 0
+        if ((item.hoursWorked === undefined || item.hoursWorked === null || Number(item.hoursWorked) === 0)
+            && item.startTime && item.endTime) {
+            const startH = parseTime(item.startTime);
+            const endH = parseTime(item.endTime);
+            if (startH !== null && endH !== null && endH > startH) {
+                item.hoursWorked = Number((endH - startH).toFixed(2));
+            }
+        }
+
+        if (item.hoursWorked !== undefined && item.hoursWorked !== null) {
+            const hrs = parseFloat(item.hoursWorked);
+            if (isNaN(hrs) || hrs <= 0 || hrs > 24) {
+                return req.error(400, 'Hours worked must be > 0 and ≤ 24.');
+            }
+        }
+
+        const consultant = await SELECT.one.from(Consultants).where({ ID: item.consultant_ID });
+        if (!consultant) return req.error(404, `Consultant ${item.consultant_ID} not found.`);
+        if (consultant.status_code !== 'ACTIVE') return req.error(400, 'Consultant is currently inactive.');
+
+        const project = await SELECT.one.from(Projects).where({ ID: item.project_ID });
+        if (!project) return req.error(404, `Project ${item.project_ID} not found.`);
+
+        const assignments = await SELECT.from(ProjectAssignments).where({
+            consultant_ID: item.consultant_ID,
+            project_ID: item.project_ID
+        });
+        if (!assignments || assignments.length === 0) {
+            return req.error(400, `Consultant is not assigned to project '${project.name || item.project_ID}'.`);
+        }
+
+        const matchingAssignment = assignments.find(a =>
+            (!a.startDate || item.date >= a.startDate) &&
+            (!a.endDate || item.date <= a.endDate)
+        );
+        if (!matchingAssignment) {
+            return req.error(400, `Timesheet date ${item.date} is outside the consultant's assignment window.`);
+        }
+
+        const activeContracts = await SELECT.from(CustomerContracts).where({
+            project_ID: item.project_ID,
+            status_code: 'ACTIVE'
+        });
+        if (activeContracts.length === 0) {
+            return req.error(400, `No active Customer Contract found for project '${project.name || item.project_ID}'.`);
+        }
+        const validContract = activeContracts.find(c =>
+            (!c.startDate || item.date >= c.startDate) &&
+            (!c.endDate || item.date <= c.endDate)
+        );
+        if (!validContract) {
+            return req.error(400, `Timesheet date ${item.date} falls outside any active Customer Contract for project '${project.name}'.`);
+        }
+
+        // Daily hours cap across existing non-rejected entries + current batch
+        const currentHrs = Number(item.hoursWorked || 0);
+        if (currentHrs > 0) {
+            const existingDayRows = await SELECT.from(Timesheets)
+                .columns('ID', 'hoursWorked', 'status_code')
+                .where({ consultant_ID: item.consultant_ID, date: item.date });
+            let totalDayHrs = currentHrs;
+            for (const row of existingDayRows) {
+                if (row.ID === item.ID) continue;
+                if (row.status_code === 'REJECTED') continue;
+                totalDayHrs += Number(row.hoursWorked || 0);
+            }
+            for (const peer of batchItems) {
+                if (peer === item) continue;
+                if (peer.consultant_ID === item.consultant_ID && peer.date === item.date) {
+                    totalDayHrs += Number(peer.hoursWorked || 0);
+                }
+            }
+            if (totalDayHrs > 24.0001) {
+                return req.error(400, `Total logged hours for ${item.date} (${totalDayHrs.toFixed(2)}) would exceed 24 hours per day.`);
+            }
+        }
+    }
+
+    // ─── Validation for TimesheetHeaders (CREATE, UPDATE, PATCH, SAVE) ───────
+    srv.before(['CREATE', 'UPDATE', 'PATCH', 'SAVE'], TimesheetHeaders, async (req) => {
         const header = req.data;
-        if (!header || !header.items) return;
+        if (!header || !Array.isArray(header.items)) return;
 
         for (const item of header.items) {
             if (!item.consultant_ID) item.consultant_ID = header.consultant_ID;
-            if (!item.consultant_ID) return req.error(400, 'Consultant must be specified for a Timesheet.');
-            if (!item.project_ID)    return req.error(400, 'Project must be specified for a Timesheet.');
-            if (!item.date)          return req.error(400, 'Date must be specified for a Timesheet.');
+            await validateTimesheetItem(req, item, header.items);
+            if (req.errors && req.errors.length > 0) return;
+        }
+    });
 
-            // Auto-compute hoursWorked from startTime/endTime when omitted or 0
-            if ((item.hoursWorked === undefined || item.hoursWorked === null || Number(item.hoursWorked) === 0)
-                && item.startTime && item.endTime) {
-                const startH = parseTime(item.startTime);
-                const endH = parseTime(item.endTime);
-                if (startH !== null && endH !== null && endH > startH) {
-                    item.hoursWorked = Number((endH - startH).toFixed(2));
-                }
-            }
-
-            if (item.hoursWorked !== undefined && item.hoursWorked !== null) {
-                const hrs = parseFloat(item.hoursWorked);
-                if (isNaN(hrs) || hrs <= 0 || hrs > 24) {
-                    return req.error(400, 'Hours worked must be > 0 and ≤ 24.');
-                }
-            }
-
-            const consultant = await SELECT.one.from(Consultants).where({ ID: item.consultant_ID });
-            if (!consultant) return req.error(404, `Consultant ${item.consultant_ID} not found.`);
-            if (consultant.status_code !== 'ACTIVE') return req.error(400, 'Consultant is currently inactive.');
-
-            const project = await SELECT.one.from(Projects).where({ ID: item.project_ID });
-            if (!project) return req.error(404, `Project ${item.project_ID} not found.`);
-
-            const assignments = await SELECT.from(ProjectAssignments).where({
-                consultant_ID: item.consultant_ID,
-                project_ID: item.project_ID
-            });
-            if (!assignments || assignments.length === 0) {
-                return req.error(400, `Consultant is not assigned to project '${project.name || item.project_ID}'.`);
-            }
-
-            if (item.date && assignments.length > 0) {
-                const matchingAssignment = assignments.find(a =>
-                    (!a.startDate || item.date >= a.startDate) &&
-                    (!a.endDate   || item.date <= a.endDate)
-                );
-                if (!matchingAssignment) {
-                    return req.error(400, `Timesheet date ${item.date} is outside the consultant's assignment window.`);
-                }
-            }
-
-            const activeContracts = await SELECT.from(CustomerContracts).where({
-                project_ID: item.project_ID,
-                status_code: 'ACTIVE'
-            });
-            if (activeContracts.length === 0) {
-                return req.error(400, `No active Customer Contract found for project '${project.name || item.project_ID}'.`);
-            }
-            if (item.date && activeContracts.length > 0) {
-                const validContract = activeContracts.find(c =>
-                    (!c.startDate || item.date >= c.startDate) &&
-                    (!c.endDate   || item.date <= c.endDate)
-                );
-                if (!validContract) {
-                    return req.error(400, `Timesheet date ${item.date} falls outside any active Customer Contract for project '${project.name}'.`);
-                }
-            }
+    // ─── Validation for Timesheets (CREATE, UPDATE, PATCH) ───────────────────
+    srv.before(['CREATE', 'UPDATE', 'PATCH'], Timesheets, async (req) => {
+        if (!req.data) return;
+        if (req.event === 'CREATE') {
+            await validateTimesheetItem(req, req.data);
+            return;
+        }
+        const id = req.data.ID || (req.params && req.params[0] && (req.params[0].ID || req.params[0]));
+        if (!id) return;
+        const existing = await SELECT.one.from(Timesheets).where({ ID: id });
+        if (!existing) return;
+        const merged = { ...existing, ...req.data, ID: id };
+        await validateTimesheetItem(req, merged);
+        if (merged.hoursWorked !== undefined && req.data.hoursWorked === undefined) {
+            req.data.hoursWorked = merged.hoursWorked;
         }
     });
 
