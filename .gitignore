@@ -16,6 +16,7 @@ postgres
 postgres-wal
 postgres-shm
 backups/
+certs/
 scripts/test-data/.manifest.json
 scripts/test-data/.last-run.json
 video_assets/
