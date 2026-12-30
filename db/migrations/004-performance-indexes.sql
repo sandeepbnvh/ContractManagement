@@ -20,6 +20,6 @@ CREATE INDEX IF NOT EXISTS idx_ci_contract_status ON contractmanagement_customer
 CREATE INDEX IF NOT EXISTS idx_vi_vendor_status_due ON contractmanagement_vendorinvoices (vendor_id, status_code, duedate);
 CREATE INDEX IF NOT EXISTS idx_vi_contract_status ON contractmanagement_vendorinvoices (vendorcontract_id, status_code);
 
-CREATE INDEX IF NOT EXISTS idx_notes_ref ON contractmanagement_notes (refentity, refid);
-CREATE INDEX IF NOT EXISTS idx_attachments_ref ON contractmanagement_attachments (refentity, refid);
+CREATE INDEX IF NOT EXISTS idx_notes_ref ON contractmanagement_notes (reftype, refid);
+CREATE INDEX IF NOT EXISTS idx_attachments_ref ON contractmanagement_attachments (reftype, refid);
 CREATE INDEX IF NOT EXISTS idx_statushist_entity ON contractmanagement_statushistory (entityname, entityid, changedat);

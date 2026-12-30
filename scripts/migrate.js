@@ -104,10 +104,11 @@ async function runMigrations({ db, migrationsDir = path.resolve(__dirname, '../d
                 for (const stmt of statements) {
                     await tx.run(stmt);
                 }
-                await tx.run(
-                    'INSERT INTO schema_migrations (version, checksum, applied_at) VALUES (?, ?, ?)',
-                    [file, checksum, new Date().toISOString()]
-                );
+                const isPg = db.kind === 'postgres';
+                const insertSql = isPg
+                    ? 'INSERT INTO schema_migrations (version, checksum, applied_at) VALUES ($1, $2, $3)'
+                    : 'INSERT INTO schema_migrations (version, checksum, applied_at) VALUES (?, ?, ?)';
+                await tx.run(insertSql, [file, checksum, new Date().toISOString()]);
                 await tx.commit();
             } catch (err) {
                 await tx.rollback();
