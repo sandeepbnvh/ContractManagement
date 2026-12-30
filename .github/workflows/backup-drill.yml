@@ -16,14 +16,17 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client sqlite3
 
       - name: Run PostgreSQL backup & restore drill (when BACKUP_DATABASE_URL & STAGING_RESTORE_DATABASE_URL secrets are set)
-        if: ${{ secrets.BACKUP_DATABASE_URL != '' && secrets.STAGING_RESTORE_DATABASE_URL != '' }}
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
           TARGET_DATABASE_URL: ${{ secrets.STAGING_RESTORE_DATABASE_URL }}
         run: |
-          ./scripts/backup-db.sh ./backups
-          LATEST_DUMP="$(ls -1t ./backups/*.dump | head -n 1)"
-          ./scripts/restore-db.sh "$LATEST_DUMP"
+          if [[ -n "${DATABASE_URL:-}" && -n "${TARGET_DATABASE_URL:-}" ]]; then
+            ./scripts/backup-db.sh ./backups
+            LATEST_DUMP="$(ls -1t ./backups/*.dump | head -n 1)"
+            ./scripts/restore-db.sh "$LATEST_DUMP"
+          else
+            echo "Skipping PostgreSQL backup drill: BACKUP_DATABASE_URL or STAGING_RESTORE_DATABASE_URL secret not configured."
+          fi
 
       - name: Run SQLite backup/restore verification drill
         run: |
