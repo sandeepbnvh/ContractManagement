@@ -14,6 +14,15 @@ async function main() {
     if (process.env.NODE_ENV === 'production' || process.env.CDS_ENV === 'production') {
         throw new Error('SAFETY ABORT: Do not run wipe-and-seed in production.');
     }
+    const confirmed = process.argv.includes('--confirm-wipe') || process.env.CONFIRM_WIPE === 'YES';
+    if (!confirmed) {
+        throw new Error('SAFETY ABORT: Explicit confirmation required. Pass --confirm-wipe or set CONFIRM_WIPE=YES to wipe and seed.');
+    }
+    const adminPass = process.env.SEED_ADMIN_PASS;
+    const userPass = process.env.SEED_USER_PASS;
+    if (!adminPass || !userPass) {
+        throw new Error('SAFETY ABORT: SEED_ADMIN_PASS and SEED_USER_PASS environment variables are required.');
+    }
 
     const client = new Client({
         host: process.env.CDS_REQUIRES_DB_CREDENTIALS_HOST,
@@ -165,8 +174,8 @@ async function main() {
     await INSERT.into(e.Consultants).entries(consultants);
 
     // 6. Realistic Users (recreates admin_enterprise + realistic named Consultant & Partner users)
-    const adminHash = hashPassword('EnterpriseAdmin2026!');
-    const userHash = hashPassword('Welcome@2026!');
+    const adminHash = hashPassword(adminPass);
+    const userHash = hashPassword(userPass);
     await INSERT.into(e.Users).entries([
         { ID: cds.utils.uuid(), username: 'admin_enterprise', password: adminHash, email: 'admin@contractmgmt.enterprise', firstName: 'Sandeep', lastName: 'Admin', userType_code: 'ADMIN', isApproved: true, isDisabled: false },
         { ID: cds.utils.uuid(), username: 'arjun.mehta', password: userHash, email: consultants[0].email, firstName: 'Arjun', lastName: 'Mehta', userType_code: 'CONSULTANT', consultant_ID: consultants[0].ID, isApproved: true, isDisabled: false },

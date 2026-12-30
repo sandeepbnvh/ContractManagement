@@ -2,7 +2,8 @@
 
 const BASE = process.env.SEED_BASE_URL || 'http://localhost:4004';
 const ADMIN_USER = process.env.SEED_ADMIN_USER || 'admin_enterprise';
-const ADMIN_PASS = process.env.SEED_ADMIN_PASS || 'EnterpriseAdmin2026!';
+const ADMIN_PASS = process.env.SEED_ADMIN_PASS;
+const USER_PASS = process.env.SEED_USER_PASS;
 
 async function api(method, path, body, token) {
     const headers = { 'Content-Type': 'application/json' };
@@ -66,6 +67,12 @@ async function ensureChildViaDraft(rootEndpoint, rootId, childNav, matchField, m
 }
 
 async function main() {
+    if (process.env.NODE_ENV === 'production' || process.env.CDS_ENV === 'production') {
+        throw new Error('SAFETY ABORT: Do not run scenario seeder in production.');
+    }
+    if (!ADMIN_PASS || !USER_PASS) {
+        throw new Error('SAFETY ABORT: SEED_ADMIN_PASS and SEED_USER_PASS environment variables are required.');
+    }
     console.log(`Seeding 10-scenario enterprise dataset to ${BASE}...`);
 
     try {
@@ -427,9 +434,9 @@ async function main() {
 
     // 10. Users (RBAC/ABAC) + 10 Collaboration Notes
     const roleUsers = [
-        { username: 'consultant_maya', password: 'ConsultantUser2026!', email: 'maya.patel@enterprise.example', userType: 'CONSULTANT' },
-        { username: 'partner_acme',    password: 'PartnerUser2026!',    email: 'ap@acme-global.example',        userType: 'PARTNER', businessPartnerId: acme.ID },
-        { username: 'vendor_apex',     password: 'VendorUser2026!',     email: 'invoices@apexcloud.example',    userType: 'PARTNER', businessPartnerId: apex.ID }
+        { username: 'consultant_maya', password: USER_PASS, email: 'maya.patel@enterprise.example', userType: 'CONSULTANT' },
+        { username: 'partner_acme',    password: USER_PASS, email: 'ap@acme-global.example',        userType: 'PARTNER', businessPartnerId: acme.ID },
+        { username: 'vendor_apex',     password: USER_PASS, email: 'invoices@apexcloud.example',    userType: 'PARTNER', businessPartnerId: apex.ID }
     ];
     for (const u of roleUsers) {
         try {
