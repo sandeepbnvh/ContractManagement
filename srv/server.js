@@ -17,11 +17,9 @@ const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const cds = require('@sap/cds');
 
-// Support custom PostgreSQL CA certificate via PG_SSL_CA_PATH or PG_SSL_CA while keeping rejectUnauthorized: true
-if (cds.env?.requires?.db?.credentials?.ssl && (process.env.PG_SSL_CA_PATH || process.env.PG_SSL_CA)) {
-    const sslCa = process.env.PG_SSL_CA_PATH
-        ? fs.readFileSync(process.env.PG_SSL_CA_PATH, 'utf8')
-        : process.env.PG_SSL_CA;
+// Support custom PostgreSQL CA certificate via PG_SSL_CA_PATH while keeping rejectUnauthorized: true
+if (cds.env?.requires?.db?.credentials?.ssl && process.env.PG_SSL_CA_PATH) {
+    const sslCa = fs.readFileSync(process.env.PG_SSL_CA_PATH, 'utf8');
     if (sslCa) {
         cds.env.requires.db.credentials.ssl.ca = sslCa;
     }

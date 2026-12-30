@@ -27,7 +27,7 @@ async function main() {
     const fs = require('node:fs');
     const sslCa = process.env.PG_SSL_CA_PATH
         ? fs.readFileSync(process.env.PG_SSL_CA_PATH, 'utf8')
-        : (process.env.PG_SSL_CA || undefined);
+        : undefined;
 
     const client = new Client({
         host: process.env.CDS_REQUIRES_DB_CREDENTIALS_HOST,

@@ -19,8 +19,8 @@ services:
         sync: false
       - key: JWT_SECRET
         sync: false
-      - key: PG_SSL_CA
-        sync: false
+      - key: PG_SSL_CA_PATH
+        value: /etc/secrets/prod-ca-2021.crt
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT

@@ -55,10 +55,8 @@ function sha256(text) {
 async function runMigrations({ db, migrationsDir = path.resolve(__dirname, '../db/migrations') } = {}) {
     let ownDb = false;
     if (!db) {
-        if (cds.env?.requires?.db?.credentials?.ssl && (process.env.PG_SSL_CA_PATH || process.env.PG_SSL_CA)) {
-            const sslCa = process.env.PG_SSL_CA_PATH
-                ? fs.readFileSync(process.env.PG_SSL_CA_PATH, 'utf8')
-                : process.env.PG_SSL_CA;
+        if (cds.env?.requires?.db?.credentials?.ssl && process.env.PG_SSL_CA_PATH) {
+            const sslCa = fs.readFileSync(process.env.PG_SSL_CA_PATH, 'utf8');
             if (sslCa) cds.env.requires.db.credentials.ssl.ca = sslCa;
         }
         db = await cds.connect.to('db');

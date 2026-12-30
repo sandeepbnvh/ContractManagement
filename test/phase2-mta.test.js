@@ -24,6 +24,6 @@ describe('Phase 3 O3: Render + PostgreSQL + Custom Auth platform alignment', () 
         assert.match(render, /healthCheckPath:\s*\/healthz/);
         assert.match(render, /npm run migrate && npm start/);
         assert.match(render, /npm run build:ui/);
-        assert.match(render, /PG_SSL_CA/);
+        assert.match(render, /PG_SSL_CA_PATH/);
     });
 });
