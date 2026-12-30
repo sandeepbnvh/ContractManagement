@@ -507,7 +507,11 @@ function registerInvoicesHandlers(srv) {
                 if (req.errors?.length) return;
             }
 
-            const { customerContract_ID, customerPO_ID, customer_ID, currency_code } = req.data;
+            const stored = (req.event !== 'CREATE' && currentInvId && dbCI)
+                ? await SELECT.one.from(dbCI).where({ ID: currentInvId })
+                : null;
+            const merged = stored ? { ...stored, ...req.data } : req.data;
+            const { customerContract_ID, customerPO_ID, customer_ID, currency_code, documentType } = merged;
             if (!customerContract_ID) {
                 return req.error(400, 'Customer Invoice must be linked to a Customer Contract.');
             }
@@ -532,11 +536,12 @@ function registerInvoicesHandlers(srv) {
                 }
             }
 
-            if (!req.data.fiscalYear && (req.data.billingPeriodEnd || req.data.dueDate)) {
-                req.data.fiscalYear = getIndianFiscalYear(req.data.billingPeriodEnd || req.data.dueDate);
+            if (!merged.fiscalYear && (merged.billingPeriodEnd || merged.dueDate)) {
+                req.data.fiscalYear = getIndianFiscalYear(merged.billingPeriodEnd || merged.dueDate);
+                merged.fiscalYear = req.data.fiscalYear;
             }
 
-            validateInvoiceGstFields(req, req.data);
+            validateInvoiceGstFields(req, merged);
             if (req.errors?.length) return;
 
             let items = req.data.items;
@@ -551,9 +556,16 @@ function registerInvoicesHandlers(srv) {
                 ? await SELECT.one.from(db.BusinessPartners).where({ ID: customer_ID })
                 : null;
             await computeAndVerifyInvoiceFinancials({
-                req, d: req.data, items, isVendor: false, party, db, currentInvId
+                req, d: merged, items, isVendor: false, party, db, currentInvId
             });
             if (req.errors?.length) return;
+            for (const k of ['fiscalYear', 'supplyType', 'subtotalAmount', 'taxableAmount', 'cgstAmount', 'sgstAmount', 'igstAmount', 'utgstAmount', 'cessAmount', 'taxAmount', 'totalAmount', 'outstandingAmount', 'partyLegalName', 'partyGstin', 'partyPan', 'partyAddress', 'taxSnapshotJson']) {
+                if (merged[k] !== undefined) req.data[k] = merged[k];
+            }
+
+            if (String(documentType || 'INVOICE').toUpperCase() === 'CREDIT_NOTE') {
+                return;
+            }
 
             const priorWhere = { status_code: { '!=': 'CANCELLED' } };
             if (currentInvId) priorWhere.ID = { '!=': currentInvId };
@@ -642,6 +654,10 @@ function registerInvoicesHandlers(srv) {
 
             srv.on('cancel', CustomerInvoices, async (req) => {
                 const id = getRecordId(req);
+                const current = await SELECT.one.from(dbCI).columns('ID', 'paidAmount').where({ ID: id });
+                if (current && toMinor(current.paidAmount || 0) > 0n) {
+                    return req.reject(409, 'Cannot cancel an invoice that has recorded payments. Reverse payments or issue a Credit Note instead.');
+                }
                 const updated = await transitionStatus({
                     req, dbEntity: dbCI, entityName: 'CustomerInvoices', id,
                     allowedFrom: ['DRAFT', 'SENT', 'OVERDUE'], toStatus: 'CANCELLED',
@@ -701,7 +717,11 @@ function registerInvoicesHandlers(srv) {
                 if (req.errors?.length) return;
             }
 
-            const { vendorPO_ID, vendorContract_ID, totalAmount, vendor_ID, vendorInvoiceRef, currency_code } = req.data;
+            const stored = (req.event !== 'CREATE' && currentInvId && dbVI)
+                ? await SELECT.one.from(dbVI).where({ ID: currentInvId })
+                : null;
+            const merged = stored ? { ...stored, ...req.data } : req.data;
+            const { vendorPO_ID, vendorContract_ID, totalAmount, vendor_ID, vendorInvoiceRef, currency_code, documentType } = merged;
             if (vendor_ID && vendorInvoiceRef) {
                 const dupWhere = { vendor_ID, vendorInvoiceRef, status_code: { '!=': 'CANCELLED' } };
                 if (currentInvId) dupWhere.ID = { '!=': currentInvId };
@@ -733,7 +753,7 @@ function registerInvoicesHandlers(srv) {
                 return req.error(400, 'Vendor Invoice must have a positive total amount.');
             }
 
-            validateInvoiceGstFields(req, req.data);
+            validateInvoiceGstFields(req, merged);
             if (req.errors?.length) return;
 
             let items = req.data.items;
@@ -748,9 +768,16 @@ function registerInvoicesHandlers(srv) {
                 ? await SELECT.one.from(db.BusinessPartners).where({ ID: vendor_ID })
                 : null;
             await computeAndVerifyInvoiceFinancials({
-                req, d: req.data, items, isVendor: true, party, db, currentInvId
+                req, d: merged, items, isVendor: true, party, db, currentInvId
             });
             if (req.errors?.length) return;
+            for (const k of ['fiscalYear', 'supplyType', 'subtotalAmount', 'taxableAmount', 'cgstAmount', 'sgstAmount', 'igstAmount', 'utgstAmount', 'cessAmount', 'taxAmount', 'totalAmount', 'outstandingAmount', 'tdsSection', 'tdsRate', 'tdsAmount', 'netPayableAmount', 'partyLegalName', 'partyGstin', 'partyPan', 'partyAddress', 'taxSnapshotJson']) {
+                if (merged[k] !== undefined) req.data[k] = merged[k];
+            }
+
+            if (String(documentType || 'INVOICE').toUpperCase() === 'CREDIT_NOTE') {
+                return;
+            }
 
             const priorWhere = { status_code: { '!=': 'CANCELLED' } };
             if (currentInvId) priorWhere.ID = { '!=': currentInvId };
@@ -805,11 +832,18 @@ function registerInvoicesHandlers(srv) {
                 invoiceType: 'VENDOR', zeroPaidStatus: 'APPROVED'
             }));
 
-            srv.on('cancel', VendorInvoices, async (req) => transitionStatus({
-                req, dbEntity: dbVI, entityName: 'VendorInvoices', id: getRecordId(req),
-                allowedFrom: ['RECEIVED', 'DRAFT', 'APPROVED'], toStatus: 'CANCELLED',
-                allowedRoles: ['Admin'], reason: req.data?.reason
-            }));
+            srv.on('cancel', VendorInvoices, async (req) => {
+                const id = getRecordId(req);
+                const current = await SELECT.one.from(dbVI).columns('ID', 'paidAmount').where({ ID: id });
+                if (current && toMinor(current.paidAmount || 0) > 0n) {
+                    return req.reject(409, 'Cannot cancel a vendor invoice that has recorded payments. Reverse payments or issue a Credit Note instead.');
+                }
+                return transitionStatus({
+                    req, dbEntity: dbVI, entityName: 'VendorInvoices', id,
+                    allowedFrom: ['RECEIVED', 'DRAFT', 'APPROVED'], toStatus: 'CANCELLED',
+                    allowedRoles: ['Admin'], reason: req.data?.reason
+                });
+            });
         }
 
         scopeByPartnerField(srv, CustomerInvoices, 'customer_ID');
