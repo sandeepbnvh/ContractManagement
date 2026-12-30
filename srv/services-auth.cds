@@ -113,6 +113,7 @@ annotate ContractingService.ContractStatuses with @(requires: 'authenticated-use
 annotate ContractingService.POStatuses       with @(requires: 'authenticated-user');
 annotate ContractingService.POTypes          with @(requires: 'authenticated-user');
 annotate ContractingService.TimesheetTypes   with @(requires: 'authenticated-user');
+annotate ContractingService.BillingModels    with @(requires: 'authenticated-user');
 annotate ContractingService.BusinessPartners with @restrict: [
     { grant: 'READ', to: 'Admin' },
     { grant: 'READ', to: 'Partner', where: 'ID = $user.businessPartnerId' }

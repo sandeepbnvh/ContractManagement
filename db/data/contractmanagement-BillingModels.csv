@@ -1,0 +1,4 @@
+code,name,descr
+TIME_MATERIAL,Time & Material,Billed based on actual hours or resources worked
+FIXED_PRICE,Fixed Price,Fixed contract fee for agreed deliverables
+MILESTONE,Milestone,Billed upon completion of defined milestones

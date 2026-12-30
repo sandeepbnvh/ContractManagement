@@ -46,3 +46,7 @@ entity BusinessPartnerRoles : CodeList {
     key code : String(20);
 }
 
+entity BillingModels : CodeList {
+    key code : String(20);
+}
+

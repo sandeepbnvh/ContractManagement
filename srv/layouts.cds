@@ -531,7 +531,7 @@ annotate service.CustomerContractItems with {
     ID @UI.Hidden;
     billingModel @Common.ValueListWithFixedValues : true
                  @Common.ValueList : {
-                     CollectionPath : 'TimesheetTypes',
+                     CollectionPath : 'BillingModels',
                      Parameters     : [
                          { $Type : 'Common.ValueListParameterInOut',     LocalDataProperty : billingModel, ValueListProperty : 'code' },
                          { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }

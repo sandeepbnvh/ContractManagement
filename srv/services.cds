@@ -169,6 +169,7 @@ service ContractingService {
     @readonly entity POStatuses       as projection on my.POStatuses;
     @readonly entity POTypes          as projection on my.POTypes;
     @readonly entity TimesheetTypes   as projection on my.TimesheetTypes;
+    @readonly entity BillingModels    as projection on my.BillingModels;
     @readonly entity BusinessPartners        as projection on my.BusinessPartners { ID, bpNumber, name, legalName, roleType_code, status_code };
     @readonly entity Projects                as projection on my.Projects         { ID, projectCode, name, status_code };
     @readonly entity BusinessPartnerRoles    as projection on my.BusinessPartnerRoles;
