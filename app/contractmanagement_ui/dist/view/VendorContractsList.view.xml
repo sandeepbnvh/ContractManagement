@@ -15,7 +15,8 @@
             <VBox class="sapUiSmallMargin">
                 <smartTable:SmartTable id="vcSmartTable" entitySet="VendorContracts" smartFilterId="vcFilterBar"
                     tableType="ResponsiveTable" enableExport="true" useVariantManagement="false" useTablePersonalisation="true"
-                    showRowCount="true" enableAutoBinding="true" requestAtLeastFields="ID,statusCriticality,status/name"
+                    showRowCount="true" enableAutoBinding="true" requestAtLeastFields="ID,statusCriticality,status/name,vendor/name,project/name"
+                    beforeRebindTable="onBeforeRebindTable"
                     initiallyVisibleFields="contractNumber,description,startDate,endDate,valueLimit,currency_code,status_code"
                     header="Vendor Contracts">
                     

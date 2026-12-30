@@ -1,6 +1,11 @@
 sap.ui.define(["./BaseController", "sap/m/MessageBox", "sap/m/MessageToast"], function (BaseController, MessageBox, MessageToast) {
     "use strict";
     return BaseController.extend("contractmanagementui.controller.CustomerContractsList", {
+        onBeforeRebindTable(oEvent) {
+            const mBindingParams = oEvent.getParameter("bindingParams");
+            mBindingParams.parameters = mBindingParams.parameters || {};
+            mBindingParams.parameters.expand = "customer,project,status";
+        },
         onCreatePress() {
             this.getRouter().navTo("CustomerContractsObjectPage", { key: "new" });
         },
