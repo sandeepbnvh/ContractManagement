@@ -1,7 +1,7 @@
 'use strict';
 
 const cds = require('@sap/cds');
-const { transitionStatus, assertPartnerActive } = require('./workflow-helper');
+const { transitionStatus, assertPartnerActive, registerChildItemLock } = require('./workflow-helper');
 const { getNextSequenceValue } = require('./sequence-helper');
 const { sendEmail } = require('./email-helper');
 const { toMinor, fromMinor, assertSameCurrency } = require('../lib/financial-engine');
@@ -56,7 +56,7 @@ function registerContractsHandlers(srv) {
             if (!id || !req.data) return;
 
             const current = await SELECT.one.from(dbEntity).where({ ID: id });
-            if (!current || !['ACTIVE', 'EXPIRED', 'TERMINATED'].includes(current.status_code)) return;
+            if (!current || !['SUBMITTED', 'APPROVED', 'ACTIVE', 'EXPIRED', 'TERMINATED'].includes(current.status_code)) return;
 
             for (const field of lockedFields) {
                 if (Object.prototype.hasOwnProperty.call(req.data, field)) {
@@ -277,6 +277,27 @@ function registerContractsHandlers(srv) {
     }
     setupPO(CustomerPOs, dbCPO, 'CustomerPOs');
     setupPO(VendorPOs, dbVPO, 'VendorPOs');
+
+    registerChildItemLock(srv, {
+        entity: srv.entities.CustomerContractItems, dbEntity: db.CustomerContractItems,
+        parentDbEntity: dbCC, fkField: 'contract_ID', editableStatuses: ['DRAFT'],
+        label: 'Customer Contract Item', parentLabel: 'Customer Contract'
+    });
+    registerChildItemLock(srv, {
+        entity: srv.entities.VendorContractItems, dbEntity: db.VendorContractItems,
+        parentDbEntity: dbVC, fkField: 'contract_ID', editableStatuses: ['DRAFT'],
+        label: 'Vendor Contract Item', parentLabel: 'Vendor Contract'
+    });
+    registerChildItemLock(srv, {
+        entity: CustomerPOItems, dbEntity: dbCPOI,
+        parentDbEntity: dbCPO, fkField: 'po_ID', editableStatuses: ['DRAFT'],
+        label: 'Customer PO Item', parentLabel: 'Customer PO'
+    });
+    registerChildItemLock(srv, {
+        entity: VendorPOItems, dbEntity: dbVPOI,
+        parentDbEntity: dbVPO, fkField: 'po_ID', editableStatuses: ['DRAFT'],
+        label: 'Vendor PO Item', parentLabel: 'Vendor PO'
+    });
 
     if (CustomerPOItems && dbCPOI) {
         srv.before(['CREATE', 'UPDATE', 'PATCH'], CustomerPOItems, async (req) => {

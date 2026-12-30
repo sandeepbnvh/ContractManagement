@@ -1,7 +1,7 @@
 'use strict';
 
 const cds = require('@sap/cds');
-const { assertPartnerActive, transitionStatus } = require('./workflow-helper');
+const { assertPartnerActive, transitionStatus, registerChildItemLock } = require('./workflow-helper');
 const {
     toMinor,
     fromMinor,
@@ -482,6 +482,17 @@ function registerInvoicesHandlers(srv) {
     if (CustomerInvoices) {
         registerFinancialDeleteGuard(srv, CustomerInvoices, 'Customer Invoice', ['DRAFT']);
         registerFinancialDeleteGuard(srv, VendorInvoices, 'Vendor Invoice', ['DRAFT', 'RECEIVED']);
+
+        registerChildItemLock(srv, {
+            entity: CustomerInvoiceItems, dbEntity: db.CustomerInvoiceItems,
+            parentDbEntity: dbCI, fkField: 'invoice_ID', editableStatuses: ['DRAFT'],
+            label: 'Customer Invoice Item', parentLabel: 'Customer Invoice'
+        });
+        registerChildItemLock(srv, {
+            entity: VendorInvoiceItems, dbEntity: db.VendorInvoiceItems,
+            parentDbEntity: dbVI, fkField: 'invoice_ID', editableStatuses: ['DRAFT', 'RECEIVED'],
+            label: 'Vendor Invoice Item', parentLabel: 'Vendor Invoice'
+        });
 
         // ─── Customer Invoice Validation ────────────────────────────────────
         srv.before(['CREATE', 'UPDATE', 'PATCH'], CustomerInvoices, async (req) => {

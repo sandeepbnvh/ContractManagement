@@ -128,8 +128,31 @@ async function assertPartnerActive(req, bpId, docLabel) {
     }
 }
 
+function registerChildItemLock(srv, { entity, dbEntity, parentDbEntity, fkField, editableStatuses, label, parentLabel }) {
+    if (!entity || !parentDbEntity) return;
+    srv.before(['CREATE', 'UPDATE', 'PATCH', 'DELETE'], entity, async (req) => {
+        let parentId = req.data?.[fkField];
+        if (!parentId && dbEntity) {
+            const id = req.data?.ID || req.params?.[0]?.ID || req.params?.[0];
+            if (id) {
+                const existing = await SELECT.one.from(dbEntity).columns(fkField).where({ ID: id });
+                if (existing) parentId = existing[fkField];
+            }
+        }
+        if (!parentId) return;
+        const parent = await SELECT.one.from(parentDbEntity).columns('ID', 'status_code').where({ ID: parentId });
+        if (parent && !editableStatuses.includes(parent.status_code)) {
+            return req.reject(
+                403,
+                `Cannot modify or delete ${label} because parent ${parentLabel} is in status '${parent.status_code}'.`
+            );
+        }
+    });
+}
+
 module.exports = {
     registerStatusPatchGuard,
     transitionStatus,
-    assertPartnerActive
+    assertPartnerActive,
+    registerChildItemLock
 };
