@@ -141,6 +141,50 @@ function registerContractsHandlers(srv) {
             });
         });
 
+        async function handleRecallOrReject(req, actionLabel) {
+            if (!req.user || !req.user.is('Admin')) {
+                return req.reject(403, `Only Administrators can ${actionLabel} contracts.`);
+            }
+            const reason = String(req.data?.reason || '').trim();
+            if (!reason) {
+                return req.error(400, `A reason is required to ${actionLabel} a contract.`);
+            }
+            const id = req.params?.[0]?.ID || req.params?.[0];
+            await lockRowForUpdate(dbEntity, id);
+
+            if (actionLabel === 'recall') {
+                const poTbl = contractType === 'CUSTOMER' ? db.CustomerPOs : db.VendorPOs;
+                const invTbl = contractType === 'CUSTOMER' ? db.CustomerInvoices : db.VendorInvoices;
+                const fk = contractType === 'CUSTOMER' ? 'customerContract_ID' : 'vendorContract_ID';
+                if (poTbl) {
+                    const po = await SELECT.one.from(poTbl).columns('ID').where({ [fk]: id, status_code: { '!=': 'CANCELLED' } });
+                    if (po) {
+                        return req.reject(409, 'Cannot recall contract because Purchase Orders exist against it.');
+                    }
+                }
+                if (invTbl) {
+                    const inv = await SELECT.one.from(invTbl).columns('ID').where({ [fk]: id, status_code: { '!=': 'CANCELLED' } });
+                    if (inv) {
+                        return req.reject(409, 'Cannot recall contract because Invoices exist against it.');
+                    }
+                }
+            }
+
+            return transitionStatus({
+                req,
+                dbEntity,
+                entityName: srvEntity.name,
+                id,
+                allowedFrom: ['SUBMITTED', 'APPROVED'],
+                toStatus: 'DRAFT',
+                allowedRoles: ['Admin'],
+                reason: `[${actionLabel.toUpperCase()}] ${reason}`
+            });
+        }
+
+        srv.on('recall', srvEntity, (req) => handleRecallOrReject(req, 'recall'));
+        srv.on('reject', srvEntity, (req) => handleRecallOrReject(req, 'reject'));
+
         srv.on('amend', srvEntity, async (req) => {
             if (!req.user || !req.user.is('Admin')) {
                 return req.reject(403, 'Only Administrators can amend contracts.');

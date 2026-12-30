@@ -124,6 +124,8 @@ service ContractingService {
         action submit(reason : String) returns CustomerContracts;
         action approve(reason : String) returns CustomerContracts;
         action activate(reason : String) returns CustomerContracts;
+        action recall(reason : String) returns CustomerContracts;
+        action reject(reason : String) returns CustomerContracts;
         action terminate(reason : String) returns CustomerContracts;
         action renew(newStartDate : Date, newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns CustomerContracts;
         action amend(newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns CustomerContracts;
@@ -139,6 +141,8 @@ service ContractingService {
         action submit(reason : String) returns VendorContracts;
         action approve(reason : String) returns VendorContracts;
         action activate(reason : String) returns VendorContracts;
+        action recall(reason : String) returns VendorContracts;
+        action reject(reason : String) returns VendorContracts;
         action terminate(reason : String) returns VendorContracts;
         action renew(newStartDate : Date, newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
         action amend(newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
