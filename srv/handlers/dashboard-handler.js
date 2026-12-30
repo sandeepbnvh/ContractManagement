@@ -9,12 +9,14 @@ const { groupByCurrency, toDecimalNumber, toMinor } = require('../lib/financial-
  * Database errors are propagated rather than masked as 0.
  */
 async function collectCurrencyTotals(entity, amountField, where) {
-    const q = SELECT.from(entity).columns(amountField, 'currency_code');
+    const q = SELECT.from(entity)
+        .columns('currency_code', `coalesce(sum(${amountField}), 0) as total`)
+        .groupBy('currency_code');
     if (where) q.where(where);
     const rows = (await q) || [];
     const base = String(process.env.COMPANY_CURRENCY || 'INR').trim().toUpperCase();
     if (rows.length === 0) return { baseTotal: 0, byCurrency: {} };
-    const grouped = groupByCurrency(rows, amountField, 'currency_code', 2);
+    const grouped = groupByCurrency(rows, 'total', 'currency_code', 2);
     const byCurrency = {};
     for (const [curr, amtStr] of Object.entries(grouped)) {
         byCurrency[curr] = toDecimalNumber(toMinor(amtStr, 2), 2);

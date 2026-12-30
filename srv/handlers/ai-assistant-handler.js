@@ -88,22 +88,22 @@ async function prepareAssistantExecution(rawPrompt, rawHistory, user) {
         timesheetHeaders,
         allTimesheets
     ] = await Promise.all([
-        allowFinancials ? SELECT.from(CustomerContracts).where(custScope) : Promise.resolve([]),
-        allowFinancials ? SELECT.from(VendorContracts).where(vendScope) : Promise.resolve([]),
-        allowFinancials ? SELECT.from(CustomerPOs) : Promise.resolve([]),
-        allowFinancials ? SELECT.from(VendorPOs) : Promise.resolve([]),
-        allowFinancials ? SELECT.from(CustomerInvoices).where(custScope) : Promise.resolve([]),
-        allowFinancials ? SELECT.from(VendorInvoices).where(vendScope) : Promise.resolve([]),
-        SELECT.from(Projects),
+        allowFinancials ? SELECT.from(CustomerContracts).where(custScope).limit(200) : Promise.resolve([]),
+        allowFinancials ? SELECT.from(VendorContracts).where(vendScope).limit(200) : Promise.resolve([]),
+        allowFinancials ? SELECT.from(CustomerPOs).limit(200) : Promise.resolve([]),
+        allowFinancials ? SELECT.from(VendorPOs).limit(200) : Promise.resolve([]),
+        allowFinancials ? SELECT.from(CustomerInvoices).where(custScope).limit(200) : Promise.resolve([]),
+        allowFinancials ? SELECT.from(VendorInvoices).where(vendScope).limit(200) : Promise.resolve([]),
+        SELECT.from(Projects).limit(200),
         SELECT.from(Consultants).where(
             isAdmin ? {}
                 : isConsultant ? { ID: consultantId }
                 : { vendor_ID: bpId }
-        ),
-        isAdmin || isConsultant ? SELECT.from(ProjectAssignments).where(consScope) : Promise.resolve([]),
-        allowFinancials ? SELECT.from(BusinessPartners).where(isAdmin ? {} : { ID: bpId }) : Promise.resolve([]),
-        isAdmin || isConsultant ? SELECT.from(TimesheetHeaders).where(consScope) : Promise.resolve([]),
-        isAdmin || isConsultant ? SELECT.from(Timesheets).where(consScope) : Promise.resolve([])
+        ).limit(200),
+        isAdmin || isConsultant ? SELECT.from(ProjectAssignments).where(consScope).limit(500) : Promise.resolve([]),
+        allowFinancials ? SELECT.from(BusinessPartners).where(isAdmin ? {} : { ID: bpId }).limit(200) : Promise.resolve([]),
+        isAdmin || isConsultant ? SELECT.from(TimesheetHeaders).where(consScope).limit(200) : Promise.resolve([]),
+        isAdmin || isConsultant ? SELECT.from(Timesheets).where(consScope).limit(500) : Promise.resolve([])
     ]);
 
     const allowedProjectIds = new Set(assignments.map(a => a.project_ID).filter(Boolean));
