@@ -161,11 +161,21 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
         }, { Authorization: `Bearer ${adminToken}` });
         assert.strictEqual(adminReset.status, 200);
 
+        // S4: old token is revoked after admin resetPassword; re-login with new password
+        const reLogin = await reqJson(baseUrl, 'POST', '/odata/v4/auth/login', {
+            username: 'test_cons1',
+            password: 'NewConsPassword789!'
+        });
+        assert.strictEqual(reLogin.status, 200);
+        cons1Token = reLogin.data.token;
+
+        const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]).toString('base64');
+
         const forbiddenPic = await reqJson(baseUrl, 'POST', '/odata/v4/auth/updateProfilePic', {
             userId: cons2UserId,
             fileName: 'pic.png',
             mimeType: 'image/png',
-            content: 'Zm9v'
+            content: validPng
         }, { Authorization: `Bearer ${cons1Token}` });
         assert.strictEqual(forbiddenPic.status, 403);
 
@@ -173,7 +183,7 @@ describe('ContractManagement Grouped Services Security & Domain Suite', () => {
             userId: cons1UserId,
             fileName: 'pic.png',
             mimeType: 'image/png',
-            content: 'Zm9v'
+            content: validPng
         }, { Authorization: `Bearer ${cons1Token}` });
         assert.strictEqual(ownPic.status, 200);
     });
