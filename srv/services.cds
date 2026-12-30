@@ -236,6 +236,7 @@ service AnalyticsService {
             activeContractsCount    : Integer;
             draftContractsCount     : Integer;
             completedContractsCount : Integer;
+            currencyBreakdown       : LargeString;
     };
 
     @readonly entity AuditLogs as projection on changelog.Changes;
