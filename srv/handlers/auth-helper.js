@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const cds = require('@sap/cds');
 const { RateLimiterMemory } = require('rate-limiter-flexible');
 
 const MIN_JWT_SECRET_LENGTH = 32;
@@ -97,7 +98,7 @@ function validatePasswordPolicy(password) {
     return { valid: true };
 }
 
-// TTL-evicting sliding-window rate limiters via rate-limiter-flexible
+// Shared DB-backed sliding-window rate limiters (with in-memory fallback when DB is not deployed)
 const _limiters = new Map();
 
 function getLimiter(bucket, maxAttempts, windowMs = 15 * 60 * 1000) {
@@ -115,7 +116,67 @@ function getLimiter(bucket, maxAttempts, windowMs = 15 * 60 * 1000) {
     return limiter;
 }
 
+function getRateLimitEntity() {
+    if (!cds.db) return null;
+    const url = cds.db.options?.credentials?.url || cds.env.requires?.db?.credentials?.url;
+    if (cds.db.kind === 'sqlite' && (!url || url === ':memory:')) {
+        return null;
+    }
+    const entities = cds.entities('contractmanagement');
+    return (entities && entities.RateLimitBuckets) || null;
+}
+
+async function consumeDbRateLimit(RateLimitBuckets, bucketId, maxAttempts, windowMs, increment = true) {
+    return cds.db.tx(async (tx) => {
+        const now = Date.now();
+        const expiresIso = new Date(now + windowMs).toISOString();
+
+        const existing = await tx.run(SELECT.one.from(RateLimitBuckets).where({ id: bucketId }));
+        if (!existing || new Date(existing.expiresAt).getTime() <= now) {
+            if (!increment) return { limited: false, points: 0 };
+            await tx.run(DELETE.from(RateLimitBuckets).where({ id: bucketId }));
+            try {
+                await tx.run(INSERT.into(RateLimitBuckets).entries({
+                    id: bucketId,
+                    points: 1,
+                    expiresAt: expiresIso
+                }));
+                return { limited: maxAttempts < 1, points: 1 };
+            } catch {
+                const raceRow = await tx.run(SELECT.one.from(RateLimitBuckets).where({ id: bucketId }));
+                const pts = Number(raceRow?.points || 1);
+                return { limited: pts > maxAttempts, points: pts };
+            }
+        }
+
+        const currentPoints = Number(existing.points || 0);
+        if (!increment) {
+            return { limited: currentPoints >= maxAttempts, points: currentPoints };
+        }
+        if (currentPoints >= maxAttempts) {
+            return { limited: true, points: currentPoints };
+        }
+
+        const nextPoints = currentPoints + 1;
+        await tx.run(
+            UPDATE(RateLimitBuckets)
+                .set({ points: nextPoints })
+                .where({ id: bucketId, points: currentPoints })
+        );
+        return { limited: false, points: nextPoints };
+    });
+}
+
 async function checkAuthRateLimit(bucket, key, maxAttempts, windowMs = 15 * 60 * 1000) {
+    const RateLimitBuckets = getRateLimitEntity();
+    if (RateLimitBuckets) {
+        try {
+            const res = await consumeDbRateLimit(RateLimitBuckets, `${bucket}:${key || 'unknown'}`, maxAttempts, windowMs, true);
+            return !res.limited;
+        } catch (err) {
+            if (!/no such table|does not exist/i.test(err?.message || '')) throw err;
+        }
+    }
     const limiter = getLimiter(bucket, maxAttempts, windowMs);
     try {
         await limiter.consume(key || 'unknown', 1);
@@ -126,12 +187,30 @@ async function checkAuthRateLimit(bucket, key, maxAttempts, windowMs = 15 * 60 *
 }
 
 async function isAuthRateLimited(bucket, key, maxAttempts, windowMs = 15 * 60 * 1000) {
+    const RateLimitBuckets = getRateLimitEntity();
+    if (RateLimitBuckets) {
+        try {
+            const res = await consumeDbRateLimit(RateLimitBuckets, `${bucket}:${key || 'unknown'}`, maxAttempts, windowMs, false);
+            return res.limited;
+        } catch (err) {
+            if (!/no such table|does not exist/i.test(err?.message || '')) throw err;
+        }
+    }
     const limiter = getLimiter(bucket, maxAttempts, windowMs);
     const res = await limiter.get(key || 'unknown');
     return Boolean(res && res.consumedPoints >= maxAttempts);
 }
 
 async function recordAuthRateLimitFailure(bucket, key, windowMs = 15 * 60 * 1000, maxAttempts = 10) {
+    const RateLimitBuckets = getRateLimitEntity();
+    if (RateLimitBuckets) {
+        try {
+            await consumeDbRateLimit(RateLimitBuckets, `${bucket}:${key || 'unknown'}`, maxAttempts, windowMs, true);
+            return;
+        } catch (err) {
+            if (!/no such table|does not exist/i.test(err?.message || '')) throw err;
+        }
+    }
     const limiter = getLimiter(bucket, maxAttempts, windowMs);
     try {
         await limiter.consume(key || 'unknown', 1);
@@ -141,6 +220,15 @@ async function recordAuthRateLimitFailure(bucket, key, windowMs = 15 * 60 * 1000
 }
 
 async function clearAuthRateLimit(bucket, key, windowMs = 15 * 60 * 1000, maxAttempts = 10) {
+    const RateLimitBuckets = getRateLimitEntity();
+    if (RateLimitBuckets) {
+        try {
+            await cds.db.tx((tx) => tx.run(DELETE.from(RateLimitBuckets).where({ id: `${bucket}:${key || 'unknown'}` })));
+            return;
+        } catch (err) {
+            if (!/no such table|does not exist/i.test(err?.message || '')) throw err;
+        }
+    }
     const limiter = getLimiter(bucket, maxAttempts, windowMs);
     await limiter.delete(key || 'unknown');
 }

@@ -40,3 +40,23 @@ entity ContractExpiryReminders : cuid {
     sentTo       : String(255) @mandatory;
     sentAt       : Timestamp   @mandatory;
 }
+
+/**
+ * Shared auth rate-limit buckets across server restarts and horizontal instances.
+ */
+entity RateLimitBuckets {
+    key id    : String(255);
+    points    : Integer   @mandatory;
+    expiresAt : Timestamp @mandatory;
+}
+
+/**
+ * Distributed lock & execution log for scheduled maintenance jobs.
+ */
+entity ScheduledJobRuns {
+    key jobName : String(100);
+    lockedBy    : String(100);
+    lockedAt    : Timestamp;
+    status      : String(20);
+    summaryJson : LargeString;
+}

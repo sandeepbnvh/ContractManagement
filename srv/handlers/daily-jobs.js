@@ -186,19 +186,71 @@ async function sendExpiryRemindersJob({ timeZone, emailSender = sendEmail } = {}
  *  2. Marks SENT / PARTIALLY_PAID customer invoices OVERDUE when dueDate < today
  *  3. Sends 60/30/7-day contract expiry reminders — marking sent ONLY AFTER email succeeds
  */
-async function runDailyMaintenance({ timeZone, emailSender = sendEmail } = {}) {
-    const exp = await expireOverdueContractsJob({ timeZone });
-    const inv = await markOverdueInvoicesJob({ timeZone });
-    const rem = await sendExpiryRemindersJob({ timeZone, emailSender });
+async function runDailyMaintenance({ timeZone, emailSender = sendEmail, force = false } = {}) {
+    const tz = timeZone || process.env.BUSINESS_TIMEZONE || 'UTC';
+    const today = getBusinessDate(tz);
+    const jobKey = `daily-maintenance:${today}`;
+    const { ScheduledJobRuns } = cds.entities('contractmanagement');
+    let acquiredLock = false;
 
-    return {
-        date: exp.date,
-        timeZone: exp.timeZone,
-        expiredCount: exp.expiredCount,
-        overdueCount: inv.overdueCount,
-        sentReminders: rem.sentCount,
-        reminderFailures: rem.reminderFailures
-    };
+    if (!force && ScheduledJobRuns) {
+        try {
+            await INSERT.into(ScheduledJobRuns).entries({
+                jobName: jobKey,
+                lockedBy: `${process.pid}`,
+                lockedAt: new Date().toISOString(),
+                status: 'RUNNING'
+            });
+            acquiredLock = true;
+        } catch (err) {
+            if (isUniqueConstraintError(err)) {
+                return {
+                    date: today,
+                    timeZone: tz,
+                    expiredCount: 0,
+                    overdueCount: 0,
+                    sentReminders: 0,
+                    reminderFailures: 0,
+                    skipped: true,
+                    reason: `Daily maintenance already executed or running for ${today}`
+                };
+            }
+            throw err;
+        }
+    }
+
+    try {
+        const exp = await expireOverdueContractsJob({ timeZone: tz });
+        const inv = await markOverdueInvoicesJob({ timeZone: tz });
+        const rem = await sendExpiryRemindersJob({ timeZone: tz, emailSender });
+
+        const summary = {
+            date: exp.date,
+            timeZone: exp.timeZone,
+            expiredCount: exp.expiredCount,
+            overdueCount: inv.overdueCount,
+            sentReminders: rem.sentCount,
+            reminderFailures: rem.reminderFailures,
+            skipped: false
+        };
+
+        if (acquiredLock && ScheduledJobRuns) {
+            if (summary.reminderFailures > 0) {
+                // Allow retry when any reminder email failed
+                await DELETE.from(ScheduledJobRuns).where({ jobName: jobKey, status: 'RUNNING' });
+            } else {
+                await UPDATE(ScheduledJobRuns)
+                    .set({ status: 'COMPLETED', summaryJson: JSON.stringify(summary) })
+                    .where({ jobName: jobKey });
+            }
+        }
+        return summary;
+    } catch (err) {
+        if (acquiredLock && ScheduledJobRuns) {
+            await DELETE.from(ScheduledJobRuns).where({ jobName: jobKey, status: 'RUNNING' }).catch(() => {});
+        }
+        throw err;
+    }
 }
 
 function startDailyScheduler() {
