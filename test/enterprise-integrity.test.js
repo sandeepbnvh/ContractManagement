@@ -24,14 +24,13 @@ describe('Enterprise Security & Config Hardening Checks', () => {
         assert.equal(out.normalField, 'visible');
     });
 
-    it('approuter xs-app.json exposes completePasswordReset (NOT admin resetPassword)', () => {
-        const xsAppPath = path.resolve(__dirname, '..', 'app', 'router', 'xs-app.json');
-        const xsApp = JSON.parse(fs.readFileSync(xsAppPath, 'utf8'));
-        const publicAuth = xsApp.routes.find(r => r.authenticationType === 'none' && /auth/.test(r.source));
-        assert.ok(publicAuth, 'Public auth route must exist in xs-app.json');
-        assert.match(publicAuth.source, /completePasswordReset/);
-        assert.match(publicAuth.source, /acceptInvite/);
-        assert.ok(!/\|resetPassword(\||\))/.test(publicAuth.source), 'Admin resetPassword must NOT be unauthenticated');
+    it('CSRF exempt auth routes expose public auth endpoints (NOT admin resetPassword)', () => {
+        const srvSrc = fs.readFileSync(path.resolve(__dirname, '..', 'srv', 'server.js'), 'utf8');
+        assert.match(srvSrc, /\/odata\/v4\/auth\/login/);
+        assert.match(srvSrc, /\/odata\/v4\/auth\/acceptInvite/);
+        assert.match(srvSrc, /\/odata\/v4\/auth\/forgotPassword/);
+        assert.match(srvSrc, /\/odata\/v4\/auth\/resetPasswordWithToken/);
+        assert.ok(!/auth\/resetPassword['"]/.test(srvSrc), 'Admin resetPassword must NOT be CSRF-exempt');
     });
 
     it('AiCopilot fails closed and backend sanitizes rendered Markdown HTML', () => {
