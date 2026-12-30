@@ -43,6 +43,15 @@ describe('PilotV2 Task 2: Consultants can only edit/delete own DRAFT or REJECTED
         await INSERT.into(db.BusinessPartners).entries({ ID: bpId, bpNumber: 'CUST902', name: 'T2 Co', roleType_code: 'CUSTOMER', status_code: 'ACTIVE' });
         await INSERT.into(db.Consultants).entries({ ID: consId, employeeId: 'EMP902', firstName: 'Jane', lastName: 'T2', fullName: 'Jane T2', email: 'j@t2.com', billingType: 'HOURLY', status_code: 'ACTIVE' });
         await INSERT.into(db.Projects).entries({ ID: projId, projectCode: 'PRJ902', name: 'T2 Proj', customer_ID: bpId, startDate: '2026-01-01', endDate: '2026-12-31', status_code: 'ACTIVE' });
+        await INSERT.into(db.ProjectAssignments).entries({
+            ID: cds.utils.uuid(), consultant_ID: consId, project_ID: projId,
+            startDate: '2026-01-01', endDate: '2026-12-31'
+        });
+        await INSERT.into(db.CustomerContracts).entries({
+            ID: cds.utils.uuid(), contractNumber: 'CC-902', title: 'T2 Contract',
+            customer_ID: bpId, project_ID: projId, status_code: 'ACTIVE',
+            totalValue: 100000, currency_code: 'INR', startDate: '2026-01-01', endDate: '2026-12-31'
+        });
         await INSERT.into(db.TimesheetHeaders).entries([
             { ID: hdrApprovedId, timesheetNumber: 'TS902A', consultant_ID: consId, billingType: 'HOURLY', status_code: 'APPROVED' },
             { ID: hdrDraftId, timesheetNumber: 'TS902D', consultant_ID: consId, billingType: 'HOURLY', status_code: 'DRAFT' }

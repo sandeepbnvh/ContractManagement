@@ -73,7 +73,12 @@ describe('Task 13: PO consistent status default, approve/close actions, and cont
     });
 
     it('blocks PO items that exceed contract totalValue via ContractingService', async () => {
-        const itemRes = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(${poId})/items`, {
+        const db = cds.entities('contractmanagement');
+        const poDraftId = cds.utils.uuid();
+        await INSERT.into(db.CustomerPOs).entries({
+            ID: poDraftId, poNumber: 'CPO-1302', date: '2026-02-02', customerContract_ID: ccId, status_code: 'DRAFT'
+        });
+        const itemRes = await reqJson(baseUrl, 'POST', `/odata/v4/contracts/CustomerPOs(${poDraftId})/items`, {
             itemNumber: '10',
             allocatedAmount: 15000,
             currency_code: 'USD',
