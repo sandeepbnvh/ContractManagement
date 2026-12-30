@@ -40,7 +40,7 @@ async function prepareAssistantExecution(rawPrompt, rawHistory, user) {
     const {
         BusinessPartners, Projects, Consultants, ProjectAssignments,
         CustomerContracts, VendorContracts, CustomerPOs, VendorPOs,
-        CustomerInvoices, VendorInvoices, TimesheetHeaders, Timesheets, Notes
+        CustomerInvoices, VendorInvoices, TimesheetHeaders, Timesheets
     } = cds.entities('contractmanagement');
 
     const prompt = String(rawPrompt || '').trim();
@@ -86,8 +86,7 @@ async function prepareAssistantExecution(rawPrompt, rawHistory, user) {
         assignments,
         businessPartners,
         timesheetHeaders,
-        allTimesheets,
-        allNotes
+        allTimesheets
     ] = await Promise.all([
         allowFinancials ? SELECT.from(CustomerContracts).where(custScope) : Promise.resolve([]),
         allowFinancials ? SELECT.from(VendorContracts).where(vendScope) : Promise.resolve([]),
@@ -104,8 +103,7 @@ async function prepareAssistantExecution(rawPrompt, rawHistory, user) {
         isAdmin || isConsultant ? SELECT.from(ProjectAssignments).where(consScope) : Promise.resolve([]),
         allowFinancials ? SELECT.from(BusinessPartners).where(isAdmin ? {} : { ID: bpId }) : Promise.resolve([]),
         isAdmin || isConsultant ? SELECT.from(TimesheetHeaders).where(consScope) : Promise.resolve([]),
-        isAdmin || isConsultant ? SELECT.from(Timesheets).where(consScope) : Promise.resolve([]),
-        SELECT.from(Notes)
+        isAdmin || isConsultant ? SELECT.from(Timesheets).where(consScope) : Promise.resolve([])
     ]);
 
     const allowedProjectIds = new Set(assignments.map(a => a.project_ID).filter(Boolean));
@@ -119,7 +117,6 @@ async function prepareAssistantExecution(rawPrompt, rawHistory, user) {
     const vendPOs = isAdmin ? allVendPOs : allVendPOs.filter(p => vendContractIds.has(p.vendorContract_ID));
 
     const visibleTimesheets = isAdmin ? allTimesheets : (isConsultant ? allTimesheets : []);
-    const visibleNotes = isAdmin ? allNotes : allNotes.filter(n => n.author === user.id);
 
     function sumByCurrency(rows, field) {
         const totals = {};
@@ -297,12 +294,6 @@ async function prepareAssistantExecution(rawPrompt, rawHistory, user) {
             hoursWorked: t.hoursWorked,
             status: t.status_code
         })),
-        recentNotes: visibleNotes.slice(0, 20).map(n => ({
-            refType: n.refType,
-            title: n.title,
-            content: n.content,
-            author: n.author
-        })),
         expiringWithin90Days: expiringContracts.map(c => ({
             contractNumber: c.contractNumber,
             endDate: c.endDate,
@@ -369,9 +360,10 @@ function registerAiAssistantHandlers(srv) {
             html: renderMarkdownHtml(res.answer),
             chart: null
         });
-        const geminiKey = process.env.GEMINI_API_KEY;
-        const openAiKey = process.env.OPENAI_API_KEY;
-        const anthropicKey = process.env.ANTHROPIC_API_KEY;
+        const externalEnabled = process.env.AI_EXTERNAL_LLM_ENABLED === 'true';
+        const geminiKey = externalEnabled ? process.env.GEMINI_API_KEY : null;
+        const openAiKey = externalEnabled ? process.env.OPENAI_API_KEY : null;
+        const anthropicKey = externalEnabled ? process.env.ANTHROPIC_API_KEY : null;
 
         if (geminiKey) {
             const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -489,7 +481,8 @@ function registerAiStreamRoute(app, authMiddleware) {
         }
 
         const { prompt, contextSnapshot, historyTurns, highlights, buildFallbackAnswer } = ctx;
-        const geminiKey = process.env.GEMINI_API_KEY;
+        const externalEnabled = process.env.AI_EXTERNAL_LLM_ENABLED === 'true';
+        const geminiKey = externalEnabled ? process.env.GEMINI_API_KEY : null;
 
         if (geminiKey) {
             const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -550,4 +543,4 @@ function registerAiStreamRoute(app, authMiddleware) {
     });
 }
 
-module.exports = { registerAiAssistantHandlers, registerAiStreamRoute };
+module.exports = { registerAiAssistantHandlers, registerAiStreamRoute, prepareAssistantExecution };
