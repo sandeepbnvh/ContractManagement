@@ -697,19 +697,12 @@ function registerInvoicesHandlers(srv) {
             }));
 
             srv.on('markOverdueInvoices', async (req) => {
-                const today = new Date().toISOString().slice(0, 10);
-                const overdue = await SELECT.from(dbCI).columns('ID').where({
-                    status_code: { in: ['SENT', 'PARTIALLY_PAID'] },
-                    dueDate: { '<': today }
+                const { markOverdueInvoicesJob } = require('./daily-jobs');
+                const { overdueCount } = await markOverdueInvoicesJob({
+                    changedBy: req.user?.id || 'admin',
+                    reasonPrefix: 'Auto-marked overdue past dueDate'
                 });
-                for (const row of overdue) {
-                    await transitionStatus({
-                        req, dbEntity: dbCI, entityName: 'CustomerInvoices', id: row.ID,
-                        allowedFrom: ['SENT', 'PARTIALLY_PAID'], toStatus: 'OVERDUE',
-                        allowedRoles: ['Admin'], reason: 'Auto-marked overdue past dueDate'
-                    });
-                }
-                return { overdueCount: overdue.length };
+                return { overdueCount };
             });
         }
 
