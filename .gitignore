@@ -28,6 +28,7 @@ mta_archives/
 
 # Other
 .DS_Store
+.vscode/settings.json
 
 # @cap-js/cds-typer
 @cds-models
