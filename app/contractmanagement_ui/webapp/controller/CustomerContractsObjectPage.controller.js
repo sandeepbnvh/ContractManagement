@@ -55,6 +55,8 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
         },
         onSubmitContract() { this._contractAction("submit", "Submit Contract", false); },
         onApproveContract() { this._contractAction("approve", "Approve Contract", false); },
+        onRecallContract() { this._contractAction("recall", "Recall Contract", true); },
+        onRejectContract() { this._contractAction("reject", "Reject Contract", true); },
         onActivateContract() { this._contractAction("activate", "Activate Contract", false); },
         onTerminateContract() { this._contractAction("terminate", "Terminate Contract", true); },
         onRenewContract() {
