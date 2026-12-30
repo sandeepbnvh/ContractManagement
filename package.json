@@ -37,6 +37,7 @@
     "dev:supabase": "CDS_ENV=supabase cds watch",
     "build:ui": "npm --prefix app/contractmanagement_ui run build",
     "start": "cds-serve",
+    "migrate": "node scripts/migrate.js",
     "test": "NODE_ENV=test SMTP_HOST= node --test test/*.test.js",
     "test:data:seed": "node scripts/test-data/seed.js",
     "test:data:scenarios": "node scripts/test-data/scenarios/run-scenarios.js",
