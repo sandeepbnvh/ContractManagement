@@ -74,8 +74,8 @@ annotate AnalyticsService.DashboardOverview with {
     completedContractsCount @Analytics.Measure: true @Aggregation.default: #SUM @DefaultAggregation: #SUM;
 };
 
-// ─── 2. ContractingService: CustomerContracts & Items ────────────────────────
-annotate ContractingService.CustomerContracts with @(
+// ─── 2. ContractingService: CustomerContractsAnalytics & Items ───────────────
+annotate ContractingService.CustomerContractsAnalytics with @(
     Analytics.query            : true,
     Aggregation.ApplySupported : {
         PropertyRestrictions   : true,
@@ -99,7 +99,7 @@ annotate ContractingService.CustomerContracts with @(
     }
 );
 
-annotate ContractingService.CustomerContracts with {
+annotate ContractingService.CustomerContractsAnalytics with {
     status_code @Analytics.Dimension: true;
     startDate   @Analytics.Dimension: true;
     endDate     @Analytics.Dimension: true;
@@ -135,8 +135,8 @@ annotate ContractingService.CustomerPOItems with {
     allocatedAmount @Analytics.Measure: true @Aggregation.default: #SUM @DefaultAggregation: #SUM;
 };
 
-// ─── 3. ContractingService: VendorContracts & Items ──────────────────────────
-annotate ContractingService.VendorContracts with @(
+// ─── 3. ContractingService: VendorContractsAnalytics & Items ─────────────────
+annotate ContractingService.VendorContractsAnalytics with @(
     Analytics.query            : true,
     Aggregation.ApplySupported : {
         PropertyRestrictions   : true,
@@ -160,7 +160,7 @@ annotate ContractingService.VendorContracts with @(
     }
 );
 
-annotate ContractingService.VendorContracts with {
+annotate ContractingService.VendorContractsAnalytics with {
     status_code @Analytics.Dimension: true;
     startDate   @Analytics.Dimension: true;
     endDate     @Analytics.Dimension: true;

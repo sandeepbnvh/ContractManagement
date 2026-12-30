@@ -103,7 +103,7 @@
                     <l:content>
                         <VBox class="repCard" renderType="Bare">
                             <smartchart:SmartChart id="repContractsSmartChart"
-                                entitySet="CustomerContracts"
+                                entitySet="CustomerContractsAnalytics"
                                 enableAutoBinding="false"
                                 useVariantManagement="false"
                                 persistencyKey="SC_Reports_CC"

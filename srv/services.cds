@@ -120,6 +120,7 @@ service MasterDataService {
 // ─── 3. Contracting & Purchase Orders ────────────────────────────────────────
 @path: 'contracts'
 service ContractingService {
+    @cds.redirection.target
     entity CustomerContracts     as projection on my.CustomerContracts actions {
         action submit(reason : String) returns CustomerContracts;
         action approve(reason : String) returns CustomerContracts;
@@ -137,6 +138,7 @@ service ContractingService {
     };
     entity CustomerPOItems       as projection on my.CustomerPOItems;
 
+    @cds.redirection.target
     entity VendorContracts       as projection on my.VendorContracts actions {
         action submit(reason : String) returns VendorContracts;
         action approve(reason : String) returns VendorContracts;
@@ -159,6 +161,9 @@ service ContractingService {
         action close(reason : String) returns VendorPOs;
     };
     entity VendorPOItems         as projection on my.VendorPOItems;
+
+    @readonly entity CustomerContractsAnalytics as projection on my.CustomerContracts;
+    @readonly entity VendorContractsAnalytics   as projection on my.VendorContracts;
 
     @readonly entity ContractStatuses as projection on my.ContractStatuses;
     @readonly entity POStatuses       as projection on my.POStatuses;

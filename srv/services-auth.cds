@@ -87,6 +87,14 @@ annotate ContractingService.VendorContracts with @restrict: [
     { grant: '*', to: 'Admin' },
     { grant: 'READ', to: 'Partner', where: 'vendor_ID = $user.businessPartnerId' }
 ];
+annotate ContractingService.CustomerContractsAnalytics with @restrict: [
+    { grant: 'READ', to: 'Admin' },
+    { grant: 'READ', to: 'Partner', where: 'customer_ID = $user.businessPartnerId' }
+];
+annotate ContractingService.VendorContractsAnalytics with @restrict: [
+    { grant: 'READ', to: 'Admin' },
+    { grant: 'READ', to: 'Partner', where: 'vendor_ID = $user.businessPartnerId' }
+];
 annotate ContractingService.VendorContractItems with @restrict: [
     { grant: '*', to: 'Admin' },
     { grant: 'READ', to: 'Partner', where: 'contract.vendor_ID = $user.businessPartnerId' }
