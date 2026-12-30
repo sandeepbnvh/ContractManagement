@@ -275,6 +275,13 @@ function registerContractsHandlers(srv) {
                 return req.reject(409, 'Only ACTIVE or EXPIRED contracts can be renewed.');
             }
 
+            const existingRenewalByRef = await SELECT.one.from(dbEntity).columns('ID', 'contractNumber').where({
+                renewedFromContract_ID: id,
+                status_code: { '!=': 'TERMINATED' }
+            });
+            if (existingRenewalByRef) {
+                return req.reject(409, `Contract '${current.contractNumber}' has already been renewed (${existingRenewalByRef.contractNumber}).`);
+            }
             if (current.contractNumber) {
                 const existingRenewal = await SELECT.one.from(dbEntity).columns('ID', 'contractNumber').where({
                     description: { like: `%(Renewal of ${current.contractNumber})%` },
@@ -290,12 +297,18 @@ function registerContractsHandlers(srv) {
             if (String(newEndDate).slice(0, 10) < String(newStartDate).slice(0, 10)) {
                 return req.error(400, `Renewal endDate (${newEndDate}) cannot be earlier than startDate (${newStartDate}).`);
             }
-            if (req.data?.newTotalValue !== undefined && req.data?.newTotalValue !== null && toMinor(req.data.newTotalValue) <= 0n) {
+            const rawNewVal = contractType === 'VENDOR'
+                ? (req.data?.newValueLimit ?? req.data?.newTotalValue)
+                : req.data?.newTotalValue;
+            if (rawNewVal !== undefined && rawNewVal !== null && toMinor(rawNewVal) <= 0n) {
                 return req.error(400, 'Renewal total value must be greater than zero.');
             }
 
             const newNumber = await getNextSequenceValue(dbEntity, 'contractNumber', prefix);
             const newId = cds.utils.uuid();
+            const headerValueMinor = rawNewVal !== undefined && rawNewVal !== null
+                ? toMinor(rawNewVal)
+                : toMinor(current[valueField] || 0);
             const entry = {
                 ID: newId,
                 contractNumber: newNumber,
@@ -303,16 +316,44 @@ function registerContractsHandlers(srv) {
                 project_ID: current.project_ID || null,
                 startDate: newStartDate,
                 endDate: newEndDate,
-                [valueField]: req.data?.newTotalValue !== undefined && req.data?.newTotalValue !== null
-                    ? fromMinor(toMinor(req.data.newTotalValue))
-                    : current[valueField],
+                [valueField]: fromMinor(headerValueMinor),
                 currency_code: current.currency_code,
+                renewedFromContract_ID: id,
                 status_code: 'DRAFT'
             };
             if (contractType === 'CUSTOMER') entry.customer_ID = current.customer_ID;
             else entry.vendor_ID = current.vendor_ID;
 
             await INSERT.into(dbEntity).entries(entry);
+
+            // Copy all contract line items with new IDs (consumed/billed figures start fresh at 0)
+            const itemDbEntity = contractType === 'CUSTOMER' ? db.CustomerContractItems : db.VendorContractItems;
+            const sourceItems = itemDbEntity
+                ? await SELECT.from(itemDbEntity).where({ contract_ID: id }).orderBy('itemNumber')
+                : [];
+            let itemsSumMinor = 0n;
+            if (sourceItems.length > 0) {
+                const clonedItems = sourceItems.map((it) => {
+                    itemsSumMinor += toMinor(it.targetValue || 0);
+                    const cloned = {
+                        ID: cds.utils.uuid(),
+                        contract_ID: newId,
+                        itemNumber: it.itemNumber,
+                        description: it.description,
+                        targetValue: it.targetValue,
+                        currency_code: it.currency_code || current.currency_code
+                    };
+                    if (contractType === 'CUSTOMER') cloned.billingModel = it.billingModel;
+                    return cloned;
+                });
+                await INSERT.into(itemDbEntity).entries(clonedItems);
+            }
+
+            if (sourceItems.length > 0 && headerValueMinor !== itemsSumMinor) {
+                req.info(
+                    `Renewal created (${newNumber}): contract header value (${fromMinor(headerValueMinor)} ${current.currency_code}) differs from the sum of copied items (${fromMinor(itemsSumMinor)} ${current.currency_code}).`
+                );
+            }
             return await SELECT.one.from(dbEntity).where({ ID: newId });
         });
     }

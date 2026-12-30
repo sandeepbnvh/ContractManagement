@@ -146,7 +146,7 @@ service ContractingService {
         action recall(reason : String) returns VendorContracts;
         action reject(reason : String) returns VendorContracts;
         action terminate(reason : String) returns VendorContracts;
-        action renew(newStartDate : Date, newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
+        action renew(newStartDate : Date, newEndDate : Date, newValueLimit : Decimal(15, 2), newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
         action amend(newEndDate : Date, newTotalValue : Decimal(15, 2), reason : String) returns VendorContracts;
     };
     action expireOverdueContracts() returns {

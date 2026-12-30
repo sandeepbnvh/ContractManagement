@@ -32,6 +32,7 @@ entity CustomerContracts : cuid, managed {
   status_code    : String(20) default 'DRAFT';
   status         : Association to ContractStatuses
                      on status.code = status_code;
+  renewedFromContract : Association to CustomerContracts;
   items          : Composition of many CustomerContractItems
                      on items.contract = $self;
 }
@@ -94,6 +95,7 @@ entity VendorContracts : cuid, managed {
   status_code    : String(20) default 'DRAFT';
   status         : Association to ContractStatuses
                      on status.code = status_code;
+  renewedFromContract : Association to VendorContracts;
   items          : Composition of many VendorContractItems
                      on items.contract = $self;
 }
