@@ -76,7 +76,7 @@
           "credentials": {
             "url": null,
             "ssl": {
-              "rejectUnauthorized": false
+              "rejectUnauthorized": true
             }
           },
           "pool": {
@@ -94,7 +94,7 @@
           "credentials": {
             "url": null,
             "ssl": {
-              "rejectUnauthorized": false
+              "rejectUnauthorized": true
             }
           },
           "pool": {

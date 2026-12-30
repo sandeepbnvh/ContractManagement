@@ -24,13 +24,18 @@ async function main() {
         throw new Error('SAFETY ABORT: SEED_ADMIN_PASS and SEED_USER_PASS environment variables are required.');
     }
 
+    const fs = require('node:fs');
+    const sslCa = process.env.PG_SSL_CA_PATH
+        ? fs.readFileSync(process.env.PG_SSL_CA_PATH, 'utf8')
+        : (process.env.PG_SSL_CA || undefined);
+
     const client = new Client({
         host: process.env.CDS_REQUIRES_DB_CREDENTIALS_HOST,
         port: Number(process.env.CDS_REQUIRES_DB_CREDENTIALS_PORT || 5432),
         database: process.env.CDS_REQUIRES_DB_CREDENTIALS_DATABASE,
         user: process.env.CDS_REQUIRES_DB_CREDENTIALS_USER,
         password: process.env.CDS_REQUIRES_DB_CREDENTIALS_PASSWORD,
-        ssl: { rejectUnauthorized: false }
+        ssl: { rejectUnauthorized: true, ...(sslCa ? { ca: sslCa } : {}) }
     });
     await client.connect();
     console.log('[fresh-seed] Connected to Supabase PostgreSQL.');
