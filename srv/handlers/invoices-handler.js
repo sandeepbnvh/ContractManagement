@@ -647,6 +647,15 @@ function registerInvoicesHandlers(srv) {
                     allowedRoles: ['Admin'], reason: req.data?.reason
                 });
                 if (updated) {
+                    if (!updated.invoiceNumber) {
+                        const { getNextSequenceValue } = require('./sequence-helper');
+                        updated.invoiceNumber = await getNextSequenceValue(
+                            dbCI,
+                            'invoiceNumber',
+                            'CINV',
+                            { fiscalYear: true, referenceDate: updated.billingPeriodEnd || updated.dueDate }
+                        );
+                    }
                     const buyer = updated.customer_ID && db.BusinessPartners
                         ? await SELECT.one.from(db.BusinessPartners).where({ ID: updated.customer_ID })
                         : null;
@@ -654,7 +663,11 @@ function registerInvoicesHandlers(srv) {
                     const payload = buildEInvoicePayload({ invoice: updated, supplier: {}, buyer, items: invItems });
                     const qrPayload = JSON.stringify(payload);
                     const eInvoiceStatus = updated.partyGstin || buyer?.gstin ? 'PENDING' : 'NOT_APPLICABLE';
-                    await UPDATE(dbCI).set({ qrPayload, eInvoiceStatus }).where({ ID: id });
+                    await UPDATE(dbCI).set({
+                        invoiceNumber: updated.invoiceNumber,
+                        qrPayload,
+                        eInvoiceStatus
+                    }).where({ ID: id });
                     updated.qrPayload = qrPayload;
                     updated.eInvoiceStatus = eInvoiceStatus;
                 }

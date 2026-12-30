@@ -1,5 +1,6 @@
 const cds = require('@sap/cds');
 const { isUniqueConstraintError, throwConflict } = require('../lib/errors');
+const { getIndianFiscalYear } = require('../lib/financial-engine');
 
 // Per-prefix in-process serialization queue so concurrent saves on a single
 // Node instance (or SQLite :memory:) never race on the counter row.
@@ -37,8 +38,15 @@ async function scanMaxExisting(entity, field, effectivePrefix) {
  *   includeYear = true  → PRJ20260001, CC20260001, CINV20260001
  */
 async function getNextSequenceValue(entity, field, prefix, options = {}) {
-    const { includeYear = false, padLength = 4, maxRetries = 20 } = options;
-    const effectivePrefix = includeYear ? `${prefix}${new Date().getFullYear()}` : prefix;
+    const { includeYear = false, fiscalYear = false, referenceDate = null, padLength = 4, maxRetries = 20 } = options;
+    let yearSuffix = '';
+    if (fiscalYear) {
+        const fy = getIndianFiscalYear(referenceDate);
+        yearSuffix = fy ? `${fy.slice(2, 4)}${fy.slice(5, 7)}` : String(new Date().getFullYear());
+    } else if (includeYear) {
+        yearSuffix = String(new Date().getFullYear());
+    }
+    const effectivePrefix = `${prefix}${yearSuffix}`;
 
     return withPrefixLock(effectivePrefix, async () => {
         const dbEntities = cds.entities('contractmanagement');
@@ -120,9 +128,9 @@ function registerSequenceHandlers(srv) {
         // CustomerPOs.poNumber is customer-provided; NOT auto-generated here
         { entity: VendorPOs,         field: 'poNumber',        prefix: 'VPO',  includeYear: true },
 
-        // Invoice sequences
-        { entity: CustomerInvoices,  field: 'invoiceNumber',   prefix: 'CINV', includeYear: true },
-        { entity: VendorInvoices,    field: 'invoiceNumber',   prefix: 'VINV', includeYear: true },
+        // Invoice sequences: CustomerInvoices are numbered on sendInvoice (Indian FY, no draft gaps);
+        // VendorInvoices are numbered on receipt/registration with Indian FY.
+        { entity: VendorInvoices,    field: 'invoiceNumber',   prefix: 'VINV', fiscalYear: true },
     ];
 
     for (const seq of sequenceEntities) {
@@ -133,7 +141,7 @@ function registerSequenceHandlers(srv) {
                     seq.entity,
                     seq.field,
                     seq.prefix,
-                    { includeYear: seq.includeYear }
+                    { includeYear: seq.includeYear, fiscalYear: seq.fiscalYear }
                 );
             }
         });

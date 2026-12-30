@@ -112,7 +112,7 @@ async function sendExpiryRemindersJob({ timeZone, emailSender = sendEmail } = {}
     const admins = Users
         ? await SELECT.from(Users).columns('email').where({ userType_code: 'ADMIN', isDisabled: { '!=': true } })
         : [];
-    const fallbackEmail = (admins[0] && admins[0].email) || 'admin@localhost';
+    const adminEmails = [...new Set(admins.map(a => a.email).filter(Boolean))];
     const thresholds = [7, 30, 60];
 
     for (const [contractType, entity, bpField] of [
@@ -137,20 +137,29 @@ async function sendExpiryRemindersJob({ timeZone, emailSender = sendEmail } = {}
             const bp = (c[bpField] && BusinessPartners)
                 ? await SELECT.one.from(BusinessPartners).columns('email').where({ ID: c[bpField] })
                 : null;
-            const sentTo = (bp && bp.email) || fallbackEmail;
+            const recipients = [...new Set([
+                ...(bp && bp.email ? [bp.email] : []),
+                ...adminEmails
+            ])];
+            if (recipients.length === 0) recipients.push('admin@localhost');
 
-            try {
-                await emailSender({
-                    to: sentTo,
-                    subject: `Contract ${c.contractNumber} expires in ${daysLeft} days`,
-                    template: 'contract-expiry-reminder',
-                    text: `Reminder: ${contractType} contract ${c.contractNumber} expires on ${c.endDate} (${daysLeft} days remaining).`
-                });
-            } catch (mailErr) {
-                reminderFailures++;
-                logError('daily-jobs.reminder-email', mailErr, { contractType, contractId: c.ID, daysBefore: matchedWindow });
-                continue;
+            const delivered = [];
+            for (const recipient of recipients) {
+                try {
+                    await emailSender({
+                        to: recipient,
+                        subject: `Contract ${c.contractNumber} expires in ${daysLeft} days`,
+                        template: 'contract-expiry-reminder',
+                        text: `Reminder: ${contractType} contract ${c.contractNumber} expires on ${c.endDate} (${daysLeft} days remaining).`
+                    });
+                    delivered.push(recipient);
+                } catch (mailErr) {
+                    reminderFailures++;
+                    logError('daily-jobs.reminder-email', mailErr, { contractType, contractId: c.ID, daysBefore: matchedWindow, recipient });
+                }
             }
+            if (delivered.length === 0) continue;
+            const sentTo = delivered.join(', ');
 
             try {
                 await INSERT.into(ContractExpiryReminders).entries({
