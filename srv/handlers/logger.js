@@ -81,8 +81,40 @@ function logError(context, err, meta = {}) {
     }
 }
 
+function logInfo(context, meta = {}) {
+    pinoLogger.info({ context: String(context || 'app'), meta: redactSecrets(meta) }, String(context || 'info'));
+}
+
+async function sendAlert(context, err, meta = {}) {
+    const webhookUrl = process.env.ALERT_WEBHOOK_URL;
+    if (!webhookUrl || typeof fetch !== 'function') {
+        return { sent: false, reason: 'ALERT_WEBHOOK_URL not configured' };
+    }
+    let validUrl = false;
+    try {
+        const parsed = new URL(webhookUrl);
+        validUrl = parsed.protocol === 'https:' || (parsed.protocol === 'http:' && parsed.hostname === 'localhost');
+    } catch {
+        validUrl = false;
+    }
+    if (!validUrl) return { sent: false, reason: 'Invalid ALERT_WEBHOOK_URL' };
+    try {
+        const res = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: formatErrorLog(context, err, meta),
+            signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined
+        });
+        return { sent: res.ok, status: res.status };
+    } catch (e) {
+        return { sent: false, reason: e.message };
+    }
+}
+
 module.exports = {
     redactSecrets,
     formatErrorLog,
-    logError
+    logError,
+    logInfo,
+    sendAlert
 };

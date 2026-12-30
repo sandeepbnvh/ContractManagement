@@ -1,0 +1,33 @@
+name: Scheduled Backup Drill
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup-drill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client & SQLite3
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client sqlite3
+
+      - name: Run PostgreSQL backup & restore drill (when BACKUP_DATABASE_URL & STAGING_RESTORE_DATABASE_URL secrets are set)
+        if: ${{ secrets.BACKUP_DATABASE_URL != '' && secrets.STAGING_RESTORE_DATABASE_URL != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          TARGET_DATABASE_URL: ${{ secrets.STAGING_RESTORE_DATABASE_URL }}
+        run: |
+          ./scripts/backup-db.sh ./backups
+          LATEST_DUMP="$(ls -1t ./backups/*.dump | head -n 1)"
+          ./scripts/restore-db.sh "$LATEST_DUMP"
+
+      - name: Run SQLite backup/restore verification drill
+        run: |
+          mkdir -p /tmp/backup-drill
+          sqlite3 /tmp/backup-drill/src.sqlite "CREATE TABLE drill_check(id INT PRIMARY KEY, note TEXT); INSERT INTO drill_check VALUES (1, 'ok');"
+          ./scripts/backup-sqlite-drill.sh /tmp/backup-drill/src.sqlite /tmp/backup-drill/out /tmp/backup-drill/restored.sqlite
+          rm -rf /tmp/backup-drill

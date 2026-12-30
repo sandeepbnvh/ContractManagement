@@ -26,7 +26,7 @@ if (cds.env?.requires?.db?.credentials?.ssl && (process.env.PG_SSL_CA_PATH || pr
         cds.env.requires.db.credentials.ssl.ca = sslCa;
     }
 }
-const { logError } = require('./handlers/logger');
+const { logError, logInfo } = require('./handlers/logger');
 const { startDailyScheduler } = require('./handlers/daily-jobs');
 const { isUniqueConstraintError, isForeignKeyError } = require('./lib/errors');
 const customAuth = require('./custom-auth');
@@ -162,7 +162,24 @@ cds.on('bootstrap', (app) => {
     }
     app.set('trust proxy', trustProxy);
 
-    // Baseline HTTP security headers via helmet + cookie parsing
+    // Baseline HTTP security headers via helmet + cookie parsing + structured request logging
+    app.use((req, res, next) => {
+        const reqId = req.headers['x-request-id'] || crypto.randomUUID();
+        res.setHeader('X-Request-Id', reqId);
+        const start = Date.now();
+        res.on('finish', () => {
+            if (process.env.NODE_ENV === 'test') return;
+            if (req.path.startsWith('/contractmanagementui/resources/')) return;
+            logInfo('http.request', {
+                requestId: reqId,
+                method: req.method,
+                path: req.path,
+                status: res.statusCode,
+                durationMs: Date.now() - start
+            });
+        });
+        next();
+    });
     app.use(helmetMiddleware);
     app.use(cookieMiddleware);
     app.use(csrfProtectionMiddleware);
