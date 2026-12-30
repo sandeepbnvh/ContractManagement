@@ -1,9 +1,10 @@
-sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/MessageBox", "sap/m/MessageToast"], function (BaseController, JSONModel, MessageBox, MessageToast) {
+sap.ui.define(["./BaseController", "./AmendmentHelper", "sap/ui/model/json/JSONModel", "sap/m/MessageBox", "sap/m/MessageToast"], function (BaseController, AmendmentHelper, JSONModel, MessageBox, MessageToast) {
     "use strict";
     return BaseController.extend("contractmanagementui.controller.VendorContractsObjectPage", {
         onInit() {
             this.initObjectPageUX("VendorContracts", "VendorContractsObjectPage", "Vendor Contract");
             this.getView().setModel(new JSONModel({ editable: false, isNew: false }), "ui");
+            this.getView().setModel(new JSONModel({ items: [], hasOpenAmendment: false }), "amendmentsModel");
             this.getRouter().getRoute("VendorContractsObjectPage").attachPatternMatched(this._onMatched, this);
         },
         async _onMatched(oEvent) {
@@ -24,6 +25,7 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
                 oUi.setData({ editable: false, isNew: false });
                 this.getView().bindElement({ path: `/VendorContracts(guid'${sKey}')`, parameters: { expand: "vendor,project,currency,status" } });
                 this.loadCollaborationData(sKey);
+                AmendmentHelper.loadAmendments(this, "VENDOR", sKey);
             }
         },
         onBackToList() {
@@ -71,18 +73,50 @@ sap.ui.define(["./BaseController", "sap/ui/model/json/JSONModel", "sap/m/Message
             });
         },
         onAmendContract() {
-            const sId = this.getView().getBindingContext()?.getProperty("ID");
+            const oCtx = this.getView().getBindingContext();
+            const sId = oCtx?.getProperty("ID");
             if (!sId) return;
-            this.runWorkflowAction({
-                title: "Amend Vendor Contract",
-                message: "Update vendor contract value limit or end date (creates version history).",
-                requireReason: true,
-                extraInputs: [
-                    { key: "newValueLimit", label: "New Value Limit", type: "Number", placeholder: "e.g. 80000" },
-                    { key: "newEndDate", label: "New End Date (YYYY-MM-DD)", placeholder: "2027-12-31" }
-                ],
+            AmendmentHelper.openAmendDialog(this, {
+                contractType: "VENDOR",
+                contractId: sId,
+                valueKey: "newValueLimit",
+                valueLabel: "Value Limit",
+                currentValue: oCtx.getProperty("valueLimit"),
+                currentEndDate: oCtx.getProperty("endDate"),
                 url: `/odata/v4/contracts/VendorContracts(${sId})/ContractingService.amend`
             });
+        },
+        onAddAmendmentItem(oEvent) {
+            const oAmd = oEvent.getSource().getBindingContext("amendmentsModel")?.getObject();
+            const sContractId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!oAmd || !sContractId) return;
+            AmendmentHelper.openAmendmentItemDialog(this, { contractType: "VENDOR", contractId: sContractId, amendmentId: oAmd.ID });
+        },
+        onEditAmendmentItem(oEvent) {
+            const oAmd = oEvent.getSource().getBindingContext("amendmentsModel")?.getObject();
+            const sContractId = this.getView().getBindingContext()?.getProperty("ID");
+            if (!oAmd || !sContractId) return;
+            AmendmentHelper.handleEditAmendmentItem(this, "VENDOR", sContractId, oAmd);
+        },
+        onSubmitAmendment(oEvent) {
+            const oAmd = oEvent.getSource().getBindingContext("amendmentsModel")?.getObject();
+            const sContractId = this.getView().getBindingContext()?.getProperty("ID");
+            AmendmentHelper.runAmendmentAction(this, { amdId: oAmd?.ID, action: "submit", title: "Submit Amendment", message: "Submit this amendment draft for approval?", requireReason: false, contractType: "VENDOR", contractId: sContractId });
+        },
+        onApproveAmendment(oEvent) {
+            const oAmd = oEvent.getSource().getBindingContext("amendmentsModel")?.getObject();
+            const sContractId = this.getView().getBindingContext()?.getProperty("ID");
+            AmendmentHelper.runAmendmentAction(this, { amdId: oAmd?.ID, action: "approve", title: "Approve Amendment", message: "Approve this amendment?", requireReason: false, contractType: "VENDOR", contractId: sContractId });
+        },
+        onRejectAmendment(oEvent) {
+            const oAmd = oEvent.getSource().getBindingContext("amendmentsModel")?.getObject();
+            const sContractId = this.getView().getBindingContext()?.getProperty("ID");
+            AmendmentHelper.runAmendmentAction(this, { amdId: oAmd?.ID, action: "rejectAmendment", title: "Reject Amendment", message: "Reject this amendment?", requireReason: true, contractType: "VENDOR", contractId: sContractId });
+        },
+        onApplyAmendment(oEvent) {
+            const oAmd = oEvent.getSource().getBindingContext("amendmentsModel")?.getObject();
+            const sContractId = this.getView().getBindingContext()?.getProperty("ID");
+            AmendmentHelper.runAmendmentAction(this, { amdId: oAmd?.ID, action: "apply", title: "Apply Amendment", message: "Apply approved amendment to the active contract?", requireReason: false, contractType: "VENDOR", contractId: sContractId });
         },
         onDelete() {
             const oCtx = this.getView().getBindingContext();

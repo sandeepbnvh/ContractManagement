@@ -20,9 +20,9 @@
                     <Button text="Reject" icon="sap-icon://decline" type="Reject" press="onRejectContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'SUBMITTED' || ${status_code} === 'APPROVED') }"/>
                     <Button text="Activate" icon="sap-icon://activate" type="Accept" press="onActivateContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'APPROVED' }"/>
                     <Button text="Renew" icon="sap-icon://synchronize" type="Emphasized" press="onRenewContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'ACTIVE' || ${status_code} === 'EXPIRED') }"/>
-                    <Button text="Amend" icon="sap-icon://edit-outside" type="Default" press="onAmendContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'ACTIVE' }"/>
+                    <Button text="Amend" icon="sap-icon://edit-outside" type="Default" press="onAmendContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'ACTIVE' &amp;&amp; !${amendmentsModel>/hasOpenAmendment} }"/>
                     <Button text="Terminate" icon="sap-icon://decline" type="Reject" press="onTerminateContract" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; (${status_code} === 'ACTIVE' || ${status_code} === 'APPROVED' || ${status_code} === 'SUBMITTED') }"/>
-                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' }"/>
+                    <Button text="Edit" icon="sap-icon://edit" type="Emphasized" press="onEdit" visible="{= !${ui>/isNew} &amp;&amp; !${ui>/editable} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'DRAFT' }"/>
                     <Button text="Save" icon="sap-icon://save" type="Accept" press="onSave" visible="{ui>/editable}"/>
                     <Button text="Cancel" icon="sap-icon://sys-cancel" press="onCancel" visible="{ui>/editable}"/>
                     <Button text="Delete" icon="sap-icon://delete" type="Reject" press="onDelete" visible="{= !${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'DRAFT' }"/>
@@ -69,8 +69,8 @@
                         <smartTable:customToolbar>
                             <OverflowToolbar>
                                 <ToolbarSpacer/>
-                                <Button text="Add Item" icon="sap-icon://add" type="Emphasized" press="onAddContractItem"/>
-                                <Button text="Remove" icon="sap-icon://delete" type="Reject" press="onDeleteChildTableRow">
+                                <Button text="Add Item" icon="sap-icon://add" type="Emphasized" press="onAddContractItem" visible="{= !${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'DRAFT' }"/>
+                                <Button text="Remove" icon="sap-icon://delete" type="Reject" press="onDeleteChildTableRow" visible="{= !${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' &amp;&amp; ${status_code} === 'DRAFT' }">
                                     <customData><core:CustomData key="tableId" value="ccItemsTable"/></customData>
                                 </Button>
                             </OverflowToolbar>
@@ -99,7 +99,51 @@
                     </smartTable:SmartTable>
                 </uxap:ObjectPageSubSection></uxap:subSections>
             </uxap:ObjectPageSection>
-                    <core:Fragment fragmentName="contractmanagementui.view.fragment.CollaborationSection" type="XML"/>
+                    <uxap:ObjectPageSection titleUppercase="false" title="Amendments &amp; History" visible="{= !${ui>/isNew} &amp;&amp; ${userModel>/Role} === 'ADMIN' }">
+                <uxap:subSections>
+                    <uxap:ObjectPageSubSection>
+                        <Table items="{amendmentsModel>/items}" noDataText="No amendments recorded for this contract.">
+                            <columns>
+                                <Column width="5rem"><Text text="Ver."/></Column>
+                                <Column width="7rem"><Text text="Status"/></Column>
+                                <Column width="8rem"><Text text="Effective Date"/></Column>
+                                <Column><Text text="Changes / Snapshot"/></Column>
+                                <Column><Text text="Line Item Changes"/></Column>
+                                <Column><Text text="Reason &amp; Audit"/></Column>
+                                <Column width="15rem"><Text text="Actions"/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="v{amendmentsModel>versionNumber}"/>
+                                        <ObjectStatus text="{amendmentsModel>status}" state="{amendmentsModel>statusState}"/>
+                                        <Text text="{amendmentsModel>effectiveDate}"/>
+                                        <Text text="{amendmentsModel>changeSummary}"/>
+                                        <VBox>
+                                            <Text text="{amendmentsModel>itemsSummary}"/>
+                                            <HBox class="sapUiTinyMarginTop" visible="{= ${amendmentsModel>status} === 'DRAFT' }">
+                                                <Button text="Add Item" icon="sap-icon://add" type="Transparent" press="onAddAmendmentItem"/>
+                                                <Button text="Edit Item" icon="sap-icon://edit" type="Transparent" press="onEditAmendmentItem" visible="{= ${amendmentsModel>items}.length > 0 }"/>
+                                            </HBox>
+                                        </VBox>
+                                        <VBox>
+                                            <Text text="{amendmentsModel>reason}"/>
+                                            <Text text="By: {amendmentsModel>createdByUser} | Approved: {amendmentsModel>approvedBy}" class="sapUiTinyMarginTop"/>
+                                        </VBox>
+                                        <HBox wrap="Wrap">
+                                            <Button text="Submit" type="Emphasized" press="onSubmitAmendment" visible="{= ${amendmentsModel>status} === 'DRAFT' }" class="sapUiTinyMarginEnd"/>
+                                            <Button text="Approve" type="Accept" press="onApproveAmendment" visible="{= ${amendmentsModel>status} === 'SUBMITTED' }" class="sapUiTinyMarginEnd"/>
+                                            <Button text="Reject" type="Reject" press="onRejectAmendment" visible="{= ${amendmentsModel>status} === 'SUBMITTED' || ${amendmentsModel>status} === 'APPROVED' }" class="sapUiTinyMarginEnd"/>
+                                            <Button text="Apply" type="Emphasized" press="onApplyAmendment" visible="{= ${amendmentsModel>status} === 'APPROVED' }"/>
+                                        </HBox>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </uxap:ObjectPageSubSection>
+                </uxap:subSections>
+            </uxap:ObjectPageSection>
+            <core:Fragment fragmentName="contractmanagementui.view.fragment.CollaborationSection" type="XML"/>
         </uxap:sections>
     </uxap:ObjectPageLayout>
 </mvc:View>
