@@ -20,6 +20,7 @@ const {
     buildTaxSnapshot,
     buildEInvoicePayload
 } = require('../lib/tax-engine');
+const { lockRowForUpdate } = require('../lib/db-lock');
 
 const LOCKED_CI_FIELDS = [
     'customer_ID', 'customerContract_ID', 'customerPO_ID',
@@ -401,6 +402,8 @@ async function handleInvoicePaymentReversal({ req, dbEntity, entityName, label, 
     if (!reason) return req.error(400, 'A reason is required when reversing a payment.');
 
     const { Payments, StatusHistory } = cds.entities('contractmanagement');
+    await lockRowForUpdate(dbEntity, id);
+    await lockRowForUpdate(Payments, paymentId);
     const orig = Payments ? await SELECT.one.from(Payments).where({ ID: paymentId, invoiceType, invoiceId: id }) : null;
     if (!orig) return req.error(404, `Payment entry not found for this ${label}.`);
     if (orig.status === 'REVERSED') return req.reject(409, 'This payment has already been reversed.');
@@ -417,7 +420,10 @@ async function handleInvoicePaymentReversal({ req, dbEntity, entityName, label, 
     const nextStatus = newPaidMinor === 0n ? zeroPaidStatus : 'PARTIALLY_PAID';
     const nowIso = new Date().toISOString();
 
-    await UPDATE(Payments).set({ status: 'REVERSED' }).where({ ID: paymentId });
+    const revAffected = await UPDATE(Payments).set({ status: 'REVERSED' }).where({ ID: paymentId, status: 'POSTED' });
+    if (typeof revAffected === 'number' && revAffected === 0) {
+        return req.reject(409, 'Concurrent payment reversal detected or payment already reversed.');
+    }
     await INSERT.into(Payments).entries({
         ID: cds.utils.uuid(),
         invoiceType,
@@ -433,12 +439,15 @@ async function handleInvoicePaymentReversal({ req, dbEntity, entityName, label, 
         reversalOf_ID: paymentId,
         reason
     });
-    await UPDATE(dbEntity).set({
+    const invAffected = await UPDATE(dbEntity).set({
         paidAmount: fromMinor(newPaidMinor),
         outstandingAmount: fromMinor(totalMinor - newPaidMinor),
         status_code: nextStatus,
         paidAt: nextStatus === 'PAID' ? inv.paidAt : null
-    }).where({ ID: id });
+    }).where({ ID: id, paidAmount: inv.paidAmount ?? 0 });
+    if (typeof invAffected === 'number' && invAffected === 0) {
+        return req.reject(409, `Concurrent modification detected on ${label}. Please retry.`);
+    }
 
     if (StatusHistory) {
         await INSERT.into(StatusHistory).entries({

@@ -5,6 +5,7 @@ const { transitionStatus, assertPartnerActive, registerChildItemLock } = require
 const { getNextSequenceValue } = require('./sequence-helper');
 const { sendEmail } = require('./email-helper');
 const { toMinor, fromMinor, assertSameCurrency } = require('../lib/financial-engine');
+const { lockRowForUpdate } = require('../lib/db-lock');
 
 const LOCKED_CC_FIELDS = ['customer_ID', 'project_ID', 'startDate', 'endDate', 'totalValue', 'currency_code'];
 const LOCKED_VC_FIELDS = ['vendor_ID', 'project_ID', 'startDate', 'endDate', 'valueLimit', 'currency_code'];
@@ -145,10 +146,55 @@ function registerContractsHandlers(srv) {
                 return req.reject(403, 'Only Administrators can amend contracts.');
             }
             const id = req.params?.[0]?.ID || req.params?.[0];
+            await lockRowForUpdate(dbEntity, id);
             const current = await SELECT.one.from(dbEntity).where({ ID: id });
             if (!current) return req.error(404, 'Contract not found.');
             if (current.status_code !== 'ACTIVE') {
                 return req.reject(409, 'Only ACTIVE contracts can be amended.');
+            }
+
+            const patch = {};
+            if (req.data?.newEndDate) {
+                if (current.startDate && String(req.data.newEndDate).slice(0, 10) < String(current.startDate).slice(0, 10)) {
+                    return req.error(400, `Amendment endDate (${req.data.newEndDate}) cannot be earlier than contract startDate (${current.startDate}).`);
+                }
+                patch.endDate = req.data.newEndDate;
+            }
+            if (req.data?.newTotalValue !== undefined && req.data?.newTotalValue !== null) {
+                const newValMinor = toMinor(req.data.newTotalValue);
+                if (newValMinor <= 0n) {
+                    return req.error(400, 'Amendment total value must be greater than zero.');
+                }
+
+                // M7: Never allow amending contract value below already-allocated POs or already-billed invoices
+                const poTbl = contractType === 'CUSTOMER' ? db.CustomerPOs : db.VendorPOs;
+                const poItemTbl = contractType === 'CUSTOMER' ? db.CustomerPOItems : db.VendorPOItems;
+                const poAmtField = contractType === 'CUSTOMER' ? 'allocatedAmount' : 'orderedAmount';
+                const poFk = contractType === 'CUSTOMER' ? 'customerContract_ID' : 'vendorContract_ID';
+                const invTbl = contractType === 'CUSTOMER' ? db.CustomerInvoices : db.VendorInvoices;
+
+                let allocatedMinor = 0n;
+                if (poTbl && poItemTbl) {
+                    const poIds = (await SELECT.from(poTbl).columns('ID').where({ [poFk]: id, status_code: { '!=': 'CANCELLED' } })).map(p => p.ID);
+                    if (poIds.length > 0) {
+                        const poItems = await SELECT.from(poItemTbl).columns(poAmtField).where({ po_ID: { in: poIds } });
+                        for (const it of poItems) allocatedMinor += toMinor(it[poAmtField] || 0);
+                    }
+                }
+                if (newValMinor < allocatedMinor) {
+                    return req.reject(409, `Cannot amend contract value to ${fromMinor(newValMinor)} below already allocated PO total of ${fromMinor(allocatedMinor)}.`);
+                }
+
+                let billedMinor = 0n;
+                if (invTbl) {
+                    const invs = await SELECT.from(invTbl).columns('totalAmount').where({ [poFk]: id, status_code: { '!=': 'CANCELLED' } });
+                    for (const inv of invs) billedMinor += toMinor(inv.totalAmount || 0);
+                }
+                if (newValMinor < billedMinor) {
+                    return req.reject(409, `Cannot amend contract value to ${fromMinor(newValMinor)} below already billed invoice total of ${fromMinor(billedMinor)}.`);
+                }
+
+                patch[valueField] = fromMinor(newValMinor);
             }
 
             const existingVersions = await SELECT.from(dbVersions)
@@ -167,20 +213,6 @@ function registerContractsHandlers(srv) {
                 changedAt: new Date().toISOString()
             });
 
-            const patch = {};
-            if (req.data?.newEndDate) {
-                if (current.startDate && String(req.data.newEndDate).slice(0, 10) < String(current.startDate).slice(0, 10)) {
-                    return req.error(400, `Amendment endDate (${req.data.newEndDate}) cannot be earlier than contract startDate (${current.startDate}).`);
-                }
-                patch.endDate = req.data.newEndDate;
-            }
-            if (req.data?.newTotalValue !== undefined && req.data?.newTotalValue !== null) {
-                const newValMinor = toMinor(req.data.newTotalValue);
-                if (newValMinor <= 0n) {
-                    return req.error(400, 'Amendment total value must be greater than zero.');
-                }
-                patch[valueField] = fromMinor(newValMinor);
-            }
             if (Object.keys(patch).length > 0) {
                 await UPDATE(dbEntity).set(patch).where({ ID: id });
             }
@@ -192,10 +224,21 @@ function registerContractsHandlers(srv) {
                 return req.reject(403, 'Only Administrators can renew contracts.');
             }
             const id = req.params?.[0]?.ID || req.params?.[0];
+            await lockRowForUpdate(dbEntity, id);
             const current = await SELECT.one.from(dbEntity).where({ ID: id });
             if (!current) return req.error(404, 'Contract not found.');
             if (!['ACTIVE', 'EXPIRED'].includes(current.status_code)) {
                 return req.reject(409, 'Only ACTIVE or EXPIRED contracts can be renewed.');
+            }
+
+            if (current.contractNumber) {
+                const existingRenewal = await SELECT.one.from(dbEntity).columns('ID', 'contractNumber').where({
+                    description: { like: `%(Renewal of ${current.contractNumber})%` },
+                    status_code: { '!=': 'TERMINATED' }
+                });
+                if (existingRenewal) {
+                    return req.reject(409, `Contract '${current.contractNumber}' has already been renewed (${existingRenewal.contractNumber}).`);
+                }
             }
 
             const newStartDate = req.data?.newStartDate || nextDayIso(current.endDate);
@@ -323,6 +366,7 @@ function registerContractsHandlers(srv) {
             const po = await SELECT.one.from(dbCPO).where({ ID: poId });
             if (!po || !po.customerContract_ID) return;
             await withContractLock(`cc:${po.customerContract_ID}`, async () => {
+                await lockRowForUpdate(dbCC, po.customerContract_ID);
                 const cc = await SELECT.one.from(dbCC).where({ ID: po.customerContract_ID });
                 if (!cc || cc.totalValue == null) return;
                 assertSameCurrency(cc.currency_code, itemCurrency, 'Customer PO Item currency');
@@ -368,6 +412,7 @@ function registerContractsHandlers(srv) {
             const po = await SELECT.one.from(dbVPO).where({ ID: poId });
             if (!po || !po.vendorContract_ID) return;
             await withContractLock(`vc:${po.vendorContract_ID}`, async () => {
+                await lockRowForUpdate(dbVC, po.vendorContract_ID);
                 const vc = await SELECT.one.from(dbVC).where({ ID: po.vendorContract_ID });
                 if (!vc || vc.valueLimit == null) return;
                 assertSameCurrency(vc.currency_code, itemCurrency, 'Vendor PO Item currency');
