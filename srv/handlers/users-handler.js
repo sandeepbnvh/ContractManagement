@@ -1,5 +1,11 @@
 const cds = require('@sap/cds');
 const { hashPassword, validatePasswordPolicy } = require('./auth-helper');
+const {
+    MAX_PROFILE_PIC_BYTES,
+    matchesMagicBytes,
+    readContentToBuffer,
+    validateFileMetadata
+} = require('./upload-helper');
 
 async function getCurrentUser(srv, currentUsername) {
     const { Users } = srv.entities;
@@ -59,17 +65,45 @@ function registerUsersHandlers(srv) {
         return `Password for user '${targetUser.username}' has been successfully reset.`;
     });
 
-    // ─── Intercept standard OData PUT stream uploads to extract Slug/Content-Type ───
+    // ─── Intercept standard OData PUT stream uploads to validate & extract Slug/Content-Type ───
     srv.before(['UPDATE', 'PUT'], Users, async (req) => {
-        if (req.data.profilePic && req.http && req.http.req) {
-            const slug = req.http.req.headers['slug'] || req.http.req.headers['Slug'];
-            if (slug) {
-                req.data.profilePicFileName = decodeURIComponent(slug);
+        if (req.data.profilePic !== undefined && req.data.profilePic !== null) {
+            const headers = req.http?.req?.headers || {};
+            if (headers['slug'] || headers['Slug']) {
+                try {
+                    req.data.profilePicFileName = decodeURIComponent(headers['slug'] || headers['Slug']);
+                } catch {
+                    req.data.profilePicFileName = String(headers['slug'] || headers['Slug']);
+                }
             }
-            const contentType = req.http.req.headers['content-type'] || req.http.req.headers['Content-Type'];
+            const contentType = headers['content-type'] || headers['Content-Type'];
             if (contentType) {
-                req.data.profilePicMimeType = contentType;
+                req.data.profilePicMimeType = String(contentType).split(';')[0].trim().toLowerCase();
             }
+            const contentLength = Number(headers['content-length']);
+            if (Number.isFinite(contentLength) && contentLength > MAX_PROFILE_PIC_BYTES) {
+                return req.error(413, `Profile picture exceeds maximum allowed size of ${MAX_PROFILE_PIC_BYTES / (1024 * 1024)} MB.`);
+            }
+            const metaCheck = validateFileMetadata({
+                mimeType: req.data.profilePicMimeType,
+                fileName: req.data.profilePicFileName || 'profile.png',
+                imagesOnly: true
+            });
+            if (!metaCheck.ok) {
+                return req.error(metaCheck.status, metaCheck.message);
+            }
+            let buf;
+            try {
+                buf = await readContentToBuffer(req.data.profilePic, MAX_PROFILE_PIC_BYTES);
+            } catch (err) {
+                return req.error(err.status || 413, err.message);
+            }
+            if (!buf || !matchesMagicBytes(buf, metaCheck.normMime)) {
+                return req.error(400, `Profile picture content does not match declared type '${metaCheck.normMime}'.`);
+            }
+            req.data.profilePic = buf;
+            req.data.profilePicMimeType = metaCheck.normMime;
+            req.data.profilePicFileName = metaCheck.cleanName;
         }
     });
 
@@ -89,19 +123,35 @@ function registerUsersHandlers(srv) {
             return req.reject(403, 'Forbidden: You can only update your own profile picture.');
         }
 
+        const metaCheck = validateFileMetadata({
+            mimeType: mimeType || 'image/png',
+            fileName: fileName || 'profile.png',
+            imagesOnly: true
+        });
+        if (!metaCheck.ok) {
+            return req.error(metaCheck.status, metaCheck.message);
+        }
+
         let buffer;
         try {
-            const base64Data = content.replace(/^data:image\/\w+;base64,/, '');
+            const base64Data = String(content).replace(/^data:image\/\w+;base64,/, '');
             buffer = Buffer.from(base64Data, 'base64');
         } catch {
             return req.error(400, 'Invalid base64 payload.');
         }
 
+        if (buffer.length > MAX_PROFILE_PIC_BYTES) {
+            return req.error(413, `Profile picture exceeds maximum allowed size of ${MAX_PROFILE_PIC_BYTES / (1024 * 1024)} MB.`);
+        }
+        if (!matchesMagicBytes(buffer, metaCheck.normMime)) {
+            return req.error(400, `Profile picture content does not match declared type '${metaCheck.normMime}'.`);
+        }
+
         await UPDATE(Users)
             .set({
                 profilePic: buffer,
-                profilePicMimeType: mimeType || 'image/png',
-                profilePicFileName: fileName || 'profile.png'
+                profilePicMimeType: metaCheck.normMime,
+                profilePicFileName: metaCheck.cleanName
             })
             .where({ ID: userId });
 

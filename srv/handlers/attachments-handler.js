@@ -1,4 +1,10 @@
 const cds = require('@sap/cds');
+const {
+    MAX_ATTACHMENT_BYTES,
+    matchesMagicBytes,
+    readContentToBuffer,
+    validateFileMetadata
+} = require('./upload-helper');
 
 async function getAllowedRefIds(user) {
     if (!user || user.is('Admin')) return null; // null = unrestricted (Admin)
@@ -59,44 +65,67 @@ async function getAllowedRefIds(user) {
     return ids;
 }
 
-const ALLOWED_MIME_TYPES = new Set([
-    'application/pdf',
-    'image/png',
-    'image/jpeg',
-    'image/webp',
-    'image/gif',
-    'text/plain',
-    'text/csv',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-]);
-const ALLOWED_EXTENSIONS = new Set([
-    '.pdf', '.png', '.jpg', '.jpeg', '.webp', '.gif',
-    '.txt', '.csv', '.doc', '.docx', '.xls', '.xlsx'
-]);
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+async function validateAttachmentUpload(req, Attachments) {
+    const d = req.data || {};
+    const headers = req.http?.req?.headers || {};
 
-function validateAttachmentUpload(req) {
-    const { mimeType, fileName, content } = req.data || {};
-    if (!fileName || !mimeType) return;
+    if (headers['slug'] || headers['Slug']) {
+        try {
+            d.fileName = decodeURIComponent(headers['slug'] || headers['Slug']);
+        } catch {
+            d.fileName = String(headers['slug'] || headers['Slug']);
+        }
+    }
+    if (d.content !== undefined && (headers['content-type'] || headers['Content-Type'])) {
+        const hdrMime = String(headers['content-type'] || headers['Content-Type']).split(';')[0].trim().toLowerCase();
+        if (hdrMime && hdrMime !== 'application/json') {
+            d.mimeType = hdrMime;
+        }
+    }
 
-    const cleanName = String(fileName).replace(/[/\\]/g, '_').trim();
-    const dotIdx = cleanName.lastIndexOf('.');
-    const ext = dotIdx >= 0 ? cleanName.slice(dotIdx).toLowerCase() : '';
-    const normMime = String(mimeType).split(';')[0].trim().toLowerCase();
+    const contentLength = Number(headers['content-length']);
+    if (Number.isFinite(contentLength) && contentLength > MAX_ATTACHMENT_BYTES) {
+        return req.error(413, `Attachment exceeds maximum allowed size of ${MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB.`);
+    }
 
-    if (!ALLOWED_MIME_TYPES.has(normMime)) {
-        return req.error(400, `Unsupported attachment MIME type '${normMime}'. Allowed: PDF, PNG, JPEG, WebP, GIF, TXT, CSV, DOC/DOCX, XLS/XLSX.`);
+    let fileName = d.fileName;
+    let mimeType = d.mimeType;
+
+    // On PUT .../content, fall back to stored metadata only if headers didn't override it
+    if (req.event === 'UPDATE' && d.content !== undefined && (!fileName || !mimeType)) {
+        const targetId = d.ID || req.params?.[0]?.ID || req.params?.[0];
+        if (targetId && Attachments) {
+            const existing = await SELECT.one.from(Attachments).columns('fileName', 'mimeType').where({ ID: targetId });
+            if (existing) {
+                fileName = fileName || existing.fileName;
+                mimeType = mimeType || existing.mimeType;
+            }
+        }
     }
-    if (!ALLOWED_EXTENSIONS.has(ext)) {
-        return req.error(400, `Unsupported attachment file extension '${ext || '(none)'}'.`);
+
+    const hasContent = d.content !== undefined && d.content !== null;
+    if (hasContent || fileName || mimeType) {
+        const metaCheck = validateFileMetadata({ mimeType, fileName, imagesOnly: false });
+        if (!metaCheck.ok) {
+            return req.error(metaCheck.status, metaCheck.message);
+        }
+        d.fileName = metaCheck.cleanName;
+        d.mimeType = metaCheck.normMime;
+
+        if (hasContent) {
+            let buf;
+            try {
+                buf = await readContentToBuffer(d.content, MAX_ATTACHMENT_BYTES);
+            } catch (err) {
+                return req.error(err.status || 413, err.message);
+            }
+            if (!buf || !matchesMagicBytes(buf, metaCheck.normMime)) {
+                return req.error(400, `File content does not match declared type '${metaCheck.normMime}'.`);
+            }
+            d.content = buf;
+            d.size = buf.length;
+        }
     }
-    if (content && Buffer.isBuffer(content) && content.length > MAX_UPLOAD_BYTES) {
-        return req.error(413, `Attachment exceeds maximum allowed size of ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB.`);
-    }
-    req.data.fileName = cleanName;
 }
 
 function registerAttachmentsHandlers(srv) {
@@ -140,15 +169,15 @@ function registerAttachmentsHandlers(srv) {
     srv.before('READ', 'Notes', scopeRead);
     srv.before('READ', 'Attachments', scopeRead);
     srv.before('CREATE', 'Notes', enforceCreate('author'));
-    srv.before('CREATE', 'Attachments', (req) => {
-        validateAttachmentUpload(req);
+    srv.before('CREATE', 'Attachments', async (req) => {
+        await validateAttachmentUpload(req, Attachments);
         if (req.errors?.length) return;
         return enforceCreate('uploadedBy')(req);
     });
     srv.before(['UPDATE', 'DELETE'], 'Notes', enforceMutation(Notes, 'author'));
-    srv.before(['UPDATE', 'DELETE'], 'Attachments', (req) => {
+    srv.before(['UPDATE', 'DELETE'], 'Attachments', async (req) => {
         if (req.event === 'UPDATE') {
-            validateAttachmentUpload(req);
+            await validateAttachmentUpload(req, Attachments);
             if (req.errors?.length) return;
         }
         return enforceMutation(Attachments, 'uploadedBy')(req);

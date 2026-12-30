@@ -21,6 +21,56 @@ const { isUniqueConstraintError, isForeignKeyError } = require('./lib/errors');
 const customAuth = require('./custom-auth');
 const { registerAiStreamRoute } = require('./handlers/ai-assistant-handler');
 
+const helmetMiddleware = helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://sapui5.hana.ondemand.com"],
+            styleSrc: ["'self'", "'unsafe-inline'", "https://sapui5.hana.ondemand.com"],
+            imgSrc: ["'self'", "data:", "blob:", "https://sapui5.hana.ondemand.com"],
+            fontSrc: ["'self'", "data:", "https://sapui5.hana.ondemand.com"],
+            connectSrc: ["'self'", "https://sapui5.hana.ondemand.com"],
+            objectSrc: ["'none'"],
+            frameAncestors: ["'none'"],
+            baseUri: ["'self'"]
+        }
+    },
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false
+});
+const cookieMiddleware = cookieParser();
+const mediaAndSecurityMiddleware = (req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Force nosniff and Content-Disposition: attachment for non-image media downloads
+    if (req.method === 'GET' && /\/(Attachments|Users)\([^)]+\)\/(content|profilePic)/i.test(req.path)) {
+        const origSetHeader = res.setHeader.bind(res);
+        const origWriteHead = res.writeHead.bind(res);
+        res.writeHead = function (statusCode, ...args) {
+            origSetHeader('X-Content-Type-Options', 'nosniff');
+            const headersArg = args.find(a => a && typeof a === 'object');
+            const rawCt = (headersArg && (headersArg['Content-Type'] || headersArg['content-type']))
+                || res.getHeader('Content-Type')
+                || '';
+            const ct = String(rawCt).split(';')[0].trim().toLowerCase();
+            if (ct && !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(ct)) {
+                const hasDisp = (headersArg && (headersArg['Content-Disposition'] || headersArg['content-disposition']))
+                    || res.getHeader('Content-Disposition');
+                if (!hasDisp) {
+                    origSetHeader('Content-Disposition', 'attachment');
+                }
+            }
+            return origWriteHead(statusCode, ...args);
+        };
+    }
+    next();
+};
+
+if (cds.middlewares && Array.isArray(cds.middlewares.before)) {
+    cds.middlewares.before.unshift(helmetMiddleware, cookieMiddleware, mediaAndSecurityMiddleware);
+}
+
 // Serve Contract Management UI statically at / (minified dist/ in production if built,
 // otherwise webapp/).
 cds.on('bootstrap', (app) => {
@@ -43,17 +93,9 @@ cds.on('bootstrap', (app) => {
     app.set('trust proxy', trustProxy);
 
     // Baseline HTTP security headers via helmet + cookie parsing
-    app.use(helmet({
-        contentSecurityPolicy: false,
-        frameguard: { action: 'deny' },
-        referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
-        hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false
-    }));
-    app.use(cookieParser());
-    app.use((_req, res, next) => {
-        res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
-        next();
-    });
+    app.use(helmetMiddleware);
+    app.use(cookieMiddleware);
+    app.use(mediaAndSecurityMiddleware);
 
     const uiDist = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'dist');
     const uiSrc = path.resolve(__dirname, '..', 'app', 'contractmanagement_ui', 'webapp');
