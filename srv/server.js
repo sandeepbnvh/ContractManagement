@@ -114,7 +114,8 @@ const csrfProtectionMiddleware = (req, res, next) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
         return next();
     }
-    if (CSRF_EXEMPT_PATHS.has(req.path)) {
+    const fullPath = `${req.baseUrl || ''}${req.path}`.replace(/\/+$/, '') || '/';
+    if (CSRF_EXEMPT_PATHS.has(fullPath)) {
         return next();
     }
 
