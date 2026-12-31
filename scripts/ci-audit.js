@@ -11,20 +11,38 @@ try {
 
 const report = JSON.parse(raw);
 const vulns = report.vulnerabilities || {};
+const pkg = require('../package.json');
+const cdsDkIsDevOnly = !pkg.dependencies?.['@sap/cds-dk'];
+
+function isCdsDkNode(nodePath) {
+    return nodePath === 'node_modules/@sap/cds-dk' || nodePath.startsWith('node_modules/@sap/cds-dk/');
+}
+
+function isOnlyDevCdsDk(name, seen = new Set()) {
+    if (!cdsDkIsDevOnly || seen.has(name)) return false;
+    const info = vulns[name];
+    if (!info) return false;
+    seen.add(name);
+
+    const nodes = Array.isArray(info.nodes) ? info.nodes : [];
+    if (nodes.length > 0 && nodes.every(isCdsDkNode)) {
+        return true;
+    }
+
+    const via = Array.isArray(info.via) ? info.via : [];
+    return via.length > 0 && via.every((v) => typeof v === 'string' && isOnlyDevCdsDk(v, seen));
+}
+
 const blocking = [];
 
 for (const [name, info] of Object.entries(vulns)) {
     const sev = String(info.severity || '').toLowerCase();
     if (sev !== 'high' && sev !== 'critical') continue;
 
-    // npm 11 reports bundled dependencies inside devDependency @sap/cds-dk even with --omit=dev
-    const nodes = Array.isArray(info.nodes) ? info.nodes : [];
-    const onlyDevBundledCdsDk =
-        nodes.length > 0 &&
-        nodes.every((n) => n.startsWith('node_modules/@sap/cds-dk/'));
-    if (onlyDevBundledCdsDk) continue;
+    // npm 11 reports bundled dependencies inside devDependency @sap/cds-dk (and peer edges to it) even with --omit=dev
+    if (isOnlyDevCdsDk(name)) continue;
 
-    blocking.push({ name, severity: sev, nodes });
+    blocking.push({ name, severity: sev, nodes: Array.isArray(info.nodes) ? info.nodes : [] });
 }
 
 if (blocking.length > 0) {
